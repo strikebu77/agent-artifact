@@ -1,0 +1,114 @@
+{
+  "schemaVersion": 1,
+  "revision": 2,
+  "root": "root",
+  "nodes": {
+    "root": {
+      "id": "root",
+      "type": "section",
+      "revision": 4,
+      "children": ["summary", "evidence", "review"],
+      "data": {
+        "title": "Saved status report"
+      }
+    },
+    "summary": {
+      "id": "summary",
+      "type": "text",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "text": "A **saved** report."
+      }
+    },
+    "evidence": {
+      "id": "evidence",
+      "type": "section",
+      "revision": 3,
+      "children": ["console", "snippet"],
+      "data": {
+        "title": "Evidence"
+      }
+    },
+    "console": {
+      "id": "console",
+      "type": "image",
+      "revision": 2,
+      "children": ["highlight"],
+      "data": {
+        "asset": "console-file",
+        "alt": "Console output",
+        "caption": "Original capture"
+      }
+    },
+    "highlight": {
+      "id": "highlight",
+      "type": "annotation",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "description": "Highlighted region",
+        "geometry": {
+          "shape": "rectangle",
+          "at": [0.125, 0.25],
+          "width": 0.5,
+          "height": 0.5
+        },
+        "style": {
+          "color": "amber",
+          "thickness": "normal",
+          "pattern": "solid"
+        }
+      }
+    },
+    "snippet": {
+      "id": "snippet",
+      "type": "code",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "source": "const port = 8080;\nstart(port);\n",
+        "language": "ts",
+        "path": "src/server.ts",
+        "firstLine": 10
+      }
+    },
+    "review": {
+      "id": "review",
+      "type": "findings",
+      "revision": 2,
+      "children": ["finding"],
+      "data": {}
+    },
+    "finding": {
+      "id": "finding",
+      "type": "finding",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "title": "Startup",
+        "description": "The console shows the selected port.",
+        "references": [
+          {
+            "target": "snippet",
+            "line": 11
+          },
+          {
+            "target": "highlight"
+          }
+        ]
+      }
+    }
+  },
+  "assets": {
+    "console-file": {
+      "id": "console-file",
+      "hash": "e3ce343a84c038445b04f64133fa22eb4d2a2210e786987a3c8dd77a03c573ad",
+      "name": "console.png",
+      "bytes": 116,
+      "kind": "image",
+      "width": 32,
+      "height": 24
+    }
+  }
+}

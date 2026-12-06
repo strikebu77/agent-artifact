@@ -8,7 +8,7 @@ const unused = () => {
   throw new Error('Unexpected stdin read.');
 };
 
-test('HTTPS import inspects actual bytes and detaches the artifact from its URL', async () => {
+test('HTTPS import follows a relative redirect and inspects the downloaded bytes', async () => {
   const root = await directory();
   const png = join(root, 'sample.png');
   await mediaCommand('ffmpeg', [
@@ -24,12 +24,17 @@ test('HTTPS import inspects actual bytes and detaches the artifact from its URL'
     png,
   ]);
   const original = await Bun.file(png).bytes();
-  const fetch = spyOn(globalThis, 'fetch').mockResolvedValue(new Response(original));
+  const fetch = spyOn(globalThis, 'fetch')
+    .mockResolvedValueOnce(new Response(null, { status: 302, headers: { location: '/files/console' } }))
+    .mockResolvedValueOnce(new Response(original));
   try {
     const { asset, staging } = await stageAsset(root, 'https://example.test/untyped.bin', unused, 'screen');
     expect(asset).toMatchObject({ id: 'screen', kind: 'image', name: 'untyped.bin', width: 64, height: 64 });
     expect(await Bun.file(staging).bytes()).toEqual(original);
-    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch.mock.calls.map(([url]) => String(url))).toEqual([
+      'https://example.test/untyped.bin',
+      'https://example.test/files/console',
+    ]);
   } finally {
     fetch.mockRestore();
     await rm(root, { force: true, recursive: true });

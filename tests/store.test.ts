@@ -1,0 +1,110 @@
+import { expect, spyOn, test } from 'bun:test';
+import { readdir, rm } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { applyOperations } from '../src/store.ts';
+import { cli, directory, ok, savedReport } from './helpers.ts';
+
+test('a late manifest write failure rolls back new media and leaves the batch retryable', async () => {
+  const folder = await directory();
+  try {
+    const root = await savedReport(folder);
+    // Warm up the store so the before/after comparison includes its lock files.
+    await ok([
+      'update',
+      root,
+      '--id',
+      'summary',
+      '--if-revision',
+      '1',
+      '--field',
+      'text',
+      '--value',
+      'Before',
+    ]);
+    const manifest = Bun.file(join(root, 'artifact.json'));
+    const previous = await manifest.text();
+    const entries = (await readdir(root, { recursive: true })).sort();
+    const existing = await ok(['get', root, '--id', 'console-file']);
+    const original = join(root, 'assets', existing.hash);
+    const originalBytes = await Bun.file(original).bytes();
+    const newImage = Uint8Array.from(await Bun.file(original).image().resize(16, 12).png().bytes());
+    const hash = new Bun.CryptoHasher('sha256').update(newImage).digest('hex');
+    const added = Bun.file(join(root, 'assets', hash));
+    const operations = [
+      { op: 'import', id: 'console-copy', source: original },
+      { op: 'import', id: 'thumbnail-file', source: '-' },
+      {
+        op: 'add',
+        type: 'image',
+        id: 'thumbnail',
+        data: { asset: 'thumbnail-file', alt: 'Console thumbnail' },
+      },
+    ];
+    const failure = Object.assign(new Error('Injected manifest write failure'), { code: 'ENOSPC' });
+    const write = Bun.write;
+    const writer = spyOn(Bun, 'write').mockImplementation(async (destination, data, options) => {
+      const bytes: number = await Reflect.apply(write, Bun, [destination, data, options]);
+      if (typeof destination === 'string' && dirname(destination) === root) {
+        expect(await added.bytes()).toEqual(newImage);
+        throw failure;
+      }
+      return bytes;
+    });
+    try {
+      await expect(applyOperations(root, operations, () => new Blob([newImage]).stream())).rejects.toBe(
+        failure,
+      );
+    } finally {
+      writer.mockRestore();
+    }
+
+    expect(await manifest.text()).toBe(previous);
+    expect((await readdir(root, { recursive: true })).sort()).toEqual(entries);
+    expect(await Bun.file(original).bytes()).toEqual(originalBytes);
+
+    const payload = join(folder, 'batch.json');
+    await Bun.write(payload, JSON.stringify(operations));
+    const result = await ok(['apply', root, '--input', payload], newImage);
+    expect(result.revision).toBe(JSON.parse(previous).revision + 1);
+    expect(result.results).toMatchObject([
+      { id: 'console-copy' },
+      { id: 'thumbnail-file' },
+      { id: 'thumbnail' },
+    ]);
+    expect((await ok(['get', root, '--id', 'console-copy'])).hash).toBe(existing.hash);
+    expect((await ok(['get', root, '--id', 'thumbnail'])).data.asset).toBe('thumbnail-file');
+    expect(await added.bytes()).toEqual(newImage);
+    expect((await readdir(root, { recursive: true })).sort()).toEqual(
+      [...entries, join('assets', hash)].sort(),
+    );
+  } finally {
+    await rm(folder, { recursive: true, force: true });
+  }
+}, 15000);
+
+test('a later invalid import cleans previously staged media and leaves the report intact', async () => {
+  const folder = await directory();
+  try {
+    const root = await savedReport(folder);
+    const manifest = Bun.file(join(root, 'artifact.json'));
+    const previous = await manifest.text();
+    const entries = (await readdir(root, { recursive: true })).sort();
+    const asset = await ok(['get', root, '--id', 'console-file']);
+    const invalid = join(folder, 'empty.png');
+    await Bun.write(invalid, '');
+    const batch = [
+      { op: 'import', id: 'staged-image', source: join(root, 'assets', asset.hash) },
+      { op: 'import', id: 'invalid-image', source: invalid },
+    ];
+
+    expect(await cli(['apply', root, '--input', '-'], JSON.stringify(batch))).toMatchObject({
+      status: 1,
+      body: { ok: false, error: { code: 'MEDIA_FORMAT', operation: 2 } },
+    });
+    expect(await manifest.text()).toBe(previous);
+    const remaining = (await readdir(root, { recursive: true })).filter((path) => path !== '.artifact-cache');
+    expect(remaining.sort()).toEqual(entries);
+  } finally {
+    await rm(folder, { recursive: true, force: true });
+  }
+});

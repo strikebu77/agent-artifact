@@ -18,6 +18,9 @@ jobs:
       - run: bun run check
       - run: bun test
       - run: bun run build
+      - run: bun test
+        env:
+          ARTIFACT_TEST_BIN: ./dist/artifact
       - run: bunx playwright-core install --with-deps chromium firefox webkit
       - run: bun run test:browser
         env:

@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { join } from 'node:path';
-import { rm } from 'node:fs/promises';
-import { cli, directory, fixture, ok } from './helpers.ts';
+import { readdir, rm } from 'node:fs/promises';
+import { mediaCommand } from '../src/media.ts';
+import { cli, directory, fixture, ok, savedReport } from './helpers.ts';
 
 let folder: string;
 beforeEach(async () => {
@@ -10,6 +11,50 @@ beforeEach(async () => {
 afterEach(async () => {
   await rm(folder, { recursive: true, force: true });
 });
+
+function expectBarChart(svg: string) {
+  const bars = [...svg.matchAll(/<rect\b([^>]*)>\s*<title>([^<]+)<\/title>\s*<\/rect>/g)].map(
+    ([, attributes = '', label]) => {
+      const values = Object.fromEntries(
+        [...attributes.matchAll(/\b(x|y|width|height)="([^"]+)"/g)].map(([, name, value]) => [name, value]),
+      );
+      return {
+        label,
+        x: Number(values.x),
+        y: Number(values.y),
+        width: Number(values.width),
+        height: Number(values.height),
+      };
+    },
+  );
+  // The missing value has no bar. Positive and negative bars extend from the same zero line.
+  expect(bars.map(({ label }) => label)).toEqual(['Measured: 1, 1', 'Measured: 3, -2']);
+  const [positive, negative] = bars;
+  expect(positive!.x).toBeLessThan(negative!.x);
+  expect(positive!.width).toBeGreaterThan(0);
+  expect(negative!.width).toBeCloseTo(positive!.width);
+  expect(positive!.height).toBeGreaterThan(0);
+  expect(negative!.height / positive!.height).toBeCloseTo(2);
+  expect(positive!.y + positive!.height).toBeCloseTo(negative!.y);
+}
+
+async function decodeRgb(path: string, output: string) {
+  await mediaCommand('ffmpeg', [
+    '-nostdin',
+    '-v',
+    'error',
+    '-i',
+    path,
+    '-frames:v',
+    '1',
+    '-pix_fmt',
+    'rgb24',
+    '-f',
+    'rawvideo',
+    output,
+  ]);
+  return Bun.file(output).bytes();
+}
 
 test('exports offline HTML and a Markdown bundle with annotated images', async () => {
   const root = await fixture(folder, true);
@@ -27,9 +72,14 @@ test('exports offline HTML and a Markdown bundle with annotated images', async (
   expect(html).toContain('stroke-dasharray=');
   expect(html).toContain('Export button');
   expect(html).toContain('artifact-mermaid');
-  expect(html).toContain('id="diff:patch:after:c3JjLnRz:1"');
+  for (const target of ['diff:patch:after:c3JjLnRz:1', 'node:arrow', 'node:cue']) {
+    expect(html).toContain(`href="#${target}"`);
+    expect(html.match(new RegExp(`\\bid="${target}"`, 'g'))).toHaveLength(1);
+  }
+  expect(html).toMatch(/id="diff:patch:after:c3JjLnRz:1"[^>]*>1<\/span>\+fast/);
   expect(html).toContain('\\u003c/script>\\u003cimg src=x>');
   expect(html).not.toContain('<img src=x>');
+  expectBarChart(/<svg\b[^>]*>\s*<title>bar<\/title>[\s\S]*?<\/svg>/.exec(html)?.[0] ?? '');
 
   const out = join(folder, 'md');
   const report = await ok(['export', root, '--format', 'md', '--out', out]);
@@ -38,11 +88,63 @@ test('exports offline HTML and a Markdown bundle with annotated images', async (
   expect(md).toContain('1. <a id="node:arrow"></a>Export button');
   expect(md).toContain('00:00.500–00:01');
   expect(md).toContain('```diff');
+  expect(md).toContain('[src\\.ts:1 (after)](#node:patch)');
+  for (const target of ['patch', 'arrow', 'cue']) {
+    expect(md).toContain(`](#node:${target})`);
+    expect(md).toContain(`<a id="node:${target}"></a>`);
+  }
   const assets = [...md.matchAll(/\((assets\/[^)]+)\)/g)].map((match) => match[1]!);
   expect(assets.length).toBeGreaterThan(6);
   for (const asset of assets) expect(await Bun.file(join(out, asset)).exists()).toBe(true);
-  const annotated = assets.find((asset) => asset.endsWith('.webp'))!;
-  expect((await Bun.file(join(out, annotated)).image().metadata()).width).toBe(360);
+  const clip = /\[Video\]\((assets\/[^)]+\.webm)\)/.exec(md)?.[1];
+  expect(clip).toBeDefined();
+  const probe = JSON.parse(
+    await mediaCommand('ffprobe', [
+      '-v',
+      'error',
+      '-show_entries',
+      'stream=codec_name,width,height,channels:format=duration',
+      '-of',
+      'json',
+      join(out, clip!),
+    ]),
+  );
+  expect(probe.streams).toEqual([
+    { codec_name: 'vp9', width: 360, height: 200 },
+    { codec_name: 'opus', channels: 2 },
+  ]);
+  expect(Number(probe.format.duration)).toBeCloseTo(2, 1);
+  const bar = /!\[bar\]\((assets\/[^)]+)\)/.exec(md)?.[1];
+  expect(bar).toBeDefined();
+  expectBarChart(await Bun.file(join(out, bar!)).text());
+  expect(md).toContain('| Measured | 2 | — |');
+  expect(md).toContain('| Measured | 3 | -2 |');
+
+  const annotated = /!\[Export button\]\((assets\/[^)]+)\)/.exec(md)?.[1];
+  const original = /!\[Before\]\((assets\/[^)]+)\)/.exec(md)?.[1];
+  expect(annotated).toBeDefined();
+  expect(original).toBeDefined();
+  const width = 360;
+  const height = 200;
+  expect(await Bun.file(join(out, annotated!)).image().metadata()).toMatchObject({ width, height });
+  const [plain, marked] = await Promise.all([
+    decodeRgb(join(out, original!), join(folder, 'original.rgb')),
+    decodeRgb(join(out, annotated!), join(folder, 'annotated.rgb')),
+  ]);
+  expect(plain).toHaveLength(width * height * 3);
+  expect(marked).toHaveLength(plain.length);
+
+  // The white line crosses this region halfway from (36, 40) to (252, 120).
+  let visiblePixels = 0;
+  for (let y = 70; y < 90; y++) {
+    for (let x = 130; x < 155; x++) {
+      const offset = (y * width + x) * 3;
+      if (marked[offset]! > 220 && marked[offset + 1]! > 220 && plain[offset]! < 32) visiblePixels++;
+    }
+  }
+  expect(visiblePixels).toBeGreaterThan(10);
+  const background = marked.subarray(0, width * 10 * 3);
+  expect(background.every((value, index) => Math.abs(value - plain[index]!) <= 4)).toBe(true);
   expect((await ok(['export', root, '--format', 'md', '--out', out])).bytes).toBe(report.bytes);
 }, 30000);
 
@@ -54,6 +156,80 @@ test('large export is rejected before replacing the previous HTML', async () => 
   expect(result.body.error).toMatchObject({ code: 'EXPORT_TOO_LARGE', limit: 100 });
   expect(await Bun.file(out).text()).toBe('previous');
 }, 30000);
+
+test('the Markdown size limit counts media and preserves an existing bundle', async () => {
+  const root = await fixture(folder);
+  const out = join(folder, 'published');
+  const report = await ok(['export', root, '--format', 'md', '--out', out]);
+  const entries = (await readdir(join(out, 'assets'))).sort();
+  const existing = await Promise.all(entries.map((name) => Bun.file(join(out, 'assets', name)).bytes()));
+  const md = await Bun.file(report.entry).text();
+
+  // This limit fits index.md by itself, and only exceeds the limit once assets are counted.
+  const limit = report.bytes - 1;
+  expect(Buffer.byteLength(md)).toBeLessThan(limit);
+  const result = await cli(['export', root, '--format', 'md', '--out', out, '--max-size', String(limit)]);
+  expect(result).toMatchObject({
+    status: 1,
+    body: { ok: false, error: { code: 'EXPORT_TOO_LARGE', bytes: report.bytes, limit } },
+  });
+  expect(await Bun.file(report.entry).text()).toBe(md);
+  expect((await readdir(join(out, 'assets'))).sort()).toEqual(entries);
+  expect(await Promise.all(entries.map((name) => Bun.file(join(out, 'assets', name)).bytes()))).toEqual(
+    existing,
+  );
+}, 30000);
+
+test('export reports a missing original and preserves the published HTML even with a warm cache', async () => {
+  const root = await savedReport(folder);
+  const out = join(folder, 'published.html');
+  await ok(['export', root, '--format', 'html', '--out', out]);
+  const before = await Bun.file(out).bytes();
+  const original = await ok(['get', root, '--id', 'console-file']);
+  await rm(join(root, 'assets', original.hash));
+
+  expect(await cli(['export', root, '--format', 'html', '--out', out])).toMatchObject({
+    status: 1,
+    body: { ok: false, error: { code: 'ASSET_MISSING', id: 'console-file', name: 'console.png' } },
+  });
+  expect(await Bun.file(out).bytes()).toEqual(before);
+  expect((await readdir(folder)).sort()).toEqual(['published.html', 'saved-report']);
+});
+
+test('a comparison can be edited in stages and exports only with exactly two images', async () => {
+  const root = await savedReport(folder);
+  const args = ['apply', root, '--input', '-'];
+  const image = (id: string) => ({
+    op: 'add',
+    type: 'image',
+    id,
+    parent: 'comparison',
+    data: { asset: 'console-file', alt: id },
+  });
+  await ok(
+    args,
+    JSON.stringify([{ op: 'add', type: 'compare', id: 'comparison', data: {} }, image('before')]),
+  );
+  for (const format of ['html', 'md']) {
+    expect(await cli(['export', root, '--format', format, '--out', join(folder, format)])).toMatchObject({
+      status: 1,
+      body: { ok: false, error: { code: 'COMPARE_ITEMS', id: 'comparison' } },
+    });
+  }
+  await ok(args, JSON.stringify([image('after')]));
+  const manifest = Bun.file(join(root, 'artifact.json'));
+  const before = await manifest.text();
+  expect(await cli(args, JSON.stringify([image('extra')]))).toMatchObject({
+    status: 1,
+    body: { ok: false, error: { code: 'COMPARE_ITEMS', id: 'comparison', operation: 1 } },
+  });
+  expect(await manifest.text()).toBe(before);
+  const out = join(folder, 'comparison.html');
+  await ok(['export', root, '--format', 'html', '--out', out]);
+  const html = await Bun.file(out).text();
+  expect(html).toContain('alt="before"');
+  expect(html).toContain('alt="after"');
+});
 
 test('supports importing an image on stdin and adding the block in one operation', async () => {
   const root = await fixture(folder);

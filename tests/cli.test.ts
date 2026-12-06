@@ -93,6 +93,47 @@ test('a rejected batch leaves the exact manifest untouched', async () => {
   expect(await manifest.text()).toBe(existing);
 });
 
+test('reports malformed JSON and the index of a schema-invalid operation', async () => {
+  const manifest = Bun.file(join(root, 'artifact.json'));
+  const existing = await manifest.text();
+  const args = ['apply', root, '--input', '-'];
+  expect(await cli(args, '[{')).toMatchObject({
+    status: 1,
+    body: { ok: false, error: { code: 'INVALID_JSON' } },
+  });
+  const batch = [
+    { op: 'add', type: 'text', id: 'valid', data: { text: 'Valid' } },
+    { op: 'update', id: 'valid', ifRevision: '1', field: 'text', value: 'Next' },
+  ];
+  expect(await cli(args, JSON.stringify(batch))).toMatchObject({
+    status: 1,
+    body: {
+      ok: false,
+      error: { code: 'INVALID_DATA', operation: 2, issues: [{ path: ['ifRevision'] }] },
+    },
+  });
+  expect(await manifest.text()).toBe(existing);
+});
+
+test.each([
+  ['pie', { x: 'negative', y: -1 }],
+  ['scatter', { x: 'label', y: 1 }],
+])('rejects invalid %s chart data without adding the node', async (kind, point) => {
+  const batch = [
+    {
+      op: 'add',
+      type: 'chart',
+      id: 'chart',
+      data: { kind, title: 'Chart', description: 'Data', series: [{ name: 'Values', points: [point] }] },
+    },
+  ];
+  expect(await cli(['apply', root, '--input', '-'], JSON.stringify(batch))).toMatchObject({
+    status: 1,
+    body: { ok: false, error: { code: 'INVALID_CHART', id: 'chart', field: 'series', operation: 1 } },
+  });
+  expect((await ok(['outline', root])).childCount).toBe(0);
+});
+
 test('tree rejects cycles and moves retain the addressed child', async () => {
   await ok(['add', root, 'section', '--id', 'parent', '--title', 'Parent']);
   await ok(['add', root, 'section', '--parent', 'parent', '--id', 'child', '--title', 'Child']);
@@ -101,6 +142,36 @@ test('tree rejects cycles and moves retain the addressed child', async () => {
   await ok(['move', root, '--id', 'child', '--if-revision', '1', '--before', 'parent', '--parent', 'root']);
   const outline = await ok(['outline', root, '--depth', '1']);
   expect(outline.children.map((node: { id: string }) => node.id)).toEqual(['child', 'parent']);
+});
+
+test('removing a section removes its descendants and preserves sibling order and revisions', async () => {
+  await ok(
+    ['apply', root, '--input', '-'],
+    JSON.stringify([
+      { op: 'add', type: 'text', id: 'before', data: { text: 'Before' } },
+      { op: 'add', type: 'section', id: 'section', data: { title: 'Section' } },
+      { op: 'add', type: 'section', id: 'nested', parent: 'section', data: { title: 'Nested' } },
+      { op: 'add', type: 'text', id: 'leaf', parent: 'nested', data: { text: 'Leaf' } },
+      { op: 'add', type: 'text', id: 'after', data: { text: 'After' } },
+    ]),
+  );
+  const parent = await ok(['get', root, '--id', 'root']);
+  const section = await ok(['get', root, '--id', 'section']);
+  const removed = await ok(['remove', root, '--id', 'section', '--if-revision', String(section.revision)]);
+  expect(removed.results).toEqual([{ id: 'section', removed: true }]);
+
+  const outline = await ok(['outline', root, '--depth', '1']);
+  expect(outline.revision).toBe(parent.revision + 1);
+  expect(outline.children).toEqual([
+    { id: 'before', revision: 1, type: 'text', preview: 'Before', childCount: 0 },
+    { id: 'after', revision: 1, type: 'text', preview: 'After', childCount: 0 },
+  ]);
+  for (const id of ['section', 'nested', 'leaf']) {
+    expect(await cli(['get', root, '--id', id])).toMatchObject({
+      status: 1,
+      body: { ok: false, error: { code: 'NODE_NOT_FOUND', id } },
+    });
+  }
 });
 
 test('preserves newlines and allows range edits to source', async () => {

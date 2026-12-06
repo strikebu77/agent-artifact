@@ -1,4 +1,4 @@
-import { mkdtemp } from 'node:fs/promises';
+import { cp, mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -6,6 +6,12 @@ import { mediaCommand } from '../src/media.ts';
 
 const source = fileURLToPath(new URL('../src/cli.ts', import.meta.url));
 export const directory = () => mkdtemp(join(tmpdir(), 'agent-artifact-'));
+
+export async function savedReport(folder: string) {
+  const root = join(folder, 'saved-report');
+  await cp(new URL('./fixtures/report-v1/', import.meta.url), root, { recursive: true });
+  return root;
+}
 
 export async function cli(args: string[], input?: string | Uint8Array) {
   const command = Bun.env.ARTIFACT_TEST_BIN
@@ -56,8 +62,14 @@ export async function fixture(folder: string, allCharts = false) {
     'lavfi',
     '-i',
     'color=green:s=360x200:d=2',
+    '-f',
+    'lavfi',
+    '-i',
+    'sine=frequency=440:sample_rate=48000:duration=2',
     '-c:v',
     'mpeg4',
+    '-c:a',
+    'aac',
     mp4,
   ]);
   await ok(['create', root, '--title', 'Export review']);
@@ -161,7 +173,7 @@ export async function fixture(folder: string, allCharts = false) {
             points: [
               { x: 1, y: 1 },
               { x: 2, y: null },
-              { x: 3, y: 2 },
+              { x: 3, y: kind === 'bar' ? -2 : 2 },
             ],
           },
         ],
