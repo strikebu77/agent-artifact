@@ -1,0 +1,420 @@
+#!/usr/bin/env bun
+import { basename, resolve } from 'node:path';
+import { Command, CommanderError } from 'commander';
+import { z } from 'zod';
+import { version } from '../package.json';
+import { assetAt, fieldAt, nodeAt, selectLines } from './document.ts';
+import { ArtifactError, parseJson, validated } from './errors.ts';
+import { childrenOf, fields, operationSchema, types } from './schema.ts';
+import type { Document, NodeType } from './schema.ts';
+import { applyOperations, createArtifact, readDocument } from './store.ts';
+import { millis } from './content.ts';
+import { exportArtifact } from './render/export.ts';
+
+const output = (value: unknown) => console.log(JSON.stringify(value));
+const stdin = () => {
+  if (process.stdin.isTTY) throw new ArtifactError('INPUT_REQUIRED', 'Pipe input to stdin or pass a file.');
+  return Bun.stdin.stream();
+};
+const readText = (path: string) =>
+  path === '-' ? new Response(stdin()).text() : Bun.file(resolve(path)).text();
+const integer = (value: string) => {
+  const number = Number(value);
+  if (!/^\d+$/.test(value) || !Number.isSafeInteger(number))
+    throw new ArtifactError('INVALID_ARGUMENT', 'Expected a nonnegative integer.', { value });
+  return number;
+};
+const range = (value?: string): [number, number] | undefined => {
+  if (value === undefined) return;
+  const parts = value.split(':').map(integer);
+  if (parts.length > 2) throw new ArtifactError('INVALID_RANGE', 'Use START:END or a single line number.');
+  return [parts[0]!, parts[1] ?? parts[0]!];
+};
+const pair = (text: string) =>
+  text.split(',').map((part) => (part.trim() === '' ? Number.NaN : Number(part)));
+
+function outline(doc: Document, id: string, depth: number): unknown {
+  const node = nodeAt(doc, id);
+  const title = 'title' in node.data ? node.data.title : undefined;
+  const preview =
+    node.type === 'text' || node.type === 'item'
+      ? node.data.text
+      : 'description' in node.data
+        ? node.data.description
+        : undefined;
+  return {
+    id,
+    revision: node.revision,
+    type: node.type,
+    title,
+    preview: preview?.slice(0, 100),
+    childCount: node.children.length,
+    ...(depth > 0 && node.children.length
+      ? { children: node.children.map((child) => outline(doc, child, depth - 1)) }
+      : {}),
+  };
+}
+
+function addOptions(command: Command) {
+  return command
+    .option('--id <id>')
+    .option('--parent <id>')
+    .option('--before <id>')
+    .option('--after <id>')
+    .option('--title <title>')
+    .option('--description <text>')
+    .option('--text <text>')
+    .option('--caption <text>')
+    .option('--alt <text>')
+    .option('--language <language>')
+    .option('--path <path>')
+    .option('--first-line <line>', 'Original first line', integer)
+    .option('--input <path>', 'Read source text or chart JSON from a path or stdin (-).')
+    .option('--data <json>', 'Set typed properties as a JSON object.')
+    .option('--asset <id>')
+    .option('--source <path>', 'Local path, HTTPS URL or stdin (-).')
+    .option('--ordered')
+    .option('--columns <count>', 'Preferred columns', integer)
+    .option('--layout <layout>')
+    .option('--severity <level>')
+    .option('--kind <kind>', 'Chart kind or annotation shape.')
+    .option('--start <time>')
+    .option('--end <time>')
+    .option('--x-label <text>')
+    .option('--y-label <text>')
+    .option('--at <x,y>')
+    .option('--from <x,y>')
+    .option('--to <x,y>')
+    .option('--size <width,height>')
+    .option('--start-marker <marker>')
+    .option('--end-marker <marker>')
+    .option('--color <name>')
+    .option('--thickness <size>')
+    .option('--pattern <pattern>');
+}
+
+type AddOptions = Record<string, string | number | boolean | undefined>;
+const propertyOptions = [
+  'title',
+  'description',
+  'text',
+  'caption',
+  'alt',
+  'language',
+  'path',
+  'firstLine',
+  'asset',
+  'ordered',
+  'columns',
+  'layout',
+  'severity',
+  'xLabel',
+  'yLabel',
+] as const;
+
+async function addNode(root: string, name: string, options: AddOptions) {
+  const arrow = name === 'arrow';
+  const type: NodeType = validated(z.enum(types), arrow ? 'annotation' : name);
+  const data =
+    options.data === undefined
+      ? {}
+      : validated(z.record(z.string(), z.unknown()), parseJson(String(options.data)));
+  for (const key of propertyOptions) if (options[key] !== undefined) data[key] = options[key];
+  if (options.input !== undefined) {
+    const value = await readText(String(options.input));
+    switch (type) {
+      case 'code':
+      case 'mermaid':
+        data.source = value;
+        break;
+      case 'diff':
+        data.patch = value;
+        break;
+      case 'text':
+      case 'item':
+        data.text = value;
+        break;
+      case 'chart':
+        data.series = parseJson(value);
+        break;
+      default:
+        throw new ArtifactError('INVALID_ARGUMENT', 'This type accepts properties or an asset source.', {
+          type,
+        });
+    }
+  }
+  if (type === 'cue') {
+    if (options.start !== undefined) data.startMs = millis(String(options.start));
+    if (options.end !== undefined) data.endMs = millis(String(options.end));
+  }
+  if (type === 'chart' && options.kind !== undefined) data.kind = options.kind;
+  if (type === 'annotation') {
+    if (options.text !== undefined) {
+      data.description = options.text;
+      delete data.text;
+    }
+    const shape = arrow ? 'line' : options.kind;
+    if (shape === 'rectangle') {
+      const [width, height] = pair(String(options.size));
+      data.geometry = { shape, at: pair(String(options.at)), width, height };
+    } else if (shape === 'point') data.geometry = { shape, at: pair(String(options.at)) };
+    else if (shape === 'line') {
+      data.geometry = {
+        shape,
+        from: pair(String(options.from)),
+        to: pair(String(options.to)),
+        startMarker: options.startMarker,
+        endMarker: options.endMarker ?? (arrow ? 'arrow' : undefined),
+      };
+    } else if (shape !== undefined)
+      throw new ArtifactError('INVALID_ARGUMENT', 'Choose rectangle, point or line.');
+    const style = Object.fromEntries(
+      ['color', 'thickness', 'pattern']
+        .filter((key) => options[key] !== undefined)
+        .map((key) => [key, options[key]]),
+    );
+    if (Object.keys(style).length)
+      data.style = { ...(data.style as Record<string, unknown> | undefined), ...style };
+  }
+  const operations: unknown[] = [];
+  if (options.source !== undefined) {
+    if (type !== 'image' && type !== 'video')
+      throw new ArtifactError('INVALID_ARGUMENT', 'Only image and video accept --source.');
+    if (options.asset !== undefined || options.input === '-')
+      throw new ArtifactError('INVALID_ARGUMENT', 'Select one asset source.');
+    data.asset = crypto.randomUUID();
+    operations.push({ op: 'import', id: data.asset, source: options.source });
+  }
+  operations.push({
+    op: 'add',
+    type,
+    data,
+    id: options.id,
+    parent: options.parent,
+    before: options.before,
+    after: options.after,
+  });
+  const { revision, results } = await applyOperations(root, operations, stdin);
+  return { revision, node: results.at(-1), ...(results.length === 2 ? { asset: results[0] } : {}) };
+}
+
+function catalog(command: Command) {
+  return {
+    name: command.name(),
+    description: command.description(),
+    usage: command.usage(),
+    options: command.options.map((option) => ({
+      flags: option.flags,
+      description: option.description,
+      required: option.mandatory,
+    })),
+  };
+}
+
+export async function run(args: string[]): Promise<unknown> {
+  const program = new Command('artifact')
+    .description('Create, edit and export portable artifacts.')
+    .version(version)
+    .exitOverride()
+    .configureOutput({ writeOut: () => {}, writeErr: () => {} });
+  let result: unknown;
+  program
+    .command('create <directory>')
+    .description('Create an artifact directory.')
+    .option('--title <title>')
+    .action(async (root, options) => {
+      result = await createArtifact(root, options.title ?? basename(resolve(root)));
+    });
+  program
+    .command('outline <directory>')
+    .description('Read a compact tree.')
+    .option('--id <id>')
+    .option('--depth <depth>', 'Child depth', integer, 3)
+    .action(async (root, options) => {
+      const doc = await readDocument(root);
+      result = outline(doc, options.id ?? doc.root, options.depth);
+    });
+  program
+    .command('get <directory>')
+    .description('Read one node, asset or field.')
+    .requiredOption('--id <id>')
+    .option('--field <field>')
+    .option('--lines <range>')
+    .action(async (root, options) => {
+      const doc = await readDocument(root);
+      if (Object.hasOwn(doc.assets, options.id)) {
+        const asset = assetAt(doc, options.id);
+        result = options.field ? { id: asset.id, value: fieldAt(asset, options.field) } : asset;
+        return;
+      }
+      const node = nodeAt(doc, options.id);
+      if (!options.field && !options.lines) {
+        result = node;
+        return;
+      }
+      let value = fieldAt(node.data, options.field ?? 'source');
+      const lines = range(options.lines);
+      if (lines) {
+        if (typeof value !== 'string')
+          throw new ArtifactError('INVALID_RANGE', 'Line ranges apply to text only.');
+        value = selectLines(value, lines)
+          .slice(lines[0] - 1, lines[1])
+          .join('\n');
+      }
+      result = { id: node.id, revision: node.revision, value };
+    });
+  program
+    .command('schema [type]')
+    .description('Read the JSON Schema for a node or batch operation.')
+    .action((type: string | undefined) => {
+      if (type === 'operations') {
+        result = z.toJSONSchema(z.array(operationSchema), { io: 'input' });
+        return;
+      }
+      if (type) {
+        const kind = validated(z.enum(types), type);
+        result = {
+          type: kind,
+          children: childrenOf[kind] ?? [],
+          properties: z.toJSONSchema(fields[kind], { io: 'input' }),
+        };
+      } else result = { schemaVersion: 1, types, commands: program.commands.map(catalog) };
+    });
+  addOptions(
+    program.command('add <directory> <type>').description('Add a node. Use --parent for children.'),
+  ).action(async (root, type, options) => {
+    result = await addNode(root, type, options);
+  });
+  program
+    .command('import <directory> <source>')
+    .description('Import media from a path, HTTPS or stdin (-).')
+    .option('--id <id>')
+    .action(async (root, source, options) => {
+      result = await applyOperations(root, [{ op: 'import', id: options.id, source }], stdin);
+    });
+  program
+    .command('update <directory>')
+    .description('Update a field at a known node revision.')
+    .requiredOption('--id <id>')
+    .requiredOption('--if-revision <revision>', 'Revision returned by get', integer)
+    .requiredOption('--field <field>')
+    .option('--value <text>')
+    .option('--value-json <json>')
+    .option('--input <path>')
+    .option('--unset', 'Remove an optional field.')
+    .option('--lines <range>')
+    .action(async (root, options) => {
+      if (
+        [options.value, options.valueJson, options.input, options.unset].filter(
+          (value) => value !== undefined,
+        ).length !== 1
+      ) {
+        throw new ArtifactError(
+          'INVALID_ARGUMENT',
+          'Select exactly one of --value, --value-json, --input or --unset.',
+        );
+      }
+      const value =
+        options.input !== undefined
+          ? await readText(options.input)
+          : options.valueJson !== undefined
+            ? parseJson(options.valueJson)
+            : options.value;
+      result = await applyOperations(
+        root,
+        [
+          {
+            op: 'update',
+            id: options.id,
+            ifRevision: options.ifRevision,
+            field: options.field,
+            value,
+            unset: options.unset,
+            lines: range(options.lines),
+          },
+        ],
+        stdin,
+      );
+    });
+  for (const name of ['move', 'remove'] as const) {
+    const command = program
+      .command(`${name} <directory>`)
+      .description(`${name === 'move' ? 'Move' : 'Remove'} a node at a known revision.`)
+      .requiredOption('--id <id>')
+      .requiredOption('--if-revision <revision>', 'Revision returned by get', integer);
+    if (name === 'move') command.option('--parent <id>').option('--before <id>').option('--after <id>');
+    command.action(async (root, options) => {
+      result = await applyOperations(root, [{ op: name, ...options }], stdin);
+    });
+  }
+  program
+    .command('apply <directory>')
+    .description('Atomically apply a JSON array of operations.')
+    .requiredOption('--input <path>')
+    .action(async (root, options) => {
+      const operations = validated(z.array(z.unknown()), parseJson(await readText(options.input)));
+      if (
+        options.input === '-' &&
+        operations.some(
+          (op) =>
+            typeof op === 'object' &&
+            op !== null &&
+            'op' in op &&
+            op.op === 'import' &&
+            'source' in op &&
+            op.source === '-',
+        )
+      ) {
+        throw new ArtifactError(
+          'AMBIGUOUS_STDIN',
+          'Use a file or HTTPS URL for media when the batch is read from stdin.',
+        );
+      }
+      result = await applyOperations(root, operations, stdin);
+    });
+  program
+    .command('export <directory>')
+    .description('Write one offline HTML file or a Markdown directory.')
+    .requiredOption('--format <format>')
+    .requiredOption('--out <path>')
+    .option('--max-size <bytes>', 'Optional output limit in bytes', integer)
+    .action(async (root, options) => {
+      result = await exportArtifact(
+        root,
+        validated(z.enum(['html', 'md']), options.format),
+        options.out,
+        options.maxSize,
+      );
+    });
+
+  try {
+    await program.parseAsync(args, { from: 'user' });
+  } catch (error) {
+    if (!(error instanceof CommanderError)) throw error;
+    if (error.code === 'commander.version') return { version };
+    if (error.code === 'commander.helpDisplayed' || error.code === 'commander.help') {
+      const match = args.find((arg) => program.commands.some((command) => arg === command.name()));
+      return {
+        ...(match
+          ? catalog(program.commands.find((command) => command.name() === match)!)
+          : catalog(program)),
+        ...(!match ? { commands: program.commands.map(catalog) } : {}),
+      };
+    }
+    throw new ArtifactError('INVALID_ARGUMENT', error.message);
+  }
+  return result ?? { commands: program.commands.map(catalog) };
+}
+
+if (import.meta.main) {
+  try {
+    output({ ok: true, ...((await run(Bun.argv.slice(2))) as Record<string, unknown>) });
+  } catch (error) {
+    const failure =
+      error instanceof ArtifactError
+        ? error
+        : new ArtifactError('IO_ERROR', error instanceof Error ? error.message : String(error));
+    output({ ok: false, error: { code: failure.code, message: failure.message, ...failure.details } });
+    process.exitCode = failure.code === 'REVISION_CONFLICT' ? 3 : 1;
+  }
+}

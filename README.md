@@ -1,0 +1,70 @@
+# agent-artifact
+
+A JSON-first CLI for agents to create, edit and export portable reports. An artifact directory contains `artifact.json` and immutable originals in `assets/`. It can be tracked in Git. Ignore `.artifact-cache/` if the directory sits outside this repository.
+
+## Build and test
+
+Requires Bun 1.4.5 for development. Install dependencies with `bun install`, put FFmpeg and ffprobe on `PATH`, then run `bun run check`, `bun test`, and `bun run build`. The bundled release places both media tools beside `artifact`. `ARTIFACT_FFMPEG` and `ARTIFACT_FFPROBE` can select other development builds. A build supporting VP9, Opus, and animated WebP is recommended. `scripts/build-media.sh` builds the pinned release tools and collects their source and notices.
+
+Browser checks use `bunx playwright-core install chromium firefox webkit` and `bun run test:browser`. Set `ARTIFACT_TEST_BIN` to run the tests against a compiled executable.
+
+### Develop with Apple container
+
+Build the development image and open a shell with the source, tests, and scripts mounted from your checkout.
+
+```sh
+container build -t agent-artifact-dev .
+container run --rm -it \
+  -v "$PWD/src:/app/src" \
+  -v "$PWD/tests:/app/tests" \
+  -v "$PWD/scripts:/app/scripts" \
+  agent-artifact-dev
+```
+
+Run `bun run check`, `bun test`, or `bun run build` in the shell. The image provides Linux dependencies. Rebuild it after changing dependency or project configuration files. Browser checks require a separate Playwright browser installation.
+
+## CLI for agents
+
+Every command emits one JSON object. Success has `ok: true`. Failure has `ok: false` and an `error` with a stable `code`, a `message`, and details such as an ID, field or operation index when available. Exit code `3` indicates a revision conflict. Exit code `1` indicates another error.
+
+```sh
+artifact create ./report --title 'Export review'
+artifact schema
+artifact schema annotation
+artifact add ./report section --id evidence --title 'Evidence'
+artifact add ./report row --id screenshots --parent evidence --columns 2
+artifact add ./report image --id screen --parent screenshots --source ./capture.png --alt 'Export settings'
+artifact add ./report arrow --id cue-arrow --parent screen --from 0.2,0.3 --to 0.5,0.6 --pattern dashed --description 'Export button'
+artifact add ./report video --id demo --source ./demo.mov --title 'Export demo'
+artifact add ./report cue --parent demo --start 00:01.250 --end 00:03 --description 'The progress indicator appears'
+artifact outline ./report --depth 2
+artifact get ./report --id cue-arrow --field description
+artifact update ./report --id cue-arrow --if-revision 1 --field description --value 'The Export button'
+git diff | artifact add ./report diff --title 'Patch' --input -
+artifact export ./report --format html --out ./report.html
+artifact export ./report --format md --out ./report-md
+```
+
+`update`, `move` and `remove` take the node revision returned by `get` or `outline`. `move` accepts `--parent` and an optional sibling `--before` or `--after`. `get` and `update` support `--lines START:END` for text fields with 1-based inclusive positions in the stored text. `--value-json` updates arrays, objects, numbers and booleans. Use `--unset` to remove an optional field, such as a cue's end time. `artifact --help` and `artifact add --help` return a JSON command catalog.
+
+### Batches
+
+`artifact schema operations` describes the accepted operations. `artifact apply ./report --input -` accepts a JSON array through stdin. Use client-selected IDs to refer to objects added earlier in a batch. For example:
+
+```json
+[
+  {"op":"add","type":"section","id":"demo-section","data":{"title":"Demo"}},
+  {"op":"add","type":"text","parent":"demo-section","data":{"text":"These changes are saved together."}}
+]
+```
+
+`import` can stage media earlier in a batch using a path or a direct HTTPS URL. The manifest is inspected and atomically saved once the entire batch has passed validation. A filesystem-backed lock coordinates writers across local processes. Use Git for document history.
+
+### Content and export
+
+- Sections have titles, optional inline descriptions and ordered children. Rows group visual content and wrap at narrower widths. Text blocks hold one paragraph of inline Markdown. Lists, code, Mermaid and media have their own block types.
+- `artifact schema chart` describes the typed series payload. `artifact add … chart --input series.json` reads an array of series with `name` and `{x,y}` points. Bar, line, scatter and pie charts are supported. Missing values use `null`.
+- Annotation geometry uses fractions of the image width and height. Lines can carry arrows or dots on either end. Frames and lines accept a stroke color, thickness and dash pattern. Annotation descriptions are listed under their image.
+- HTML is a single offline file with embedded WebP, WebM, styles, Web Components and Mermaid when used. Markdown exports `index.md` and relative assets, burns annotations into exported images, and retains fenced Mermaid source. The export result reports its byte count. `--max-size` accepts an optional limit in bytes.
+
+The release workflow targets macOS x64 and ARM64, and Linux x64 and ARM64 with glibc or musl. A `v*` tag triggers publication of the tested archives, checksums and media source bundle in GitHub Releases. The project is MIT-licensed. Bundled components retain their own licenses.

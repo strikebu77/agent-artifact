@@ -1,0 +1,11 @@
+.git
+.agents
+.aws
+.codex
+**/.DS_Store
+**/.artifact-cache
+**/.env
+**/.env.*
+node_modules
+dist
+coverage
