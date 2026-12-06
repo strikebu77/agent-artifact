@@ -4,9 +4,9 @@ A JSON-first CLI for agents to create, edit and export portable reports. An arti
 
 ## Build and test
 
-Requires Bun 1.4.5 for development. Install dependencies with `bun install`, put FFmpeg and ffprobe on `PATH`, then run `bun run check`, `bun test`, and `bun run build`. The bundled release places both media tools beside `artifact`. `ARTIFACT_FFMPEG` and `ARTIFACT_FFPROBE` can select other development builds. A build supporting VP9, Opus, and animated WebP is recommended. `scripts/build-media.sh` builds the pinned release tools and collects their source and notices.
+Development and release builds use the Bun Canary pinned in `.bun-version`. Install it with `bash scripts/install-bun.sh ~/.local/bin` and put `~/.local/bin` on `PATH`. Install dependencies with `bun ci`, put FFmpeg and ffprobe on `PATH`, then run `bun run check`, `bun test`, and `bun run build`. The bundled release places both media tools beside `artifact`. `ARTIFACT_FFMPEG` and `ARTIFACT_FFPROBE` can select other development builds. A build supporting VP9, Opus, and animated WebP is recommended. `scripts/build-media.sh` builds the pinned release tools and collects their source and notices.
 
-Browser checks use `bunx playwright-core install chromium firefox webkit` and `bun run test:browser`. Set `ARTIFACT_TEST_BIN` to run the tests against a compiled executable.
+Install Chromium or Chrome and run `bun run test:browser` for the offline export checks. `Bun.WebView` discovers the browser or uses the executable set in `ARTIFACT_TEST_BROWSER_PATH`. Set `ARTIFACT_TEST_BIN` to run the tests against a compiled executable.
 
 ### Develop with Apple container
 
@@ -21,7 +21,7 @@ container run --rm -it \
   agent-artifact-dev
 ```
 
-Run `bun run check`, `bun test`, or `bun run build` in the shell. The image provides Linux dependencies. Rebuild it after changing dependency or project configuration files. Browser checks require a separate Playwright browser installation.
+Run `bun run check`, `bun test`, or `bun run build` in the shell. Rebuild the image after changing the Bun pin, dependencies, or project configuration. Browser checks require Chromium or Chrome in the environment running Bun.
 
 ## CLI for agents
 
@@ -67,4 +67,4 @@ artifact export ./report --format md --out ./report-md
 - Annotation geometry uses fractions of the image width and height. Lines can carry arrows or dots on either end. Frames and lines accept a stroke color, thickness and dash pattern. Annotation descriptions are listed under their image.
 - HTML is a single offline file with embedded WebP, WebM, styles, Web Components and Mermaid when used. Markdown exports `index.md` and relative assets, burns annotations into exported images, and retains fenced Mermaid source. The export result reports its byte count. `--max-size` accepts an optional limit in bytes.
 
-The release workflow targets macOS x64 and ARM64, and Linux x64 and ARM64 with glibc or musl. A `v*` tag triggers publication of the tested archives, checksums and media source bundle in GitHub Releases. The project is MIT-licensed. Bundled components retain their own licenses.
+The release workflow targets macOS x64 and ARM64, and Linux x64 and ARM64 with glibc or musl. The musl binaries require `libgcc` and `libstdc++` from the host, available on Alpine with `apk add libgcc libstdc++`. A `v*` tag triggers publication of the tested archives, checksums and media source bundle in GitHub Releases. The project is MIT-licensed. Bundled components retain their own licenses.

@@ -1,10 +1,13 @@
 import { expect, test } from 'bun:test';
-import { inline, markdownCode, millis, patchFiles, timecode } from '../src/content.ts';
+import { escape, inline, markdownCode, millis, patchFiles, timecode } from '../src/content.ts';
 import { ArtifactError } from '../src/errors.ts';
 
 test('inline markup is rendered safely and block structures are rejected', () => {
   expect(inline('A **bold** `a<b` and [link](https://example.com)')).toBe(
     'A <strong>bold</strong> <code>a&lt;b</code> and <a href="https://example.com">link</a>',
+  );
+  expect(escape(`<a title="a & b">It's HTML</a>`)).toBe(
+    '&lt;a title=&quot;a &amp; b&quot;&gt;It&#x27;s HTML&lt;/a&gt;',
   );
   for (const input of [
     '![x](a.png)',

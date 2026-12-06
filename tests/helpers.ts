@@ -1,10 +1,9 @@
 import { cp, mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { mediaCommand } from '../src/media.ts';
 
-const source = fileURLToPath(new URL('../src/cli.ts', import.meta.url));
+const source = join(import.meta.dir, '../src/cli.ts');
 export const directory = () => mkdtemp(join(tmpdir(), 'agent-artifact-'));
 
 export async function savedReport(folder: string) {
@@ -25,8 +24,8 @@ export async function cli(args: string[], input?: string | Uint8Array, env?: Nod
     stderr: 'pipe',
   });
   const [out, stderr, status] = await Promise.all([
-    new Response(child.stdout).text(),
-    new Response(child.stderr).text(),
+    Bun.readableStreamToText(child.stdout),
+    Bun.readableStreamToText(child.stderr),
     child.exited,
   ]);
   if (stderr) throw new Error(stderr);

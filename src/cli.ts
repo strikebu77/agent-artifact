@@ -15,8 +15,7 @@ const stdin = () => {
   if (process.stdin.isTTY) throw new ArtifactError('INPUT_REQUIRED', 'Pipe input to stdin or pass a file.');
   return Bun.stdin.stream();
 };
-const readText = (path: string) =>
-  path === '-' ? new Response(stdin()).text() : Bun.file(resolve(path)).text();
+const readText = (path: string) => (path === '-' ? Bun.stdin.text() : Bun.file(resolve(path)).text());
 const integer = (value: string) => {
   const number = Number(value);
   if (!/^\d+$/.test(value) || !Number.isSafeInteger(number))

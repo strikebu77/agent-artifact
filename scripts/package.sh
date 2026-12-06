@@ -7,7 +7,11 @@ version=$(bun -e 'console.log((await import("./package.json")).default.version)'
 name="agent-artifact-$version-$target"
 folder="dist/$name"
 mkdir -p "$folder/bin" "$folder/notices"
-bun build --compile --target="bun-$target" --minify src/cli.ts --outfile "$folder/bin/artifact"
+compile=(--target="bun-$target")
+if [[ -n ${3:-} ]]; then
+  compile+=(--compile-executable-path="$3")
+fi
+bun build --compile "${compile[@]}" --minify src/cli.ts --outfile "$folder/bin/artifact"
 cp "$media/bin/ffmpeg" "$media/bin/ffprobe" "$folder/bin/"
 cp "$media/notices/"* "$folder/notices/"
 cp LICENSE README.md "$folder/"

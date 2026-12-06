@@ -9,10 +9,11 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: 1.4.5
-      - run: bun install
+      - name: Install Bun Canary
+        run: |
+          bash scripts/install-bun.sh "$RUNNER_TEMP/agent-artifact-bun"
+          echo "$RUNNER_TEMP/agent-artifact-bun" >> "$GITHUB_PATH"
+      - run: bun ci
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - run: bun fmt --check src tests scripts package.json tsconfig.json
       - run: bun run check
@@ -21,7 +22,12 @@ jobs:
       - run: bun test
         env:
           ARTIFACT_TEST_BIN: ./dist/artifact
-      - run: bunx playwright-core install --with-deps chromium firefox webkit
+      - uses: browser-actions/setup-chrome@v2
+        id: chromium
+        with:
+          chrome-version: stable
+          install-dependencies: true
       - run: bun run test:browser
         env:
           ARTIFACT_TEST_BIN: ./dist/artifact
+          ARTIFACT_TEST_BROWSER_PATH: ${{ steps.chromium.outputs.chrome-path }}

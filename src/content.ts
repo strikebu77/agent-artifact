@@ -1,14 +1,7 @@
-import { parsePatch } from 'diff';
+import { diff } from 'bun';
 import { ArtifactError } from './errors.ts';
 
-const entities: Record<string, string> = {
-  '&': '&amp;',
-  '<': '&lt;',
-  '>': '&gt;',
-  '"': '&quot;',
-  "'": '&#39;',
-};
-export const escape = (text: string) => text.replace(/[&<>"']/g, (char) => entities[char]!);
+export const escape = Bun.escapeHTML;
 
 export function inline(text: string): string {
   const block = (type: string) => () => {
@@ -52,7 +45,7 @@ export function markdownCode(source: string, language = ''): string {
 export function patchFiles(source: string) {
   const chunks = source.replaceAll('\r\n', '\n').split(/(?=^diff --git )/m);
   try {
-    return chunks.flatMap((chunk) => {
+    const files = chunks.flatMap((chunk) => {
       const metadata = chunk.split(/\n(?=--- |@@ )/, 1)[0]!;
       const paths = /^diff --git (?:"a\/(.*?)"|a\/(.*?)) (?:"b\/(.*?)"|b\/(.*?))$/m.exec(metadata);
       const from = /^rename from (.+)$/m.exec(metadata)?.[1];
@@ -60,7 +53,7 @@ export function patchFiles(source: string) {
       const binary = /^(?:GIT binary patch|Binary files .* differ)$/m.test(metadata);
       const clean = (path: string | undefined, prefix: string) =>
         path?.startsWith(prefix) ? path.slice(2) : path;
-      return parsePatch(chunk).map((file) => {
+      return diff.parsePatch(chunk).map((file) => {
         const before = clean(file.oldFileName, 'a/') ?? from ?? (paths?.[1] || paths?.[2]);
         const after = clean(file.newFileName, 'b/') ?? to ?? (paths?.[3] || paths?.[4]);
         const status = binary
@@ -77,6 +70,8 @@ export function patchFiles(source: string) {
         return { before, after, status, hunks: file.hunks };
       });
     });
+    if (!files.length) throw new Error('No unified diff file headers or hunks found.');
+    return files;
   } catch (error) {
     throw new ArtifactError('INVALID_DIFF', (error as Error).message);
   }

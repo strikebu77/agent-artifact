@@ -25,8 +25,8 @@ export async function mediaCommand(name: 'ffmpeg' | 'ffprobe', args: string[], i
     child.stdin!.end();
   }
   const [output, error, status] = await Promise.all([
-    new Response(child.stdout).text(),
-    new Response(child.stderr).text(),
+    Bun.readableStreamToText(child.stdout),
+    Bun.readableStreamToText(child.stderr),
     child.exited,
   ]);
   if (status !== 0)
@@ -50,18 +50,6 @@ async function download(source: string): Promise<Response> {
     url = new URL(next, url);
   }
   throw new ArtifactError('MEDIA_DOWNLOAD_FAILED', 'Use a direct HTTPS link with HTTPS redirects.');
-}
-
-async function writeStream(path: string, stream: ReadableStream<Uint8Array>) {
-  const writer = Bun.file(path).writer();
-  try {
-    for await (const chunk of stream) {
-      writer.write(chunk);
-      await writer.flush();
-    }
-  } finally {
-    await writer.end();
-  }
 }
 
 type StreamInfo = {
@@ -117,11 +105,11 @@ export async function stageAsset(
     let name: string;
     if (source === '-') {
       name = 'stdin';
-      await writeStream(staging, input());
+      await Bun.write(staging, input());
     } else if (/^[A-Za-z][A-Za-z+.-]*:\/\//.test(source)) {
       const response = await download(source);
       name = basename(new URL(source).pathname) || 'download';
-      await writeStream(staging, response.body!);
+      await Bun.write(staging, response);
     } else {
       const file = Bun.file(resolve(source));
       if (!(await file.exists()))
