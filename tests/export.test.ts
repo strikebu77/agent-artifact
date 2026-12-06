@@ -196,6 +196,37 @@ test('export reports a missing original and preserves the published HTML even wi
   expect((await readdir(folder)).sort()).toEqual(['published.html', 'saved-report']);
 });
 
+test('Markdown reuses an annotated WebP until the annotation changes visually', async () => {
+  const root = await savedReport(folder);
+  const exportArgs = ['export', root, '--format', 'md', '--out'];
+  const updateArgs = ['update', root, '--id', 'highlight'];
+  async function image(out: string) {
+    const text = await Bun.file(join(out, 'index.md')).text();
+    const relative = /!\[Console output\]\((assets\/[^)]+\.webp)\)/.exec(text)?.[1];
+    expect(relative).toBeDefined();
+    return { text, bytes: await Bun.file(join(out, relative!)).bytes() };
+  }
+
+  const first = join(folder, 'first');
+  await ok([...exportArgs, first]);
+  const original = await image(first);
+  await ok([...updateArgs, '--if-revision', '1', '--field', 'description', '--value', 'Edited note']);
+  const second = join(folder, 'second');
+  expect(
+    await cli([...exportArgs, second], undefined, {
+      ...Bun.env,
+      ARTIFACT_FFMPEG: join(folder, 'unavailable-ffmpeg'),
+    }),
+  ).toMatchObject({ status: 0, body: { ok: true } });
+  const edited = await image(second);
+  expect(edited.text).toContain('Edited note');
+  expect(edited.bytes).toEqual(original.bytes);
+
+  await ok([...updateArgs, '--if-revision', '2', '--field', 'style.color', '--value', 'red']);
+  await ok([...exportArgs, second]);
+  expect((await image(second)).bytes).not.toEqual(original.bytes);
+});
+
 test('a comparison can be edited in stages and exports only with exactly two images', async () => {
   const root = await savedReport(folder);
   const args = ['apply', root, '--input', '-'];

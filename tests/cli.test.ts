@@ -174,6 +174,35 @@ test('removing a section removes its descendants and preserves sibling order and
   }
 });
 
+test('a batch can move a node repeatedly across parents that it also edits', async () => {
+  const result = await ok(
+    ['apply', root, '--input', '-'],
+    JSON.stringify([
+      { op: 'add', type: 'section', id: 'first', data: { title: 'First' } },
+      { op: 'add', type: 'section', id: 'second', data: { title: 'Second' } },
+      { op: 'add', type: 'text', id: 'entry', parent: 'first', data: { text: 'Entry' } },
+      { op: 'update', id: 'first', ifRevision: 2, field: 'title', value: 'Edited first' },
+      { op: 'move', id: 'entry', ifRevision: 1, parent: 'second' },
+      { op: 'update', id: 'second', ifRevision: 2, field: 'title', value: 'Edited second' },
+      { op: 'move', id: 'entry', ifRevision: 2, parent: 'first' },
+      { op: 'remove', id: 'first', ifRevision: 5 },
+      { op: 'add', type: 'text', id: 'entry', parent: 'second', data: { text: 'Replacement' } },
+    ]),
+  );
+  expect(result.revision).toBe(2);
+  expect(await ok(['outline', root, '--depth', '2'])).toMatchObject({
+    revision: 4,
+    children: [
+      {
+        id: 'second',
+        revision: 5,
+        title: 'Edited second',
+        children: [{ id: 'entry', revision: 1, preview: 'Replacement' }],
+      },
+    ],
+  });
+});
+
 test('preserves newlines and allows range edits to source', async () => {
   await ok(['add', root, 'code', '--id', 'code', '--input', '-'], 'one\ntwo\nthree\n');
   await ok(

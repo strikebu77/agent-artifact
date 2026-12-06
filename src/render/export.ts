@@ -1,11 +1,9 @@
 import { copyFile, mkdir, rename, rm, stat } from 'node:fs/promises';
 import { dirname, join, relative, resolve } from 'node:path';
 import { ArtifactError } from '../errors.ts';
-import { nodeAt, validateDocument } from '../document.ts';
+import { nodeAt } from '../document.ts';
 import { atomicFile, directoryBytes, readDocument } from '../store.ts';
 import { renderContext } from './shared.ts';
-import { html } from './html.ts';
-import { markdown } from './markdown.ts';
 
 function checkSize(bytes: number, limit?: number) {
   if (limit !== undefined && bytes > limit) {
@@ -14,14 +12,13 @@ function checkSize(bytes: number, limit?: number) {
 }
 
 async function writeParts(path: string, parts: AsyncIterable<string>, limit?: number) {
-  const writer = Bun.file(path).writer();
+  const writer = Bun.file(path).writer({ highWaterMark: 64 * 1024 });
   let bytes = 0;
   try {
     for await (const part of parts) {
       bytes += Buffer.byteLength(part);
       checkSize(bytes, limit);
       writer.write(part);
-      await writer.flush();
     }
   } finally {
     await writer.end();
@@ -38,10 +35,10 @@ export async function exportArtifact(root: string, format: 'html' | 'md', out: s
     });
   }
   const doc = await readDocument(root);
-  validateDocument(doc, true);
-  const context = renderContext(root, doc);
+  const context = renderContext(root, doc, format);
   await mkdir(dirname(path), { recursive: true });
   if (format === 'html') {
+    const { html } = await import('./html.ts');
     let bytes = 0;
     await atomicFile(path, async (temporary) => {
       bytes = await writeParts(temporary, html(context), limit);
@@ -49,6 +46,7 @@ export async function exportArtifact(root: string, format: 'html' | 'md', out: s
     return { format, path, bytes, revision: doc.revision };
   }
 
+  const { markdown } = await import('./markdown.ts');
   const staging = `${path}.${crypto.randomUUID()}.tmp`;
   const files = new Set<string>();
   const entry = join(staging, 'index.md');

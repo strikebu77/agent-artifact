@@ -9,7 +9,6 @@ import { childrenOf, fields, operationSchema, types } from './schema.ts';
 import type { Document, NodeType } from './schema.ts';
 import { applyOperations, createArtifact, readDocument } from './store.ts';
 import { millis } from './content.ts';
-import { exportArtifact } from './render/export.ts';
 
 const output = (value: unknown) => console.log(JSON.stringify(value));
 const stdin = () => {
@@ -379,6 +378,7 @@ export async function run(args: string[]): Promise<unknown> {
     .requiredOption('--out <path>')
     .option('--max-size <bytes>', 'Optional output limit in bytes', integer)
     .action(async (root, options) => {
+      const { exportArtifact } = await import('./render/export.ts');
       result = await exportArtifact(
         root,
         validated(z.enum(['html', 'md']), options.format),

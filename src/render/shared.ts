@@ -1,12 +1,13 @@
-import { assetAt, nodeAt } from '../document.ts';
-import { codeAnchor, diffAnchor, patchFiles } from '../content.ts';
+import { assetAt, nodeAt, validateDocument } from '../document.ts';
+import { codeAnchor, diffAnchor } from '../content.ts';
 import { prepareAsset } from '../media.ts';
 import type { PreparedAsset } from '../media.ts';
 import type { DocNode, Document } from '../schema.ts';
 
 export type RenderContext = ReturnType<typeof renderContext>;
 
-export function renderContext(root: string, doc: Document) {
+export function renderContext(root: string, doc: Document, format: 'html' | 'md') {
+  const content = validateDocument(doc, true, { cacheInline: format === 'html' });
   const pending = new Map<string, Promise<PreparedAsset>>();
   const children = (node: DocNode) => node.children.map((id) => nodeAt(doc, id));
   const media = (node: Extract<DocNode, { type: 'image' | 'video' }>, forceLossless = false) => {
@@ -19,17 +20,17 @@ export function renderContext(root: string, doc: Document) {
     }
     return result;
   };
-  return { root, doc, children, media };
+  return { root, doc, children, media, content };
 }
 
 export function referenceLink(
-  doc: Document,
+  context: RenderContext,
   reference: Extract<DocNode, { type: 'finding' }>['data']['references'][number],
 ) {
-  const target = nodeAt(doc, reference.target);
+  const target = nodeAt(context.doc, reference.target);
   const title = 'title' in target.data ? target.data.title : undefined;
   if (reference.line !== undefined && target.type === 'diff' && reference.side) {
-    const path = reference.path ?? patchFiles(target.data.patch)[0]?.[reference.side] ?? '';
+    const path = reference.path ?? context.content.patch(target)[0]?.[reference.side] ?? '';
     return {
       anchor: diffAnchor(target.id, reference.side, path, reference.line),
       label: `${path || title || target.id}:${reference.line} (${reference.side})`,

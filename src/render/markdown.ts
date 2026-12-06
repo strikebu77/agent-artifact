@@ -1,8 +1,10 @@
 import { copyFile, rm } from 'node:fs/promises';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { markdownCode, timecode } from '../content.ts';
-import { mediaCommand } from '../media.ts';
+import { cachePath, mediaCommand } from '../media.ts';
+import type { PreparedAsset } from '../media.ts';
 import type { DocNode } from '../schema.ts';
+import { atomicFile } from '../store.ts';
 import { annotationShapes, rasterOverlay } from './annotation.ts';
 import { chartSvg } from './chart.ts';
 import { referenceLink } from './shared.ts';
@@ -16,6 +18,67 @@ const anchor = (id: string) => `<a id="node:${id}"></a>\n\n`;
 const paragraph = (value?: string) => (value ? `${plain(value)}\n\n` : '');
 type MarkdownContext = RenderContext & { directory: string; files: Set<string> };
 
+async function annotatedImage(
+  root: string,
+  asset: PreparedAsset,
+  annotations: Extract<DocNode, { type: 'annotation' }>[],
+  path: string,
+) {
+  const { width, height } = asset;
+  const digest = new Bun.CryptoHasher('sha256')
+    .update(
+      JSON.stringify([
+        basename(asset.path),
+        width,
+        height,
+        annotations.map(({ data }) => [data.geometry, data.style]),
+      ]),
+    )
+    .digest('hex');
+  const cached = join(cachePath(root), `v1-annotated-${digest}.webp`);
+  try {
+    await copyFile(cached, path);
+    return;
+  } catch (error) {
+    if (!['ENOENT', 'EACCES', 'EPERM'].includes((error as NodeJS.ErrnoException).code ?? '')) throw error;
+  }
+  const overlay = rasterOverlay(annotationShapes(annotations, width, height), width, height);
+  const png = `${path}.png`;
+  try {
+    await mediaCommand(
+      'ffmpeg',
+      [
+        '-nostdin',
+        '-v',
+        'error',
+        '-protocol_whitelist',
+        'file,pipe',
+        '-i',
+        asset.path,
+        '-f',
+        'rawvideo',
+        '-pix_fmt',
+        'rgba',
+        '-s',
+        `${width}x${height}`,
+        '-i',
+        'pipe:0',
+        '-filter_complex',
+        '[0:v][1:v]overlay=format=rgb',
+        '-frames:v',
+        '1',
+        png,
+      ],
+      overlay,
+    );
+    await Bun.file(png).image().webp({ lossless: true }).write(path);
+  } finally {
+    await rm(png, { force: true });
+  }
+  // The staged image can still be exported if the persistent cache is unwritable.
+  await atomicFile(cached, (temporary) => copyFile(path, temporary)).catch(() => {});
+}
+
 async function media(
   context: MarkdownContext,
   node: Extract<DocNode, { type: 'image' | 'video' }>,
@@ -24,47 +87,13 @@ async function media(
   const asset = await context.media(node, lossless);
   const annotations = context.children(node).filter((child) => child.type === 'annotation');
   const digest = new Bun.CryptoHasher('sha256')
-    .update(JSON.stringify([asset.path.split('/').at(-1), annotations]))
+    .update(JSON.stringify([basename(asset.path), annotations]))
     .digest('hex');
   const relative = `assets/${digest}.${asset.extension}`;
   if (context.files.has(relative)) return relative;
   const path = join(context.directory, relative);
-  if (annotations.length) {
-    const { width, height } = asset;
-    const overlay = rasterOverlay(annotationShapes(annotations, width, height), width, height);
-    const png = `${path}.png`;
-    try {
-      await mediaCommand(
-        'ffmpeg',
-        [
-          '-nostdin',
-          '-v',
-          'error',
-          '-protocol_whitelist',
-          'file,pipe',
-          '-i',
-          asset.path,
-          '-f',
-          'rawvideo',
-          '-pix_fmt',
-          'rgba',
-          '-s',
-          `${width}x${height}`,
-          '-i',
-          'pipe:0',
-          '-filter_complex',
-          '[0:v][1:v]overlay=format=rgb',
-          '-frames:v',
-          '1',
-          png,
-        ],
-        overlay,
-      );
-      await Bun.file(png).image().webp({ lossless: true }).write(path);
-    } finally {
-      await rm(png, { force: true });
-    }
-  } else await copyFile(asset.path, path);
+  if (annotations.length) await annotatedImage(context.root, asset, annotations, path);
+  else await copyFile(asset.path, path);
   context.files.add(relative);
   return relative;
 }
@@ -158,7 +187,7 @@ export async function* markdown(
     case 'finding': {
       yield `${paragraph(node.data.severity)}${paragraph(node.data.description)}${paragraph(node.data.recommendation)}`;
       for (const reference of node.data.references) {
-        const link = referenceLink(context.doc, reference);
+        const link = referenceLink(context, reference);
         // Markdown viewers vary in anchor support; keep the path and line readable.
         yield `- [${plain(link.label)}](#node:${reference.target})\n`;
       }

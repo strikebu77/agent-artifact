@@ -33,7 +33,40 @@ export function newDocument(title: string): Document {
   };
 }
 
-function checkReferences(doc: Document, node: Extract<DocNode, { type: 'finding' }>) {
+function inspectContent(cacheInline: boolean) {
+  const patches = new Map<DocNode, ReturnType<typeof patchFiles>>();
+  const codeLines = new Map<DocNode, number>();
+  const rendered = cacheInline ? new Map<string, string>() : undefined;
+  return {
+    patch(node: Extract<DocNode, { type: 'diff' }>) {
+      let files = patches.get(node);
+      if (!files) {
+        files = patchFiles(node.data.patch);
+        patches.set(node, files);
+      }
+      return files;
+    },
+    lineCount(node: Extract<DocNode, { type: 'code' }>) {
+      let count = codeLines.get(node);
+      if (count === undefined) {
+        count = node.data.source.split('\n').length;
+        codeLines.set(node, count);
+      }
+      return count;
+    },
+    inline(text: string) {
+      const cached = rendered?.get(text);
+      if (cached !== undefined) return cached;
+      const html = inline(text);
+      rendered?.set(text, html);
+      return html;
+    },
+  };
+}
+
+type Content = ReturnType<typeof inspectContent>;
+
+function checkReferences(doc: Document, node: Extract<DocNode, { type: 'finding' }>, content: Content) {
   for (const reference of node.data.references) {
     const target = nodeAt(doc, reference.target);
     if (reference.line === undefined) {
@@ -48,11 +81,11 @@ function checkReferences(doc: Document, node: Extract<DocNode, { type: 'finding'
     if (target.type === 'code' && !reference.side && !reference.path) {
       exists =
         reference.line >= target.data.firstLine &&
-        reference.line < target.data.firstLine + target.data.source.split('\n').length;
+        reference.line < target.data.firstLine + content.lineCount(target);
     }
     if (target.type === 'diff' && reference.side) {
       const side = reference.side;
-      const files = patchFiles(target.data.patch);
+      const files = content.patch(target);
       exists = files.some(
         (file) =>
           (reference.path ? file[side] === reference.path : files.length === 1) &&
@@ -72,13 +105,19 @@ function checkReferences(doc: Document, node: Extract<DocNode, { type: 'finding'
   }
 }
 
-function validateNode(doc: Document, node: DocNode, parent: DocNode | undefined, exporting: boolean) {
+function validateNode(
+  doc: Document,
+  node: DocNode,
+  parent: DocNode | undefined,
+  exporting: boolean,
+  content: Content,
+) {
   const invalid = (code: string, message: string, field?: string): never => {
     throw new ArtifactError(code, message, { id: node.id, ...(field ? { field } : {}) });
   };
-  if (node.type === 'text' || node.type === 'item') inline(node.data.text);
-  if (node.type === 'section' && node.data.description) inline(node.data.description);
-  if (node.type === 'diff') patchFiles(node.data.patch);
+  if (node.type === 'text' || node.type === 'item') content.inline(node.data.text);
+  if (node.type === 'section' && node.data.description) content.inline(node.data.description);
+  if (node.type === 'diff') content.patch(node);
   if (node.type === 'image' || node.type === 'video') {
     if (assetAt(doc, node.data.asset).kind !== node.type)
       invalid('ASSET_KIND', `Expected an ${node.type} asset.`, 'asset');
@@ -120,12 +159,13 @@ function validateNode(doc: Document, node: DocNode, parent: DocNode | undefined,
       invalid('INVALID_CHART', 'Scatter plots require numeric x values.', 'series');
     }
   }
-  if (node.type === 'finding') checkReferences(doc, node);
+  if (node.type === 'finding') checkReferences(doc, node, content);
 }
 
-export function validateDocument(doc: Document, exporting = false) {
+export function validateDocument(doc: Document, exporting = false, { cacheInline = false } = {}) {
   if (nodeAt(doc, doc.root).type !== 'section')
     throw new ArtifactError('INVALID_TREE', 'The document root must be a section.');
+  const content = inspectContent(cacheInline);
   const visited = new Set<string>();
   const pending: [string, DocNode | undefined][] = [[doc.root, undefined]];
   while (pending.length) {
@@ -136,7 +176,7 @@ export function validateDocument(doc: Document, exporting = false) {
     visited.add(key);
     if (parent) checkParent(parent, node.type);
     try {
-      validateNode(doc, node, parent, exporting);
+      validateNode(doc, node, parent, exporting, content);
     } catch (error) {
       if (error instanceof ArtifactError)
         throw new ArtifactError(error.code, error.message, { id: node.id, ...error.details });
@@ -151,6 +191,7 @@ export function validateDocument(doc: Document, exporting = false) {
       throw new ArtifactError('INVALID_ASSET', 'Asset ID or video duration is invalid.', { id: key });
     }
   }
+  return content;
 }
 
 function checkParent(parent: DocNode, type: DocNode['type']) {
@@ -162,7 +203,22 @@ function checkParent(parent: DocNode, type: DocNode['type']) {
   }
 }
 
-function parentOf(doc: Document, id: string): DocNode {
+export function indexParents(doc: Document) {
+  const parents = new Map<string, string>();
+  for (const [id, node] of Object.entries(doc.nodes)) {
+    // Keep the lookup order for batches that repair an inconsistent manifest.
+    if (node.id !== id) return;
+    for (const child of node.children) {
+      if (parents.has(child)) return;
+      parents.set(child, id);
+    }
+  }
+  return parents;
+}
+
+function parentOf(doc: Document, id: string, parents?: Map<string, string>): DocNode {
+  const key = parents?.get(id);
+  if (key !== undefined) return nodeAt(doc, key);
   const parent = Object.values(doc.nodes).find((candidate) => candidate.children.includes(id));
   if (!parent) throw new ArtifactError('ROOT_NODE', 'Root cannot be removed or moved.', { id });
   return parent;
@@ -204,9 +260,14 @@ export function selectLines(text: string, [from, to]: [number, number]): string[
   return lines;
 }
 
-export function mutate(doc: Document, operation: Exclude<Operation, { op: 'import' }>) {
+export function mutate(
+  doc: Document,
+  operation: Exclude<Operation, { op: 'import' }>,
+  parents?: Map<string, string>,
+) {
   if (operation.op === 'add') {
-    const parent = nodeAt(doc, operation.parent ?? doc.root);
+    const parentKey = operation.parent ?? doc.root;
+    const parent = nodeAt(doc, parentKey);
     checkParent(parent, operation.type);
     const id = operation.id ?? crypto.randomUUID();
     if (Object.hasOwn(doc.nodes, id) || Object.hasOwn(doc.assets, id))
@@ -219,6 +280,7 @@ export function mutate(doc: Document, operation: Exclude<Operation, { op: 'impor
       children: [],
     });
     attach(parent, id, operation);
+    parents?.set(id, parentKey);
     parent.revision++;
     return { id, revision: 1 };
   }
@@ -262,7 +324,7 @@ export function mutate(doc: Document, operation: Exclude<Operation, { op: 'impor
     doc.nodes[node.id] = validated(nodeSchema, { ...node, data, revision: node.revision + 1 });
     return { id: node.id, revision: node.revision + 1 };
   }
-  const parent = parentOf(doc, node.id);
+  const parent = parentOf(doc, node.id, parents);
   parent.children.splice(parent.children.indexOf(node.id), 1);
   parent.revision++;
   if (operation.op === 'remove') {
@@ -271,12 +333,14 @@ export function mutate(doc: Document, operation: Exclude<Operation, { op: 'impor
       const child = nodeAt(doc, pending.pop()!);
       pending.push(...child.children);
       delete doc.nodes[child.id];
+      parents?.delete(child.id);
     }
     return { id: node.id, removed: true };
   }
   const destination = operation.parent ? nodeAt(doc, operation.parent) : parent;
   checkParent(destination, node.type);
   attach(destination, node.id, operation);
+  parents?.set(node.id, operation.parent ?? parent.id);
   if (destination !== parent) destination.revision++;
   return { id: node.id, revision: ++node.revision };
 }

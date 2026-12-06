@@ -1,7 +1,7 @@
 import style from './style.css' with { type: 'text' };
 import client from './client.js' with { type: 'text' };
 import mermaid from '../../node_modules/mermaid/dist/mermaid.min.js' with { type: 'text' };
-import { codeAnchor, diffAnchor, escape, inline, patchFiles, timecode } from '../content.ts';
+import { codeAnchor, diffAnchor, escape, timecode } from '../content.ts';
 import type { DocNode } from '../schema.ts';
 import type { PreparedAsset } from '../media.ts';
 import { annotationShapes, overlaySvg } from './annotation.ts';
@@ -65,8 +65,9 @@ async function* figure(
   yield `${notes(context, image)}</figure>`;
 }
 
-function renderDiff(node: Extract<DocNode, { type: 'diff' }>) {
-  return patchFiles(node.data.patch)
+function renderDiff(context: RenderContext, node: Extract<DocNode, { type: 'diff' }>) {
+  return context.content
+    .patch(node)
     .map((file) => {
       const names = [file.before, file.after].filter((path) => path && path !== '/dev/null');
       const title = [...new Set(names)].join(' → ') || 'Patch';
@@ -108,7 +109,7 @@ export async function* htmlNode(
     case 'section': {
       const tag = node.id === context.doc.root ? 'main' : 'section';
       yield `<${tag} ${attrs(node)}>${heading}`;
-      if (node.data.description) yield `<p>${inline(node.data.description)}</p>`;
+      if (node.data.description) yield `<p>${context.content.inline(node.data.description)}</p>`;
       for (const child of context.children(node)) yield* htmlNode(context, child, depth + 1);
       yield `</${tag}>`;
       break;
@@ -119,13 +120,15 @@ export async function* htmlNode(
       yield '</div>';
       break;
     case 'text':
-      yield `<div ${attrs(node)}>${heading}<p>${inline(node.data.text)}</p></div>`;
+      yield `<div ${attrs(node)}>${heading}<p>${context.content.inline(node.data.text)}</p></div>`;
       break;
     case 'list': {
       const tag = node.data.ordered ? 'ol' : 'ul';
       yield `<div ${attrs(node)}>${heading}<${tag}>${context
         .children(node)
-        .map((item) => (item.type === 'item' ? `<li ${attrs(item)}>${inline(item.data.text)}</li>` : ''))
+        .map((item) =>
+          item.type === 'item' ? `<li ${attrs(item)}>${context.content.inline(item.data.text)}</li>` : '',
+        )
         .join('')}</${tag}></div>`;
       break;
     }
@@ -189,7 +192,7 @@ export async function* htmlNode(
       break;
     }
     case 'diff':
-      yield `<div ${attrs(node)} class="block">${heading}${renderDiff(node)}</div>`;
+      yield `<div ${attrs(node)} class="block">${heading}${renderDiff(context, node)}</div>`;
       break;
     case 'chart': {
       const rows = node.data.series
@@ -212,7 +215,7 @@ export async function* htmlNode(
       yield `${node.children.length ? '</ol>' : ''}</div>`;
       break;
     case 'finding': {
-      const links = node.data.references.map((reference) => referenceLink(context.doc, reference));
+      const links = node.data.references.map((reference) => referenceLink(context, reference));
       yield `<li ${attrs(node)}>${heading}${paragraph(node.data.severity)}${paragraph(node.data.description)}${paragraph(node.data.recommendation)}${links.length ? `<ul>${links.map(({ anchor, label }) => `<li><a href="#${escape(anchor)}">${escape(label)}</a></li>`).join('')}</ul>` : ''}</li>`;
       break;
     }

@@ -2,7 +2,7 @@ import { Database } from 'bun:sqlite';
 import { mkdir, open, rename, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ArtifactError, parseJson, validated } from './errors.ts';
-import { mutate, newDocument, validateDocument } from './document.ts';
+import { indexParents, mutate, newDocument, validateDocument } from './document.ts';
 import { documentSchema, operationSchema } from './schema.ts';
 import type { Document } from './schema.ts';
 import { assetPath, cachePath, stageAsset } from './media.ts';
@@ -112,13 +112,17 @@ export async function applyOperations(
     }
     return await locked(root, async () => {
       const doc = await readDocument(root);
+      const parents =
+        operations.filter(({ op }) => op === 'move' || op === 'remove').length > 1
+          ? indexParents(doc)
+          : undefined;
       const previous = new Map<string, number>();
       const results = operations.map((operation, index) => {
         try {
           if (operation.op !== 'import') {
             if (operation.id) previous.set(operation.id, index);
             if ('parent' in operation) previous.set(operation.parent ?? doc.root, index);
-            const result = mutate(doc, operation);
+            const result = mutate(doc, operation, parents);
             previous.set(result.id, index);
             return result;
           }

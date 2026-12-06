@@ -13,11 +13,12 @@ export async function savedReport(folder: string) {
   return root;
 }
 
-export async function cli(args: string[], input?: string | Uint8Array) {
+export async function cli(args: string[], input?: string | Uint8Array, env?: NodeJS.ProcessEnv) {
   const command = Bun.env.ARTIFACT_TEST_BIN
     ? [Bun.env.ARTIFACT_TEST_BIN, ...args]
     : [process.execPath, source, ...args];
   const child = Bun.spawn(command, {
+    env,
     stdin:
       input === undefined ? 'ignore' : new Blob([typeof input === 'string' ? input : Uint8Array.from(input)]),
     stdout: 'pipe',
