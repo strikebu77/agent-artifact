@@ -80,6 +80,8 @@ try {
       return {
         compareRegistered: Boolean(customElements.get('artifact-compare')),
         title: document.querySelector('h1')?.textContent,
+        contents: visible('.report-contents a[href="#node:evidence"]'),
+        permalink: visible('[id="node:evidence"] > .section-heading .section-permalink'),
         before: visible('artifact-compare img[alt="Before"]'),
         after: visible('artifact-compare img[alt="After"]'),
         slider: visible('artifact-compare input[type="range"]'),
@@ -93,6 +95,8 @@ try {
     assert.deepEqual(fallback, {
       compareRegistered: false,
       title: 'Export review',
+      contents: true,
+      permalink: true,
       before: true,
       after: true,
       slider: false,
@@ -102,6 +106,8 @@ try {
       code: true,
       mermaidSource: true,
     });
+    await page.click('.report-contents a[href="#node:evidence"]');
+    await waitFor(page, `document.querySelector(':target')?.id === 'node:evidence'`);
 
     // Exercise both copy paths without relying on the host clipboard or file URL permissions.
     await page.cdp('Page.addScriptToEvaluateOnNewDocument', { source: `(${stubClipboard.toString()})()` });
@@ -172,12 +178,13 @@ try {
     );
     await page.scrollTo(reference);
     await page.click(reference);
-    await waitFor(page, `document.querySelector(':target') !== null`);
+    await waitFor(page, `document.querySelector(':target')?.id.startsWith('diff:patch:after:')`);
     assert.equal(await page.evaluate(`document.querySelector(':target')?.textContent`), '1');
     assert.match(
       await page.evaluate<string>(`document.querySelector(':target').closest('.source-line').textContent`),
       /\+fast$/,
     );
+
     assert.deepEqual(remote, []);
     assert.deepEqual(errors, []);
     console.log('Chromium offline export passed');

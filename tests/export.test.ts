@@ -56,6 +56,38 @@ async function decodeRgb(path: string, output: string) {
   return Bun.file(output).bytes();
 }
 
+test('HTML contents follow the section hierarchy and link to stable section IDs', async () => {
+  const root = join(folder, 'source');
+  const out = join(folder, 'report.html');
+  await ok(['create', root, '--title', 'Report']);
+  await ok(['export', root, '--format', 'html', '--out', out]);
+  expect(await Bun.file(out).text()).not.toContain('<nav');
+
+  await ok(
+    ['apply', root, '--input', '-'],
+    JSON.stringify([
+      { op: 'add', type: 'section', id: 'first', data: { title: 'Findings & notes' } },
+      { op: 'add', type: 'section', id: 'child', parent: 'first', data: { title: '<Follow-up>' } },
+      { op: 'add', type: 'text', id: 'summary', parent: 'first', data: { title: 'Summary', text: 'Notes' } },
+      { op: 'add', type: 'section', id: 'second', data: { title: 'Findings & notes' } },
+    ]),
+  );
+  await ok(['export', root, '--format', 'html', '--out', out]);
+  const html = await Bun.file(out).text();
+  const contents = /<nav\b[^>]*>(.*?)<\/nav>/s.exec(html)?.[1];
+  expect(contents).toBe(
+    '<h2 id="report-contents-title">Contents</h2><ul>' +
+      '<li><a href="#node:first">Findings &amp; notes</a><ul>' +
+      '<li><a href="#node:child">&lt;Follow-up&gt;</a></li></ul></li>' +
+      '<li><a href="#node:second">Findings &amp; notes</a></li></ul>',
+  );
+  for (const id of ['first', 'child', 'second']) {
+    expect(html).toContain(`<section id="node:${id}">`);
+    expect(html).toContain(`class="section-permalink" href="#node:${id}"`);
+  }
+  expect(html).toContain('aria-label="Link to &lt;Follow-up&gt;"');
+});
+
 test('exports offline HTML and a Markdown bundle with annotated images', async () => {
   const root = await fixture(folder, true);
   await ok(

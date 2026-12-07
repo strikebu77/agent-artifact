@@ -1,8 +1,12 @@
 import { escape } from '../../content.ts';
 import type { DocNode } from '../../schema.ts';
 
+export function nodeAnchor(id: string) {
+  return `node:${id}`;
+}
+
 export function nodeIdAttribute(node: DocNode) {
-  return `id="node:${node.id}"`;
+  return `id="${nodeAnchor(node.id)}"`;
 }
 
 export function heading(title: string | undefined, depth: number) {

@@ -6,10 +6,11 @@ import compareClient from './compare/client.js' with { type: 'text' };
 import compareStyle from './compare/style.css' with { type: 'text' };
 import mermaidClient from './mermaid/client.js' with { type: 'text' };
 import { renderNode } from './node.ts';
+import sectionStyle from './section/style.css' with { type: 'text' };
 import style from './style.css' with { type: 'text' };
 import videoClient from './video/client.js' with { type: 'text' };
 
-const styles = [style, compareStyle].join('\n');
+const styles = [style, compareStyle, sectionStyle].join('\n');
 const clients = [videoClient, compareClient, codeClient];
 
 const contentSecurityPolicy = [

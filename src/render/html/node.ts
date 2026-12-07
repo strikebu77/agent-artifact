@@ -9,6 +9,7 @@ import { renderDiff } from './diff.ts';
 import { heading, nodeIdAttribute, paragraph } from './elements.ts';
 import { renderImage } from './image.ts';
 import { renderMermaid } from './mermaid/render.ts';
+import { renderContents, renderSectionHeading } from './section/render.ts';
 import { renderVideo } from './video/render.ts';
 
 function renderList(context: RenderContext, node: Extract<DocNode, { type: 'list' }>, depth: number) {
@@ -44,9 +45,11 @@ export async function* renderNode(
 ): AsyncGenerator<string> {
   switch (node.type) {
     case 'section': {
-      const tag = node.id === context.doc.root ? 'main' : 'section';
-      yield `<${tag} ${nodeIdAttribute(node)}>${heading(node.data.title, depth)}`;
+      const isRoot = node.id === context.doc.root;
+      const tag = isRoot ? 'main' : 'section';
+      yield `<${tag} ${nodeIdAttribute(node)}>${renderSectionHeading(node, depth)}`;
       if (node.data.description) yield `<p>${context.content.inline(node.data.description)}</p>`;
+      if (isRoot) yield renderContents(context, node);
       for (const child of context.children(node)) yield* renderNode(context, child, depth + 1);
       yield `</${tag}>`;
       break;
