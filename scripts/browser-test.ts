@@ -36,15 +36,26 @@ function stubClipboard() {
 const folder = await directory();
 try {
   const root = await fixture(folder, true);
+  const browserPath = Bun.env.ARTIFACT_TEST_BROWSER_PATH ?? Bun.env.BUN_CHROME_PATH;
+  if (browserPath) Bun.env.BUN_CHROME_PATH = browserPath;
+  await ok(
+    ['add', root, 'mermaid', '--id', 'diagram', '--input', '-'],
+    'flowchart TD\n  A[Start] --> B[Export]',
+  );
   await ok(
     ['add', root, 'mermaid', '--id', 'invalid-diagram', '--input', '-'],
     'This is not a Mermaid diagram.',
   );
+  await ok(['add', root, 'mermaid', '--id', 'sequence', '--input', '-'], 'sequenceDiagram\n  A->>B: Export');
   const out = join(folder, 'offline.html');
-  await ok(['export', root, '--format', 'html', '--out', out]);
+  await ok(['export', root, '--format', 'html', '--out', out, '--max-size', '1048576']);
+  const html = await Bun.file(out).text();
+  assert.match(html, /<div data-diagram><svg\b[^>]*id="diagram-diagram"/);
+  assert.match(html, /<div data-diagram><svg\b[^>]*id="diagram-sequence"/);
+  assert.equal(html.includes('globalThis.mermaid'), false);
 
   const page = new Bun.WebView({
-    backend: { type: 'chrome', path: Bun.env.ARTIFACT_TEST_BROWSER_PATH, url: false },
+    backend: { type: 'chrome', path: browserPath, url: false },
     width: 390,
     height: 844,
   });
@@ -89,7 +100,11 @@ try {
         cueDisabled: document.querySelector('artifact-video button')?.disabled,
         copyButton: visible('artifact-code button'),
         code: visible('artifact-code pre'),
-        mermaidSource: visible('artifact-mermaid pre'),
+        mermaidSvg: visible('[id="node:diagram"] [data-diagram] > svg'),
+        mermaidSource: visible('[id="node:diagram"] [data-diagram-source]'),
+        invalidMermaidSource: visible('[id="node:invalid-diagram"] [data-diagram-source]'),
+        invalidMermaidError: document.querySelector('[id="node:invalid-diagram"] [data-error]')
+          ?.textContent.startsWith('Unable to render diagram:'),
       };
     })()`);
     assert.deepEqual(fallback, {
@@ -104,7 +119,10 @@ try {
       cueDisabled: true,
       copyButton: false,
       code: true,
-      mermaidSource: true,
+      mermaidSvg: true,
+      mermaidSource: false,
+      invalidMermaidSource: true,
+      invalidMermaidError: true,
     });
     await page.click('.report-contents a[href="#node:evidence"]');
     await waitFor(page, `document.querySelector(':target')?.id === 'node:evidence'`);
@@ -115,25 +133,6 @@ try {
 
     assert.equal(await page.evaluate('navigator.onLine'), false);
     assert.equal(await page.evaluate(`document.querySelector('h1')?.textContent`), 'Export review');
-    await waitFor(
-      page,
-      `document.getElementById('node:diagram').querySelector('[data-diagram] svg') !== null`,
-    );
-    assert.equal(
-      await page.evaluate(`document.getElementById('node:diagram').querySelector('pre').hidden`),
-      true,
-    );
-    await waitFor(
-      page,
-      `document.getElementById('node:invalid-diagram').querySelector('[data-error]').textContent.startsWith('Unable to render diagram:')`,
-    );
-    assert.equal(
-      await page.evaluate(
-        `document.getElementById('node:invalid-diagram').querySelector('pre').getClientRects().length > 0`,
-      ),
-      true,
-    );
-
     await page.click('artifact-video button');
     await waitFor(
       page,

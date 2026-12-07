@@ -9,6 +9,7 @@ import { renderDiff } from './diff.ts';
 import { heading, nodeIdAttribute, paragraph } from './elements.ts';
 import { renderImage } from './image.ts';
 import { renderMermaid } from './mermaid/render.ts';
+import type { MermaidRenderer } from './mermaid/svg.ts';
 import { renderContents, renderSectionHeading } from './section/render.ts';
 import { renderVideo } from './video/render.ts';
 
@@ -39,7 +40,7 @@ function renderFinding(context: RenderContext, node: Extract<DocNode, { type: 'f
 }
 
 export async function* renderNode(
-  context: RenderContext,
+  context: RenderContext & { diagrams: MermaidRenderer },
   node: DocNode,
   depth: number,
 ): AsyncGenerator<string> {
@@ -91,7 +92,7 @@ export async function* renderNode(
       yield renderChart(node, depth);
       break;
     case 'mermaid':
-      yield renderMermaid(node, depth);
+      yield renderMermaid(node, depth, await context.diagrams.render(node));
       break;
     case 'findings': {
       const hasFindings = node.children.length > 0;

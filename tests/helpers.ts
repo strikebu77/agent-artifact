@@ -132,7 +132,6 @@ export async function fixture(folder: string, allCharts = false) {
       type: 'code',
       data: { title: 'Code', language: 'ts', source: 'const x = "</script><img src=x>";\nexport { x };' },
     },
-    { op: 'add', id: 'diagram', type: 'mermaid', data: { source: 'flowchart TD\n  A[Start] --> B[Export]' } },
     {
       op: 'add',
       id: 'patch',

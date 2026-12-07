@@ -125,7 +125,6 @@ test('exports offline HTML and a Markdown bundle with annotated images', async (
   expect(Array.from(html.matchAll(cueIds), ([id]) => id)).toEqual(expectedCueOrder);
   expect(html).toContain('stroke-dasharray=');
   expect(html).toContain('Export button');
-  expect(html).toContain('artifact-mermaid');
   for (const target of ['diff:patch:after:c3JjLnRz:1', 'node:arrow', 'node:cue']) {
     expect(html).toContain(`href="#${target}"`);
     expect(html.match(new RegExp(`\\bid="${target}"`, 'g'))).toHaveLength(1);
@@ -135,6 +134,10 @@ test('exports offline HTML and a Markdown bundle with annotated images', async (
   expect(html).not.toContain('<img src=x>');
   expectBarChart(/<svg\b[^>]*>\s*<title>bar<\/title>[\s\S]*?<\/svg>/.exec(html)?.[0] ?? '');
 
+  await ok(
+    ['add', root, 'mermaid', '--id', 'diagram', '--input', '-'],
+    'flowchart TD\n  A[Start] --> B[Export]',
+  );
   const out = join(folder, 'md');
   const report = await ok(['export', root, '--format', 'md', '--out', out]);
   const md = await Bun.file(report.entry).text();
