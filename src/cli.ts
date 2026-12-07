@@ -53,33 +53,42 @@ function outline(doc: Document, id: string, depth: number): unknown {
   };
 }
 
-function addOptions(command: Command) {
-  return command
-    .option('--id <id>')
-    .option('--parent <id>')
-    .option('--before <id>')
-    .option('--after <id>')
-    .option('--title <title>')
-    .option('--description <text>')
-    .option('--text <text>')
-    .option('--caption <text>')
-    .option('--alt <text>')
-    .option('--language <language>')
-    .option('--path <path>')
-    .option('--first-line <line>', 'Original first line', integer)
+type AddOptions = Record<string, string | number | boolean | undefined>;
+
+function configureAddOptions(command: Command) {
+  const propertyKeys: string[] = [];
+  const property = (flags: string, description?: string, parser?: typeof integer) => {
+    const option = command.createOption(flags, description);
+    if (parser) option.argParser(parser);
+    command.addOption(option);
+    propertyKeys.push(option.attributeName());
+  };
+
+  command.option('--id <id>').option('--parent <id>').option('--before <id>').option('--after <id>');
+  property('--title <title>');
+  property('--description <text>');
+  property('--text <text>');
+  property('--caption <text>');
+  property('--alt <text>');
+  property('--language <language>');
+  property('--path <path>');
+  property('--first-line <line>', 'Original first line', integer);
+  command
     .option('--input <path>', 'Read source text or chart JSON from a path or stdin (-).')
-    .option('--data <json>', 'Set typed properties as a JSON object.')
-    .option('--asset <id>')
-    .option('--source <path>', 'Local path, HTTPS URL or stdin (-).')
-    .option('--ordered')
-    .option('--columns <count>', 'Preferred columns', integer)
-    .option('--layout <layout>')
-    .option('--severity <level>')
+    .option('--data <json>', 'Set typed properties as a JSON object.');
+  property('--asset <id>');
+  command.option('--source <path>', 'Local path, HTTPS URL or stdin (-).');
+  property('--ordered');
+  property('--columns <count>', 'Preferred columns', integer);
+  property('--layout <layout>');
+  property('--severity <level>');
+  command
     .option('--kind <kind>', 'Chart kind or annotation shape.')
     .option('--start <time>')
-    .option('--end <time>')
-    .option('--x-label <text>')
-    .option('--y-label <text>')
+    .option('--end <time>');
+  property('--x-label <text>');
+  property('--y-label <text>');
+  command
     .option('--at <x,y>')
     .option('--from <x,y>')
     .option('--to <x,y>')
@@ -89,35 +98,17 @@ function addOptions(command: Command) {
     .option('--color <name>')
     .option('--thickness <size>')
     .option('--pattern <pattern>');
+  return propertyKeys;
 }
 
-type AddOptions = Record<string, string | number | boolean | undefined>;
-const propertyOptions = [
-  'title',
-  'description',
-  'text',
-  'caption',
-  'alt',
-  'language',
-  'path',
-  'firstLine',
-  'asset',
-  'ordered',
-  'columns',
-  'layout',
-  'severity',
-  'xLabel',
-  'yLabel',
-] as const;
-
-async function addNode(root: string, name: string, options: AddOptions) {
+async function addNode(root: string, name: string, options: AddOptions, propertyKeys: readonly string[]) {
   const arrow = name === 'arrow';
   const type: NodeType = validated(z.enum(types), arrow ? 'annotation' : name);
   const data =
     options.data === undefined
       ? {}
       : validated(z.record(z.string(), z.unknown()), parseJson(String(options.data)));
-  for (const key of propertyOptions) if (options[key] !== undefined) data[key] = options[key];
+  for (const key of propertyKeys) if (options[key] !== undefined) data[key] = options[key];
   if (options.input !== undefined) {
     const value = await readText(String(options.input));
     switch (type) {
@@ -278,10 +269,10 @@ export async function run(args: string[]): Promise<unknown> {
         };
       } else result = { schemaVersion: 1, types, commands: program.commands.map(catalog) };
     });
-  addOptions(
-    program.command('add <directory> <type>').description('Add a node. Use --parent for children.'),
-  ).action(async (root, type, options) => {
-    result = await addNode(root, type, options);
+  const add = program.command('add <directory> <type>').description('Add a node. Use --parent for children.');
+  const addPropertyKeys = configureAddOptions(add);
+  add.action(async (root, type, options) => {
+    result = await addNode(root, type, options, addPropertyKeys);
   });
   program
     .command('import <directory> <source>')

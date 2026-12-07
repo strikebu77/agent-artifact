@@ -46,18 +46,21 @@ export async function exportArtifact(root: string, format: 'html' | 'md', out: s
     return { format, path, bytes, revision: doc.revision };
   }
 
-  const { markdown } = await import('./markdown.ts');
+  const [{ markdown }, { markdownAssets }] = await Promise.all([
+    import('./markdown.ts'),
+    import('./markdown-assets.ts'),
+  ]);
   const staging = `${path}.${crypto.randomUUID()}.tmp`;
-  const files = new Set<string>();
+  const assets = markdownAssets(root, staging);
   const entry = join(staging, 'index.md');
   try {
     await mkdir(join(staging, 'assets'), { recursive: true });
     const textBytes = await writeParts(
       entry,
-      markdown({ ...context, directory: staging, files }, nodeAt(doc, doc.root), 1),
+      markdown({ ...context, assets }, nodeAt(doc, doc.root), 1),
       limit,
     );
-    const bytes = textBytes + (await directoryBytes([...files].map((file) => join(staging, file))));
+    const bytes = textBytes + (await directoryBytes([...assets.files].map((file) => join(staging, file))));
     checkSize(bytes, limit);
     const existing = await stat(path).catch((error: NodeJS.ErrnoException) => {
       if (error.code !== 'ENOENT') throw error;
@@ -68,7 +71,7 @@ export async function exportArtifact(root: string, format: 'html' | 'md', out: s
       if (!existing.isDirectory())
         throw new ArtifactError('INVALID_OUTPUT', 'Markdown output must be a directory.', { path });
       await mkdir(join(path, 'assets'), { recursive: true });
-      for (const file of files) {
+      for (const file of assets.files) {
         const destination = join(path, file);
         await atomicFile(destination, (temporary) => copyFile(join(staging, file), temporary));
       }

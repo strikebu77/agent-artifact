@@ -9,6 +9,12 @@ export function renderContext(root: string, doc: Document, format: 'html' | 'md'
   const content = validateDocument(doc, true, { cacheInline: format === 'html' });
   const pending = new Map<string, Promise<PreparedAsset>>();
   const children = (node: DocNode) => node.children.map((id) => nodeAt(doc, id));
+  const annotations = (node: Extract<DocNode, { type: 'image' }>) =>
+    children(node).filter((child) => child.type === 'annotation');
+  const cues = (node: Extract<DocNode, { type: 'video' }>) =>
+    children(node)
+      .filter((child) => child.type === 'cue')
+      .sort((a, b) => a.data.startMs - b.data.startMs);
   const media = (node: Extract<DocNode, { type: 'image' | 'video' }>, forceLossless = false) => {
     const lossless = forceLossless || (node.type === 'image' && node.children.length > 0);
     const key = `${node.data.asset}:${lossless}`;
@@ -19,5 +25,5 @@ export function renderContext(root: string, doc: Document, format: 'html' | 'md'
     }
     return result;
   };
-  return { root, doc, children, media, content };
+  return { doc, children, annotations, cues, media, content };
 }

@@ -25,10 +25,7 @@ export async function* renderVideo(context: RenderContext, node: Video, depth: n
   yield* streamDataUrl(asset);
   yield `"></video>${paragraph(node.data.caption)}`;
 
-  const cues = context
-    .children(node)
-    .filter((item) => item.type === 'cue')
-    .sort((a, b) => a.data.startMs - b.data.startMs);
+  const cues = context.cues(node);
   if (cues.length) yield `<ol>${cues.map(renderCue).join('')}</ol>`;
   yield '</artifact-video>';
 }

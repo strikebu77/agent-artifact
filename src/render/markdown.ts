@@ -1,13 +1,7 @@
-import { copyFile, rm } from 'node:fs/promises';
-import { basename, join } from 'node:path';
 import { markdownCode, timecode } from '../content.ts';
-import { cachePath, mediaCommand } from '../media.ts';
-import type { PreparedAsset } from '../media.ts';
 import type { DocNode } from '../schema.ts';
-import { atomicFile } from '../store.ts';
-import { annotationShapes, rasterOverlay } from './annotation.ts';
-import { chartSvg } from './chart-svg.ts';
 import type { RenderContext } from './context.ts';
+import type { MarkdownAssets } from './markdown-assets.ts';
 import { referenceLink } from './references.ts';
 
 const plain = (value: string) =>
@@ -16,87 +10,7 @@ const heading = (title: string | undefined, depth: number) =>
   title ? `${'#'.repeat(Math.min(6, depth))} ${plain(title)}\n\n` : '';
 const anchor = (id: string) => `<a id="node:${id}"></a>\n\n`;
 const paragraph = (value?: string) => (value ? `${plain(value)}\n\n` : '');
-type MarkdownContext = RenderContext & { directory: string; files: Set<string> };
-
-async function annotatedImage(
-  root: string,
-  asset: PreparedAsset,
-  annotations: Extract<DocNode, { type: 'annotation' }>[],
-  path: string,
-) {
-  const { width, height } = asset;
-  const digest = new Bun.CryptoHasher('sha256')
-    .update(
-      JSON.stringify([
-        basename(asset.path),
-        width,
-        height,
-        annotations.map(({ data }) => [data.geometry, data.style]),
-      ]),
-    )
-    .digest('hex');
-  const cached = join(cachePath(root), `v1-annotated-${digest}.webp`);
-  try {
-    await copyFile(cached, path);
-    return;
-  } catch (error) {
-    if (!['ENOENT', 'EACCES', 'EPERM'].includes((error as NodeJS.ErrnoException).code ?? '')) throw error;
-  }
-  const overlay = rasterOverlay(annotationShapes(annotations, width, height), width, height);
-  const png = `${path}.png`;
-  try {
-    await mediaCommand(
-      'ffmpeg',
-      [
-        '-nostdin',
-        '-v',
-        'error',
-        '-protocol_whitelist',
-        'file,pipe',
-        '-i',
-        asset.path,
-        '-f',
-        'rawvideo',
-        '-pix_fmt',
-        'rgba',
-        '-s',
-        `${width}x${height}`,
-        '-i',
-        'pipe:0',
-        '-filter_complex',
-        '[0:v][1:v]overlay=format=rgb',
-        '-frames:v',
-        '1',
-        png,
-      ],
-      overlay,
-    );
-    await Bun.file(png).image().webp({ lossless: true }).write(path);
-  } finally {
-    await rm(png, { force: true });
-  }
-  // The staged image can still be exported if the persistent cache is unwritable.
-  await atomicFile(cached, (temporary) => copyFile(path, temporary)).catch(() => {});
-}
-
-async function media(
-  context: MarkdownContext,
-  node: Extract<DocNode, { type: 'image' | 'video' }>,
-  lossless = false,
-) {
-  const asset = await context.media(node, lossless);
-  const annotations = context.children(node).filter((child) => child.type === 'annotation');
-  const digest = new Bun.CryptoHasher('sha256')
-    .update(JSON.stringify([basename(asset.path), annotations]))
-    .digest('hex');
-  const relative = `assets/${digest}.${asset.extension}`;
-  if (context.files.has(relative)) return relative;
-  const path = join(context.directory, relative);
-  if (annotations.length) await annotatedImage(context.root, asset, annotations, path);
-  else await copyFile(asset.path, path);
-  context.files.add(relative);
-  return relative;
-}
+type MarkdownContext = RenderContext & { assets: Pick<MarkdownAssets, 'media' | 'chart'> };
 
 export async function* markdown(
   context: MarkdownContext,
@@ -132,21 +46,20 @@ export async function* markdown(
       break;
     }
     case 'image': {
-      yield `![${plain(node.data.alt)}](${await media(context, node, comparisonSide !== undefined)})\n\n${paragraph(node.data.caption)}`;
-      const annotations = context.children(node).filter((child) => child.type === 'annotation');
+      const asset = await context.media(node, comparisonSide !== undefined);
+      const annotations = context.annotations(node);
+      const relative = await context.assets.media(asset, annotations);
+      yield `![${plain(node.data.alt)}](${relative})\n\n${paragraph(node.data.caption)}`;
       for (const [index, entry] of annotations.entries())
         yield `${index + 1}. <a id="node:${entry.id}"></a>${plain(entry.data.description)}\n`;
       yield '\n';
       break;
     }
     case 'video': {
-      const relative = await media(context, node);
+      const asset = await context.media(node);
+      const relative = await context.assets.media(asset);
       yield `[${plain(title ?? 'Video')}](${relative})\n\n${paragraph(node.data.caption)}`;
-      const cues = context
-        .children(node)
-        .filter((child) => child.type === 'cue')
-        .sort((a, b) => a.data.startMs - b.data.startMs);
-      for (const entry of cues) {
+      for (const entry of context.cues(node)) {
         const { startMs, endMs, description } = entry.data;
         yield `- <a id="node:${entry.id}"></a>${timecode(startMs)}${endMs === undefined ? '' : `–${timecode(endMs)}`} — ${plain(description)}\n`;
       }
@@ -163,13 +76,7 @@ export async function* markdown(
       yield `${markdownCode(node.data.source, 'mermaid')}\n\n${paragraph(node.data.description)}`;
       break;
     case 'chart': {
-      const svg = chartSvg(node.data);
-      const digest = new Bun.CryptoHasher('sha256').update(svg).digest('hex');
-      const relative = `assets/${digest}.svg`;
-      if (!context.files.has(relative)) {
-        await Bun.write(join(context.directory, relative), svg);
-        context.files.add(relative);
-      }
+      const relative = await context.assets.chart(node.data);
       yield `![${plain(node.data.title)}](${relative})\n\n${paragraph(node.data.description)}`;
       const table = node.data.series.flatMap((series) =>
         series.points.map(

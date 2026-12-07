@@ -58,6 +58,27 @@ async function decodeRgb(path: string, output: string) {
 
 test('exports offline HTML and a Markdown bundle with annotated images', async () => {
   const root = await fixture(folder, true);
+  await ok(
+    ['apply', root, '--input', '-'],
+    JSON.stringify([
+      {
+        op: 'add',
+        type: 'cue',
+        parent: 'movie',
+        id: 'cue-tied',
+        data: { startMs: 500, description: 'Same start' },
+      },
+      {
+        op: 'add',
+        type: 'cue',
+        parent: 'movie',
+        id: 'cue-early',
+        data: { startMs: 0, description: 'Earlier start' },
+      },
+    ]),
+  );
+  const cueIds = /id="node:cue(?:-tied|-early)?"/g;
+  const expectedCueOrder = ['cue-early', 'cue', 'cue-tied'].map((id) => `id="node:${id}"`);
   const path = join(folder, 'output.html');
   const { bytes } = await ok(['export', root, '--format', 'html', '--out', path]);
   const file = Bun.file(path);
@@ -69,6 +90,7 @@ test('exports offline HTML and a Markdown bundle with annotated images', async (
   expect(video).toBeDefined();
   expect(Buffer.from(video!, 'base64').subarray(0, 4).toString('hex')).toBe('1a45dfa3');
   expect(html).toContain('data-start="500" data-end="1000"');
+  expect(Array.from(html.matchAll(cueIds), ([id]) => id)).toEqual(expectedCueOrder);
   expect(html).toContain('stroke-dasharray=');
   expect(html).toContain('Export button');
   expect(html).toContain('artifact-mermaid');
@@ -87,6 +109,7 @@ test('exports offline HTML and a Markdown bundle with annotated images', async (
   expect(md).toContain('```mermaid\nflowchart TD');
   expect(md).toContain('1. <a id="node:arrow"></a>Export button');
   expect(md).toContain('00:00.500–00:01');
+  expect(Array.from(md.matchAll(cueIds), ([id]) => id)).toEqual(expectedCueOrder);
   expect(md).toContain('```diff');
   expect(md).toContain('[src\\.ts:1 (after)](#node:patch)');
   for (const target of ['patch', 'arrow', 'cue']) {

@@ -12,6 +12,7 @@ export async function* renderComparison(context: RenderContext, node: Compare, d
   const frames = images.map((image, index) => ({
     image,
     asset: assets[index]!,
+    annotations: context.annotations(image),
     title: image.data.title ?? (index ? 'After' : 'Before'),
   }));
   const [before, after] = assets;
@@ -22,19 +23,19 @@ export async function* renderComparison(context: RenderContext, node: Compare, d
 
   yield `<${tag} ${nodeIdAttribute(node)} class="block">${heading(node.data.title, depth)}<div class="compare-frames">`;
   if (slider) {
-    for (const { image, asset } of frames) yield* imageFrame(context, image, asset);
+    for (const { image, asset, annotations } of frames) yield* imageFrame(image, asset, annotations);
     yield [
       '</div>',
       '<label data-compare-controls hidden>Comparison position ',
       '<input data-compare-slider type="range" min="0" max="100" value="50"></label>',
       '<div class="compare-frames">',
     ].join('');
-    for (const { image, title } of frames) {
-      yield `<figure ${nodeIdAttribute(image)}>${heading(title, depth + 1)}${imageCaption(context, image)}</figure>`;
+    for (const { image, title, annotations } of frames) {
+      yield `<figure ${nodeIdAttribute(image)}>${heading(title, depth + 1)}${imageCaption(image, annotations)}</figure>`;
     }
   } else {
-    for (const { image, asset, title } of frames) {
-      yield* renderImage(context, image, asset, depth + 1, title);
+    for (const { image, asset, annotations, title } of frames) {
+      yield* renderImage(image, asset, annotations, depth + 1, title);
     }
   }
   yield `</div></${tag}>`;

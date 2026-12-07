@@ -4,7 +4,7 @@ type XY = [number, number];
 type Segment = { kind: 'segment'; a: XY; b: XY; width: number; color: string; dash?: [number, number] };
 type Dot = { kind: 'dot'; center: XY; radius: number; color: string };
 type Shape = Segment | Dot;
-type Annotation = Extract<DocNode, { type: 'annotation' }>;
+export type Annotation = Extract<DocNode, { type: 'annotation' }>;
 
 const colors = {
   blue: '#2563eb',

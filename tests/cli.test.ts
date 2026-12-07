@@ -69,6 +69,33 @@ test('reads and edits a specific field with structured schema discovery and erro
   });
 });
 
+test('add preserves precedence between JSON properties, direct flags and input', async () => {
+  await ok(
+    [
+      'add',
+      root,
+      'code',
+      '--id',
+      'snippet',
+      '--data',
+      JSON.stringify({ title: 'JSON title', language: 'ts', source: 'JSON source', firstLine: 3 }),
+      '--title',
+      'Flag title',
+      '--first-line',
+      '7',
+      '--input',
+      '-',
+    ],
+    'Source from stdin\n',
+  );
+  expect((await ok(['get', root, '--id', 'snippet'])).data).toEqual({
+    title: 'Flag title',
+    language: 'ts',
+    source: 'Source from stdin\n',
+    firstLine: 7,
+  });
+});
+
 test('independent processes preserve disjoint edits and reject one competing edit', async () => {
   for (const id of ['one', 'two']) await ok(['add', root, 'text', '--id', id, '--text', id]);
   const update = (id: string, rev: string, text: string) =>
