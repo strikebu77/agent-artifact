@@ -68,3 +68,9 @@ artifact export ./report --format md --out ./report-md
 - HTML is a single offline file with embedded WebP, WebM, styles, Web Components and Mermaid when used. Markdown exports `index.md` and relative assets, burns annotations into exported images, and retains fenced Mermaid source. The export result reports its byte count. `--max-size` accepts an optional limit in bytes.
 
 The release workflow targets macOS x64 and ARM64, and Linux x64 and ARM64 with glibc or musl. The musl binaries require `libgcc` and `libstdc++` from the host, available on Alpine with `apk add libgcc libstdc++`. A `v*` tag triggers publication of the tested archives, checksums and media source bundle in GitHub Releases. The project is MIT-licensed. Bundled components retain their own licenses.
+
+### Export code
+
+[src/render/export.ts](src/render/export.ts) selects the format, counts bytes, and writes the result. For HTML, [page.ts](src/render/html/page.ts) assembles the standalone document and [node.ts](src/render/html/node.ts) dispatches each document node to its renderer.
+
+To change an interactive block, open its folder under [src/render/html/](src/render/html). The `render.ts` file generates the markup, and `client.js` enhances it in the browser. Use `data-*` attributes for DOM elements the script needs to find. Keep styles specific to a block beside it. Static block renderers are TypeScript functions, and embedded images and video use [data-url.ts](src/render/html/data-url.ts) to stream Base64.

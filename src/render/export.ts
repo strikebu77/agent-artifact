@@ -3,7 +3,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { ArtifactError } from '../errors.ts';
 import { nodeAt } from '../document.ts';
 import { atomicFile, directoryBytes, readDocument } from '../store.ts';
-import { renderContext } from './shared.ts';
+import { renderContext } from './context.ts';
 
 function checkSize(bytes: number, limit?: number) {
   if (limit !== undefined && bytes > limit) {
@@ -38,10 +38,10 @@ export async function exportArtifact(root: string, format: 'html' | 'md', out: s
   const context = renderContext(root, doc, format);
   await mkdir(dirname(path), { recursive: true });
   if (format === 'html') {
-    const { html } = await import('./html.ts');
+    const { renderHtml } = await import('./html/page.ts');
     let bytes = 0;
     await atomicFile(path, async (temporary) => {
-      bytes = await writeParts(temporary, html(context), limit);
+      bytes = await writeParts(temporary, renderHtml(context), limit);
     });
     return { format, path, bytes, revision: doc.revision };
   }

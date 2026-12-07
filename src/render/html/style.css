@@ -67,11 +67,6 @@ figure {
 .row > * {
   margin-block: 0;
 }
-.compare-frames {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
-  gap: 0.75rem;
-}
 artifact-compare,
 artifact-video,
 artifact-code,
@@ -114,22 +109,6 @@ figcaption {
 }
 .annotation-list {
   margin-bottom: 0;
-}
-artifact-compare.is-slider .compare-frames {
-  position: relative;
-  display: block;
-}
-artifact-compare.is-slider .compare-frames > :last-child {
-  position: absolute;
-  inset: 0;
-  clip-path: inset(0 0 0 var(--split, 50%));
-}
-artifact-compare label {
-  display: block;
-  margin-top: 0.5rem;
-}
-artifact-compare input {
-  width: 100%;
 }
 button {
   color: #172033;

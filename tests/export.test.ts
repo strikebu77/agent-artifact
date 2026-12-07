@@ -148,13 +148,18 @@ test('exports offline HTML and a Markdown bundle with annotated images', async (
   expect((await ok(['export', root, '--format', 'md', '--out', out])).bytes).toBe(report.bytes);
 }, 30000);
 
-test('large export is rejected before replacing the previous HTML', async () => {
+test('exceeding the size limit during video embedding preserves the previous HTML', async () => {
   const root = await fixture(folder);
   const out = join(folder, 'limited.html');
-  await Bun.write(out, 'previous');
-  const result = await cli(['export', root, '--format', 'html', '--out', out, '--max-size', '100']);
-  expect(result.body.error).toMatchObject({ code: 'EXPORT_TOO_LARGE', limit: 100 });
-  expect(await Bun.file(out).text()).toBe('previous');
+  await ok(['export', root, '--format', 'html', '--out', out]);
+  const previous = Buffer.from(await Bun.file(out).bytes());
+  const videoPrefix = 'data:video/webm;base64,';
+  const videoStart = previous.indexOf(videoPrefix);
+  expect(videoStart).toBeGreaterThan(-1);
+  const limit = videoStart + videoPrefix.length + 16;
+  const result = await cli(['export', root, '--format', 'html', '--out', out, '--max-size', String(limit)]);
+  expect(result.body.error).toMatchObject({ code: 'EXPORT_TOO_LARGE', limit });
+  expect(previous.equals(await Bun.file(out).bytes())).toBe(true);
 }, 30000);
 
 test('the Markdown size limit counts media and preserves an existing bundle', async () => {
@@ -258,6 +263,7 @@ test('a comparison can be edited in stages and exports only with exactly two ima
   const out = join(folder, 'comparison.html');
   await ok(['export', root, '--format', 'html', '--out', out]);
   const html = await Bun.file(out).text();
+  expect(html).toContain('<div id="node:comparison" class="block">');
   expect(html).toContain('alt="before"');
   expect(html).toContain('alt="after"');
 });

@@ -6,9 +6,9 @@ import type { PreparedAsset } from '../media.ts';
 import type { DocNode } from '../schema.ts';
 import { atomicFile } from '../store.ts';
 import { annotationShapes, rasterOverlay } from './annotation.ts';
-import { chartSvg } from './chart.ts';
-import { referenceLink } from './shared.ts';
-import type { RenderContext } from './shared.ts';
+import { chartSvg } from './chart-svg.ts';
+import type { RenderContext } from './context.ts';
+import { referenceLink } from './references.ts';
 
 const plain = (value: string) =>
   value.replace(/\s*\r?\n\s*/g, ' ').replace(/[\\`*_{}\[\]<>#!|~&=+.\-]/g, '\\$&');

@@ -71,9 +71,41 @@ try {
       downloadThroughput: 0,
       uploadThroughput: 0,
     });
+    const reportUrl = Bun.pathToFileURL(out).href;
+    await page.cdp('Emulation.setScriptExecutionDisabled', { value: true });
+    await page.navigate(reportUrl);
+    await page.cdp('Emulation.setScriptExecutionDisabled', { value: false });
+    const fallback = await page.evaluate(`(() => {
+      const visible = (selector) => document.querySelector(selector)?.getClientRects().length > 0;
+      return {
+        compareRegistered: Boolean(customElements.get('artifact-compare')),
+        title: document.querySelector('h1')?.textContent,
+        before: visible('artifact-compare img[alt="Before"]'),
+        after: visible('artifact-compare img[alt="After"]'),
+        slider: visible('artifact-compare input[type="range"]'),
+        video: visible('artifact-video video'),
+        cueDisabled: document.querySelector('artifact-video button')?.disabled,
+        copyButton: visible('artifact-code button'),
+        code: visible('artifact-code pre'),
+        mermaidSource: visible('artifact-mermaid pre'),
+      };
+    })()`);
+    assert.deepEqual(fallback, {
+      compareRegistered: false,
+      title: 'Export review',
+      before: true,
+      after: true,
+      slider: false,
+      video: true,
+      cueDisabled: true,
+      copyButton: false,
+      code: true,
+      mermaidSource: true,
+    });
+
     // Exercise both copy paths without relying on the host clipboard or file URL permissions.
     await page.cdp('Page.addScriptToEvaluateOnNewDocument', { source: `(${stubClipboard.toString()})()` });
-    await page.navigate(Bun.pathToFileURL(out).href);
+    await page.navigate(reportUrl);
 
     assert.equal(await page.evaluate('navigator.onLine'), false);
     assert.equal(await page.evaluate(`document.querySelector('h1')?.textContent`), 'Export review');
