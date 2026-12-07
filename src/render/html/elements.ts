@@ -1,9 +1,5 @@
-import { escape } from '../../content.ts';
+import { escape, nodeAnchor } from '../../content.ts';
 import type { DocNode } from '../../schema.ts';
-
-export function nodeAnchor(id: string) {
-  return `node:${id}`;
-}
 
 export function nodeIdAttribute(node: DocNode) {
   return `id="${nodeAnchor(node.id)}"`;

@@ -1,7 +1,7 @@
-import { escape } from '../../../content.ts';
+import { escape, nodeAnchor } from '../../../content.ts';
 import type { DocNode } from '../../../schema.ts';
 import type { RenderContext } from '../../context.ts';
-import { heading, nodeAnchor } from '../elements.ts';
+import { heading } from '../elements.ts';
 
 type Section = Extract<DocNode, { type: 'section' }>;
 

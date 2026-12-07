@@ -362,6 +362,13 @@ export async function run(args: string[]): Promise<unknown> {
       result = await applyOperations(root, operations, stdin);
     });
   program
+    .command('validate <directory>')
+    .description('Check an artifact for export readiness without writing files.')
+    .action(async (root) => {
+      const { validateArtifact } = await import('./validate.ts');
+      result = await validateArtifact(root);
+    });
+  program
     .command('export <directory>')
     .description('Write one offline HTML file or a Markdown directory.')
     .requiredOption('--format <format>')

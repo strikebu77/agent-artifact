@@ -1,7 +1,7 @@
 import { childrenOf, fields, nodeSchema } from './schema.ts';
 import type { Asset, DocNode, Document, Operation } from './schema.ts';
 import { ArtifactError, validated } from './errors.ts';
-import { inline, patchFiles } from './content.ts';
+import { codeAnchor, diffAnchor, inline, nodeAnchor, patchFiles } from './content.ts';
 
 export function nodeAt(doc: Document, id: string): DocNode {
   if (!Object.hasOwn(doc.nodes, id))
@@ -54,10 +54,10 @@ function inspectContent(cacheInline: boolean) {
       }
       return count;
     },
-    inline(text: string) {
+    inline(text: string, onLink?: (href: string) => void) {
       const cached = rendered?.get(text);
-      if (cached !== undefined) return cached;
-      const html = inline(text);
+      if (cached !== undefined && !onLink) return cached;
+      const html = inline(text, onLink);
       rendered?.set(text, html);
       return html;
     },
@@ -65,43 +65,120 @@ function inspectContent(cacheInline: boolean) {
 }
 
 type Content = ReturnType<typeof inspectContent>;
+type IssueReporter = (issue: ArtifactError) => void;
+type Finding = Extract<DocNode, { type: 'finding' }>;
+type Reference = Finding['data']['references'][number];
+type PatchFile = ReturnType<Content['patch']>[number];
 
-function checkReferences(doc: Document, node: Extract<DocNode, { type: 'finding' }>, content: Content) {
-  for (const reference of node.data.references) {
-    const target = nodeAt(doc, reference.target);
-    if (reference.line === undefined) {
-      if (reference.path || reference.side)
-        throw new ArtifactError('INVALID_REFERENCE', 'A diff path or side requires a line number.', {
+function hasCodeLine(content: Content, node: Extract<DocNode, { type: 'code' }>, line: number) {
+  return line >= node.data.firstLine && line < node.data.firstLine + content.lineCount(node);
+}
+
+function hasDiffLine(file: PatchFile, side: 'before' | 'after', line: number) {
+  return file.hunks.some((hunk) => {
+    const start = side === 'before' ? hunk.oldStart : hunk.newStart;
+    const count = side === 'before' ? hunk.oldLines : hunk.newLines;
+    return line >= start && line < start + count;
+  });
+}
+
+function checkReference(doc: Document, node: Finding, reference: Reference, content: Content) {
+  const target = nodeAt(doc, reference.target);
+  const { line, side, path } = reference;
+  if (line === undefined) {
+    if (path || side)
+      throw new ArtifactError('INVALID_REFERENCE', 'A diff path or side requires a line number.', {
+        id: node.id,
+        ...reference,
+      });
+    return;
+  }
+  if (target.type === 'code' && !side && !path && hasCodeLine(content, target, line)) return;
+  if (target.type === 'diff' && side) {
+    const files = content.patch(target);
+    if (
+      files.some((file) => (path ? file[side] === path : files.length === 1) && hasDiffLine(file, side, line))
+    )
+      return;
+  }
+  throw new ArtifactError(
+    'INVALID_REFERENCE',
+    'Referenced line is absent. Use the diff side and path for a multi-file patch.',
+    { id: node.id, ...reference },
+  );
+}
+
+function checkReferences(doc: Document, node: Finding, content: Content, onIssue?: IssueReporter) {
+  for (const [index, reference] of node.data.references.entries()) {
+    try {
+      checkReference(doc, node, reference, content);
+    } catch (error) {
+      if (!onIssue || !(error instanceof ArtifactError)) throw error;
+      onIssue(
+        new ArtifactError(error.code, error.message, {
+          ...error.details,
           id: node.id,
+          field: 'references',
+          index,
           ...reference,
-        });
-      continue;
-    }
-    let exists = false;
-    if (target.type === 'code' && !reference.side && !reference.path) {
-      exists =
-        reference.line >= target.data.firstLine &&
-        reference.line < target.data.firstLine + content.lineCount(target);
-    }
-    if (target.type === 'diff' && reference.side) {
-      const side = reference.side;
-      const files = content.patch(target);
-      exists = files.some(
-        (file) =>
-          (reference.path ? file[side] === reference.path : files.length === 1) &&
-          file.hunks.some((hunk) => {
-            const start = side === 'before' ? hunk.oldStart : hunk.newStart;
-            const count = side === 'before' ? hunk.oldLines : hunk.newLines;
-            return reference.line! >= start && reference.line! < start + count;
-          }),
+        }),
       );
     }
-    if (!exists)
-      throw new ArtifactError(
-        'INVALID_REFERENCE',
-        'Referenced line is absent. Use the diff side and path for a multi-file patch.',
-        { id: node.id, ...reference },
-      );
+  }
+}
+
+function hasFragment(doc: Document, content: Content, fragment: string, kind: string, id: string) {
+  if (!Object.hasOwn(doc.nodes, id)) return false;
+  const target = doc.nodes[id]!;
+  if (kind === 'node') return fragment === nodeAnchor(target.id);
+  const [, , sideOrLine, , lineText] = fragment.split(':');
+  if (kind === 'code' && target.type === 'code') {
+    const line = Number(sideOrLine);
+    return fragment === codeAnchor(target.id, line) && hasCodeLine(content, target, line);
+  }
+  if (kind === 'diff' && target.type === 'diff' && (sideOrLine === 'before' || sideOrLine === 'after')) {
+    const line = Number(lineText);
+    try {
+      return content
+        .patch(target)
+        .some(
+          (file) =>
+            fragment === diffAnchor(target.id, sideOrLine, file[sideOrLine] ?? '', line) &&
+            hasDiffLine(file, sideOrLine, line),
+        );
+    } catch (error) {
+      if (!(error instanceof ArtifactError) || error.code !== 'INVALID_DIFF') throw error;
+      return false;
+    }
+  }
+  return false;
+}
+
+function checkInlineLink(
+  doc: Document,
+  content: Content,
+  href: string,
+  node: DocNode,
+  field: string,
+  onIssue: IssueReporter,
+) {
+  if (!href.startsWith('#')) return;
+  let fragment = href.slice(1);
+  try {
+    fragment = decodeURIComponent(fragment);
+  } catch {
+    // Keep malformed escapes so reserved links still receive a diagnostic.
+  }
+  const [kind, id] = fragment.split(':');
+  if (kind !== 'node' && kind !== 'code' && kind !== 'diff') return;
+  if (!id || !hasFragment(doc, content, fragment, kind, id)) {
+    onIssue(
+      new ArtifactError('INVALID_LINK_TARGET', 'Internal link target does not exist.', {
+        id: node.id,
+        field,
+        href,
+      }),
+    );
   }
 }
 
@@ -111,12 +188,16 @@ function validateNode(
   parent: DocNode | undefined,
   exporting: boolean,
   content: Content,
+  onIssue?: IssueReporter,
 ) {
   const invalid = (code: string, message: string, field?: string): never => {
     throw new ArtifactError(code, message, { id: node.id, ...(field ? { field } : {}) });
   };
-  if (node.type === 'text' || node.type === 'item') content.inline(node.data.text);
-  if (node.type === 'section' && node.data.description) content.inline(node.data.description);
+  const checkInline = (text: string, field: string) => {
+    content.inline(text, onIssue && ((href) => checkInlineLink(doc, content, href, node, field, onIssue)));
+  };
+  if (node.type === 'text' || node.type === 'item') checkInline(node.data.text, 'text');
+  if (node.type === 'section' && node.data.description) checkInline(node.data.description, 'description');
   if (node.type === 'diff') content.patch(node);
   if (node.type === 'image' || node.type === 'video') {
     if (assetAt(doc, node.data.asset).kind !== node.type)
@@ -159,36 +240,75 @@ function validateNode(
       invalid('INVALID_CHART', 'Scatter plots require numeric x values.', 'series');
     }
   }
-  if (node.type === 'finding') checkReferences(doc, node, content);
+  if (node.type === 'finding') checkReferences(doc, node, content, onIssue);
 }
 
-export function validateDocument(doc: Document, exporting = false, { cacheInline = false } = {}) {
-  if (nodeAt(doc, doc.root).type !== 'section')
-    throw new ArtifactError('INVALID_TREE', 'The document root must be a section.');
+export function validateDocument(
+  doc: Document,
+  exporting = false,
+  { cacheInline = false, onIssue }: { cacheInline?: boolean; onIssue?: IssueReporter } = {},
+) {
+  const report = (issue: ArtifactError) => {
+    if (onIssue) onIssue(issue);
+    else throw issue;
+  };
+  const root = Object.hasOwn(doc.nodes, doc.root) ? doc.nodes[doc.root] : undefined;
+  if (!root) report(new ArtifactError('NODE_NOT_FOUND', 'Node does not exist.', { id: doc.root }));
+  else if (root.type !== 'section')
+    report(
+      new ArtifactError('INVALID_TREE', 'The document root must be a section.', onIssue && { id: doc.root }),
+    );
   const content = inspectContent(cacheInline);
   const visited = new Set<string>();
-  const pending: [string, DocNode | undefined][] = [[doc.root, undefined]];
+  const pending: [string, DocNode | undefined][] = root ? [[doc.root, undefined]] : [];
   while (pending.length) {
     const [key, parent] = pending.pop()!;
-    const node = nodeAt(doc, key);
-    if (key !== node.id || visited.has(key))
-      throw new ArtifactError('INVALID_TREE', 'Invalid ID, duplicate child or cycle.', { id: key });
+    const node = Object.hasOwn(doc.nodes, key) ? doc.nodes[key] : undefined;
+    if (!node) {
+      report(
+        new ArtifactError('NODE_NOT_FOUND', 'Node does not exist.', {
+          id: key,
+          ...(onIssue && { parent: parent?.id }),
+        }),
+      );
+      continue;
+    }
+    if (visited.has(key)) {
+      report(new ArtifactError('INVALID_TREE', 'Invalid ID, duplicate child or cycle.', { id: key }));
+      continue;
+    }
+    if (key !== node.id)
+      report(new ArtifactError('INVALID_TREE', 'Invalid ID, duplicate child or cycle.', { id: key }));
     visited.add(key);
-    if (parent) checkParent(parent, node.type);
+    if (parent) {
+      try {
+        checkParent(parent, node.type);
+      } catch (error) {
+        if (!(error instanceof ArtifactError)) throw error;
+        report(error);
+      }
+    }
     try {
-      validateNode(doc, node, parent, exporting, content);
+      validateNode(doc, node, parent, exporting, content, onIssue);
     } catch (error) {
-      if (error instanceof ArtifactError)
-        throw new ArtifactError(error.code, error.message, { id: node.id, ...error.details });
-      throw error;
+      if (!(error instanceof ArtifactError)) throw error;
+      report(new ArtifactError(error.code, error.message, { id: node.id, ...error.details }));
     }
     for (const child of node.children) pending.push([child, node]);
   }
   if (visited.size !== Object.keys(doc.nodes).length)
-    throw new ArtifactError('INVALID_TREE', 'Some nodes are detached.');
+    report(
+      new ArtifactError(
+        'INVALID_TREE',
+        'Some nodes are detached.',
+        onIssue && {
+          nodes: Object.keys(doc.nodes).filter((id) => !visited.has(id)),
+        },
+      ),
+    );
   for (const [key, asset] of Object.entries(doc.assets)) {
     if (key !== asset.id || (asset.kind === 'video' && asset.durationMs === undefined)) {
-      throw new ArtifactError('INVALID_ASSET', 'Asset ID or video duration is invalid.', { id: key });
+      report(new ArtifactError('INVALID_ASSET', 'Asset ID or video duration is invalid.', { id: key }));
     }
   }
   return content;

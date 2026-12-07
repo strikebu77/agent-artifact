@@ -3,7 +3,7 @@ import { ArtifactError } from './errors.ts';
 
 export const escape = Bun.escapeHTML;
 
-export function inline(text: string): string {
+export function inline(text: string, onLink?: (href: string) => void): string {
   const block = (type: string) => () => {
     throw new ArtifactError('BLOCK_IN_TEXT', 'Use a separate block for this content.', { type });
   };
@@ -20,6 +20,7 @@ export function inline(text: string): string {
         if (!/^(?:https?:\/\/|mailto:|#[A-Za-z0-9])/i.test(href)) {
           throw new ArtifactError('INVALID_LINK', 'Use an HTTP, HTTPS, mailto or document link.', { href });
         }
+        onLink?.(href);
         return `<a href="${escape(href)}">${value}</a>`;
       },
       paragraph: (value) => (++paragraphs === 1 ? value : block('paragraph')()),
@@ -77,6 +78,7 @@ export function patchFiles(source: string) {
   }
 }
 
+export const nodeAnchor = (id: string) => `node:${id}`;
 export const diffAnchor = (id: string, side: string, path: string, line: number) =>
   `diff:${id}:${side}:${Buffer.from(path).toString('base64url')}:${line}`;
 export const codeAnchor = (id: string, line: number) => `code:${id}:${line}`;

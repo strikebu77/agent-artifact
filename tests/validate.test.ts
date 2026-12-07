@@ -1,0 +1,139 @@
+import { afterEach, beforeEach, expect, test } from 'bun:test';
+import { mkdir, readdir, rm } from 'node:fs/promises';
+import { join } from 'node:path';
+import { diffAnchor } from '../src/content.ts';
+import { cli, directory, savedReport } from './helpers.ts';
+
+let folder: string;
+beforeEach(async () => {
+  folder = await directory();
+});
+afterEach(async () => {
+  await rm(folder, { recursive: true, force: true });
+});
+
+test('validates a saved artifact without creating a cache or invoking media tools', async () => {
+  const root = await savedReport(folder);
+  const manifest = Bun.file(join(root, 'artifact.json'));
+  const before = await manifest.text();
+  const response = await cli(['validate', root], undefined, {
+    ...Bun.env,
+    ARTIFACT_FFMPEG: join(folder, 'unavailable-ffmpeg'),
+    ARTIFACT_FFPROBE: join(folder, 'unavailable-ffprobe'),
+  });
+  expect(response).toEqual({ status: 0, body: { ok: true, revision: 2, issues: [] } });
+  expect(await manifest.text()).toBe(before);
+  expect((await readdir(root)).sort()).toEqual(['artifact.json', 'assets']);
+});
+
+test('reports independent export, reference, and original-file issues together', async () => {
+  const root = await savedReport(folder);
+  const manifest = Bun.file(join(root, 'artifact.json'));
+  const doc = await manifest.json();
+  const patch = 'diff --git a/src.ts b/src.ts\n--- a/src.ts\n+++ b/src.ts\n@@ -1 +1 @@\n-slow\n+fast\n';
+  const validDiff = diffAnchor('patch', 'after', 'src.ts', 1);
+  const invalidDiff = diffAnchor('patch', 'after', 'src.ts', 2);
+  doc.nodes.root.children.push('comparison', 'patch');
+  doc.nodes.comparison = { id: 'comparison', type: 'compare', revision: 1, children: ['before'], data: {} };
+  doc.nodes.before = {
+    id: 'before',
+    type: 'image',
+    revision: 1,
+    children: [],
+    data: { asset: 'console-file', alt: 'Before' },
+  };
+  doc.nodes.patch = { id: 'patch', type: 'diff', revision: 1, children: [], data: { patch } };
+  doc.nodes.summary.data.text = [
+    '[missing](#node:missing)',
+    '[bad line](#code:snippet:9)',
+    `[bad diff](#${invalidDiff})`,
+    '[good node](#node%3Ahighlight)',
+    '[good line](#code:snippet:11)',
+    `[good diff](#${validDiff})`,
+    '[external](https://example.invalid/)',
+    '[viewer heading](#evidence)',
+    '`[literal](#node:ignored)`',
+  ].join(' ');
+  doc.nodes.finding.data.references = [{ target: 'missing' }, { target: 'snippet', line: 9 }];
+  const original = doc.assets['console-file'];
+  await rm(join(root, 'assets', original.hash));
+  const directoryHash = 'a'.repeat(64);
+  await mkdir(join(root, 'assets', directoryHash));
+  doc.assets['archive-file'] = { ...original, id: 'archive-file', hash: directoryHash, name: 'archive.png' };
+  await Bun.write(manifest, JSON.stringify(doc));
+
+  const response = await cli(['validate', root]);
+  expect(response).toMatchObject({
+    status: 1,
+    body: { ok: false, error: { code: 'VALIDATION_FAILED', revision: doc.revision } },
+  });
+  expect(response.body.error.issues).toHaveLength(8);
+  expect(response.body.error.issues).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ code: 'COMPARE_ITEMS', id: 'comparison' }),
+      ...['#node:missing', '#code:snippet:9', `#${invalidDiff}`].map((href) =>
+        expect.objectContaining({ code: 'INVALID_LINK_TARGET', id: 'summary', field: 'text', href }),
+      ),
+      expect.objectContaining({
+        code: 'NODE_NOT_FOUND',
+        id: 'finding',
+        field: 'references',
+        index: 0,
+        target: 'missing',
+      }),
+      expect.objectContaining({
+        code: 'INVALID_REFERENCE',
+        id: 'finding',
+        field: 'references',
+        index: 1,
+        line: 9,
+      }),
+      expect.objectContaining({ code: 'ASSET_MISSING', id: 'console-file', name: 'console.png' }),
+      expect.objectContaining({ code: 'ASSET_MISSING', id: 'archive-file', name: 'archive.png' }),
+    ]),
+  );
+  expect(await manifest.text()).toBe(JSON.stringify(doc));
+});
+
+test('handles broken trees and reports manifest read or schema errors', async () => {
+  const root = await savedReport(folder);
+  const path = join(root, 'artifact.json');
+  const doc = await Bun.file(path).json();
+  doc.nodes.evidence.children.push('evidence', 'missing');
+  doc.nodes.detached = {
+    id: 'detached',
+    type: 'section',
+    revision: 1,
+    children: [],
+    data: { title: 'Detached' },
+  };
+  await Bun.write(path, JSON.stringify(doc));
+  expect(await cli(['validate', root])).toMatchObject({
+    status: 1,
+    body: {
+      ok: false,
+      error: {
+        code: 'VALIDATION_FAILED',
+        issues: [
+          { code: 'NODE_NOT_FOUND', id: 'missing', parent: 'evidence' },
+          { code: 'INVALID_TREE', id: 'evidence' },
+          { code: 'INVALID_TREE', nodes: ['detached'] },
+        ],
+      },
+    },
+  });
+  expect(await cli(['validate', join(folder, 'missing')])).toMatchObject({
+    status: 1,
+    body: { ok: false, error: { code: 'ARTIFACT_NOT_FOUND' } },
+  });
+  await Bun.write(path, '{');
+  expect(await cli(['validate', root])).toMatchObject({
+    status: 1,
+    body: { ok: false, error: { code: 'INVALID_JSON' } },
+  });
+  await Bun.write(path, JSON.stringify({ ...doc, schemaVersion: 999 }));
+  expect(await cli(['validate', root])).toMatchObject({
+    status: 1,
+    body: { ok: false, error: { code: 'INVALID_DATA', issues: [{ path: ['schemaVersion'] }] } },
+  });
+});
