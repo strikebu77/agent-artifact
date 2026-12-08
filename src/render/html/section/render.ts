@@ -18,19 +18,9 @@ function sectionList(context: RenderContext, section: Section): string {
 export function renderContents(context: RenderContext, root: Section) {
   const list = sectionList(context, root);
   if (!list) return '';
-  return (
-    '<nav class="report-contents" aria-labelledby="report-contents-title">' +
-    `<h2 id="report-contents-title">Contents</h2>${list}</nav>`
-  );
+  return `<nav class="report-contents" aria-label="Contents">${list}</nav>`;
 }
 
 export function renderSectionHeading(section: Section, depth: number) {
-  const title = escape(section.data.title);
-  const href = `#${nodeAnchor(section.id)}`;
-  return [
-    '<div class="section-heading">',
-    heading(section.data.title, depth),
-    `<a class="section-permalink" href="${href}" title="Link to ${title}" aria-label="Link to ${title}">#</a>`,
-    '</div>',
-  ].join('');
+  return `<div class="section-heading">${heading(section.data.title, depth, nodeAnchor(section.id))}</div>`;
 }

@@ -36,6 +36,38 @@ function stubClipboard() {
 const folder = await directory();
 try {
   const root = await fixture(folder, true);
+  await ok(
+    ['apply', root, '--input', '-'],
+    JSON.stringify([
+      {
+        op: 'add',
+        type: 'cue',
+        parent: 'movie',
+        id: 'opening-cue',
+        data: { startMs: 0, endMs: 250, description: 'Opening frame' },
+      },
+      {
+        op: 'add',
+        type: 'finding',
+        parent: 'review',
+        id: 'follow-up',
+        data: { title: 'Follow-up', description: 'Review the revised export.' },
+      },
+      {
+        op: 'add',
+        type: 'list',
+        id: 'checks',
+        data: { title: 'Checks' },
+      },
+      {
+        op: 'add',
+        type: 'item',
+        parent: 'checks',
+        id: 'check-export',
+        data: { text: 'Open the **HTML** export.' },
+      },
+    ]),
+  );
   const browserPath = Bun.env.ARTIFACT_TEST_BROWSER_PATH ?? Bun.env.BUN_CHROME_PATH;
   if (browserPath) Bun.env.BUN_CHROME_PATH = browserPath;
   await ok(
@@ -92,7 +124,7 @@ try {
         compareRegistered: Boolean(customElements.get('artifact-compare')),
         title: document.querySelector('h1')?.textContent,
         contents: visible('.report-contents a[href="#node:evidence"]'),
-        permalink: visible('[id="node:evidence"] > .section-heading .section-permalink'),
+        permalink: visible('[id="node:evidence"] > .section-heading h2 > .section-permalink'),
         before: visible('artifact-compare img[alt="Before"]'),
         after: visible('artifact-compare img[alt="After"]'),
         slider: visible('artifact-compare input[type="range"]'),
@@ -126,21 +158,125 @@ try {
     });
     await page.click('.report-contents a[href="#node:evidence"]');
     await waitFor(page, `document.querySelector(':target')?.id === 'node:evidence'`);
+    await page.scrollTo('h1 .section-permalink');
+    await page.click('h1 .section-permalink');
+    await waitFor(page, `document.querySelector(':target')?.id === 'node:root'`);
 
     // Exercise both copy paths without relying on the host clipboard or file URL permissions.
     await page.cdp('Page.addScriptToEvaluateOnNewDocument', { source: `(${stubClipboard.toString()})()` });
+    await page.navigate('about:blank');
     await page.navigate(reportUrl);
 
     assert.equal(await page.evaluate('navigator.onLine'), false);
     assert.equal(await page.evaluate(`document.querySelector('h1')?.textContent`), 'Export review');
-    await page.click('artifact-video button');
+    await page.cdp('Emulation.setEmulatedMedia', {
+      features: [
+        { name: 'prefers-color-scheme', value: 'dark' },
+        { name: 'prefers-reduced-motion', value: 'reduce' },
+      ],
+    });
+    assert.deepEqual(
+      await page.evaluate(`document.fonts.ready.then(() => {
+      const style = (selector) => getComputedStyle(document.querySelector(selector));
+      const plot = document.querySelector('.chart-plot');
+      return {
+        fonts: Array.from(document.fonts).map((font) => [font.family, font.status]),
+        canvas: style('html').backgroundColor,
+        heading: style('h1').fontSize,
+        sectionHeading: style('main > section h2').fontSize,
+        body: style('main p').fontSize,
+        code: style('artifact-code pre code').fontSize,
+        diff: style('[id="node:patch"] pre code').fontSize,
+        caption: style('figcaption').fontSize,
+        annotation: style('.annotation-list li').fontSize,
+        annotationLabel: style('.annotation-list .report-list-label').fontSize,
+        firstAnnotationLabel: document.querySelector('.annotation-list .report-list-label').textContent,
+        cueLabel: style('.video-cues .report-list-label').fontSize,
+        findingsLabels: Array.from(document.querySelectorAll('.findings-list .report-list-label'), (item) =>
+          [item.textContent, getComputedStyle(item).fontSize]),
+        findingsGap: style('.findings-list').columnGap,
+        findingPadding: style('.findings-list > li').paddingBlock,
+        unorderedList: {
+          marker: document.querySelector('[id="node:checks"] ul .report-list-label').textContent,
+          bodySize: style('[id="node:checks"] .report-list-content').fontSize,
+          gap: style('[id="node:checks"] ul').columnGap,
+          padding: style('[id="node:checks"] li').paddingBlock,
+        },
+        contentsBorders: [style('.report-contents').borderBlockStartWidth, style('.report-contents').borderBlockEndWidth],
+        headerGaps: [style('.report-contents').marginBlockStart, style('.report-contents + *').marginBlockStart],
+        sectionDivider: style('main > section').borderTopStyle,
+        findingDividers: Array.from(document.querySelectorAll('.findings-list > li'), (item) =>
+          getComputedStyle(item).borderBlockStartWidth),
+        control: style('artifact-video button').minHeight,
+        motion: style('a').transitionDuration,
+        chartSurface: style('.chart-plot svg > rect').fill,
+        chartScrolls: plot.scrollWidth > plot.clientWidth,
+        pageScrollsHorizontally: document.documentElement.scrollWidth > window.innerWidth,
+      };
+    })`),
+      {
+        fonts: [
+          ['Geist', 'loaded'],
+          ['Geist Mono', 'loaded'],
+        ],
+        canvas: 'rgb(16, 16, 16)',
+        heading: '44px',
+        sectionHeading: '32px',
+        body: '20px',
+        code: '16px',
+        diff: '16px',
+        caption: '16px',
+        annotation: '20px',
+        annotationLabel: '16px',
+        firstAnnotationLabel: '1',
+        cueLabel: '16px',
+        findingsLabels: [
+          ['1', '16px'],
+          ['2', '16px'],
+        ],
+        findingsGap: '12px',
+        findingPadding: '8px',
+        unorderedList: { marker: '•', bodySize: '20px', gap: '12px', padding: '8px' },
+        contentsBorders: ['0px', '0px'],
+        headerGaps: ['24px', '24px'],
+        sectionDivider: 'none',
+        findingDividers: ['0px', '1px'],
+        control: '44px',
+        motion: '0s',
+        chartSurface: 'rgb(23, 23, 23)',
+        chartScrolls: true,
+        pageScrollsHorizontally: false,
+      },
+    );
+    const openingCue = '[id="node:opening-cue"] button';
+    const cue = '[id="node:cue"] button';
+    const cueDescription = `${cue} span:last-child`;
+    assert.equal(
+      await page.evaluate(
+        `document.querySelector(${JSON.stringify(openingCue)}).getAttribute('aria-current')`,
+      ),
+      'true',
+    );
+    await page.scrollTo(cue);
+    await page.click(cueDescription);
     await waitFor(
       page,
       `Math.abs(document.querySelector('video').currentTime - 0.5) < 0.1 &&
-        document.querySelector('artifact-video button').getAttribute('aria-current') === 'true'`,
+        document.querySelector(${JSON.stringify(cue)}).getAttribute('aria-current') === 'true'`,
     );
     await page.evaluate(`document.querySelector('video').currentTime = 1.25`);
-    await waitFor(page, `document.querySelector('artifact-video button[aria-current="false"]') !== null`);
+    await waitFor(
+      page,
+      `document.querySelector(${JSON.stringify(cue)}).getAttribute('aria-current') === 'false'`,
+    );
+    await page.evaluate(`document.querySelector(${JSON.stringify(openingCue)}).focus()`);
+    await page.press('Tab');
+    assert.equal(
+      await page.evaluate(`document.activeElement.matches(${JSON.stringify(cue)} + ':focus-visible')`),
+      true,
+    );
+    await page.press('Enter');
+    await waitFor(page, `Math.abs(document.querySelector('video').currentTime - 0.5) < 0.1`);
 
     const before = 'artifact-compare img[alt="Before"]';
     const visibleImage = () =>
@@ -157,10 +293,17 @@ try {
     })()`);
     await page.scrollTo(before);
     assert.equal(await visibleImage(), 'After');
+    assert.equal(
+      await page.evaluate(
+        `getComputedStyle(document.querySelector('.compare-captions figure:last-child')).clipPath`,
+      ),
+      'none',
+    );
     assert.equal(await page.evaluate(`document.querySelector('img')?.naturalWidth`), 360);
 
     const copyButton = 'artifact-code button';
     assert.equal(await page.evaluate(`document.querySelector('${copyButton}')?.textContent`), 'Copy code');
+    await page.scrollTo(copyButton);
     await page.click(copyButton);
     await waitFor(page, `document.querySelector('${copyButton}').textContent === 'Copied'`);
     const expectedCode = 'const x = "</script><img src=x>";\nexport { x };';

@@ -4,7 +4,7 @@ import type { DocNode } from '../../schema.ts';
 import { annotationShapes, overlaySvg } from '../annotation.ts';
 import type { Annotation } from '../annotation.ts';
 import { streamDataUrl } from './data-url.ts';
-import { heading, nodeIdAttribute, paragraph } from './elements.ts';
+import { heading, listRow, nodeIdAttribute, paragraph, reportList } from './elements.ts';
 
 type Image = Extract<DocNode, { type: 'image' }>;
 
@@ -13,9 +13,9 @@ export function imageCaption(image: Image, annotations: Annotation[]) {
   if (!caption && !annotations.length) return '';
 
   const items = annotations
-    .map((note) => `<li ${nodeIdAttribute(note)}>${escape(note.data.description)}</li>`)
+    .map((note, index) => listRow(note, escape(note.data.description), index + 1))
     .join('');
-  const notes = items ? `<ol class="annotation-list">${items}</ol>` : '';
+  const notes = items ? reportList('ol', items, 'annotation-list') : '';
   return `<figcaption>${caption}${notes}</figcaption>`;
 }
 

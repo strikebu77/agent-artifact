@@ -1,0 +1,33 @@
+[data-diagram] {
+  overflow: auto;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  background-color: var(--surface);
+  background-image:
+    repeating-linear-gradient(to right, var(--border) 0 1px, transparent 1px 96px),
+    repeating-linear-gradient(to bottom, var(--border) 0 1px, transparent 1px 96px),
+    repeating-linear-gradient(to right, var(--canvas) 0 1px, transparent 1px 12px),
+    repeating-linear-gradient(to bottom, var(--canvas) 0 1px, transparent 1px 12px);
+}
+
+[data-diagram] svg {
+  margin-inline: auto;
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-diagram] svg {
+    /* Mermaid embeds the light palette in the SVG. */
+    filter: invert(1) hue-rotate(180deg);
+  }
+}
+
+[data-diagram-source] + p {
+  color: var(--ink-muted);
+  font: 400 var(--secondary-text) var(--font-sans);
+}
+
+[data-error] {
+  padding: var(--space-3);
+  color: var(--danger-ink);
+  background: var(--danger-surface);
+}

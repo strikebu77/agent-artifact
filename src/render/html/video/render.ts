@@ -2,7 +2,7 @@ import { escape, timecode } from '../../../content.ts';
 import type { DocNode } from '../../../schema.ts';
 import type { RenderContext } from '../../context.ts';
 import { streamDataUrl } from '../data-url.ts';
-import { heading, nodeIdAttribute, paragraph } from '../elements.ts';
+import { heading, nodeIdAttribute, reportList } from '../elements.ts';
 
 type Video = Extract<DocNode, { type: 'video' }>;
 type Cue = Extract<DocNode, { type: 'cue' }>;
@@ -10,9 +10,11 @@ type Cue = Extract<DocNode, { type: 'cue' }>;
 function renderCue(cue: Cue) {
   const { startMs, endMs, description } = cue.data;
   const endAttribute = endMs === undefined ? '' : ` data-end="${endMs}"`;
-  const endTime = endMs === undefined ? '' : `–${timecode(endMs)}`;
-  const button = `<button type="button" disabled data-start="${startMs}"${endAttribute}>${timecode(startMs)}</button>`;
-  return `<li ${nodeIdAttribute(cue)}>${button}${endTime} ${escape(description)}</li>`;
+  const label = endMs === undefined ? timecode(startMs) : `${timecode(startMs)}–${timecode(endMs)}`;
+  return (
+    `<li ${nodeIdAttribute(cue)}><button type="button" class="report-list-row" disabled data-start="${startMs}"${endAttribute}>` +
+    `<span class="report-list-label">${label}</span> <span>${escape(description)}</span></button></li>`
+  );
 }
 
 export async function* renderVideo(context: RenderContext, node: Video, depth: number) {
@@ -23,9 +25,10 @@ export async function* renderVideo(context: RenderContext, node: Video, depth: n
     '<video controls preload="metadata" playsinline src="',
   ].join('');
   yield* streamDataUrl(asset);
-  yield `"></video>${paragraph(node.data.caption)}`;
+  yield '"></video>';
+  if (node.data.caption) yield `<p class="media-caption">${escape(node.data.caption)}</p>`;
 
   const cues = context.cues(node);
-  if (cues.length) yield `<ol>${cues.map(renderCue).join('')}</ol>`;
+  if (cues.length) yield reportList('ol', cues.map(renderCue).join(''), 'video-cues');
   yield '</artifact-video>';
 }

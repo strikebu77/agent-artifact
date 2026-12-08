@@ -271,7 +271,31 @@ test('a list item can be edited independently and keeps its place', async () => 
     '--value',
     '**Revised**',
   ]);
-  expect((await ok(['get', root, '--id', 'tasks'])).children).toEqual(['one', 'two']);
+  const list = await ok(['get', root, '--id', 'tasks']);
+  expect(list.children).toEqual(['one', 'two']);
   const exported = await ok(['export', root, '--format', 'md', '--out', join(folder, 'list')]);
   expect(await Bun.file(exported.entry).text()).toContain('2. <a id="node:two"></a>**Revised**');
+
+  await ok([
+    'update',
+    root,
+    '--id',
+    'tasks',
+    '--if-revision',
+    String(list.revision),
+    '--field',
+    'title',
+    '--value',
+    'Tasks',
+  ]);
+  const htmlPath = join(folder, 'list.html');
+  await ok(['export', root, '--format', 'html', '--out', htmlPath]);
+  const html = await Bun.file(htmlPath).text();
+  expect(html).toContain(
+    '<div id="node:tasks" class="block"><h2>Tasks</h2><ol class="report-list" role="list">',
+  );
+  expect(html).toContain(
+    '<li id="node:two" class="report-list-row"><span class="report-list-label">2</span> ' +
+      '<div class="report-list-content"><strong>Revised</strong></div></li>',
+  );
 });

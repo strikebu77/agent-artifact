@@ -1,13 +1,14 @@
 import { codeAnchor, escape } from '../../../content.ts';
 import type { DocNode } from '../../../schema.ts';
-import { heading, nodeIdAttribute, paragraph } from '../elements.ts';
+import { heading, nodeIdAttribute } from '../elements.ts';
 
 type Code = Extract<DocNode, { type: 'code' }>;
 
 export function renderCode(node: Code, depth: number) {
   const { source, firstLine, path, title } = node.data;
-  const lines = source
-    .split('\n')
+  const sourceLines = source.split('\n');
+  const lineNumberDigits = String(firstLine + sourceLines.length - 1).length;
+  const lines = sourceLines
     .map((line, index) => {
       const number = firstLine + index;
       const anchor = codeAnchor(node.id, number);
@@ -21,9 +22,11 @@ export function renderCode(node: Code, depth: number) {
   return [
     `<artifact-code ${nodeIdAttribute(node)} class="block">`,
     heading(title, depth),
-    paragraph(path),
-    '<button type="button" data-copy-code hidden>Copy code</button>',
-    `<pre><code>${lines}</code></pre>`,
+    '<div class="code-toolbar">',
+    path ? `<p class="code-path">${escape(path)}</p>` : '',
+    '<button type="button" data-variant="primary" data-copy-code hidden>Copy code</button>',
+    '</div>',
+    `<pre class="code-view" tabindex="0" style="--line-number-digits:${lineNumberDigits}"><code>${lines}</code></pre>`,
     `<script type="application/json" data-code-source>${copySource}</script>`,
     '</artifact-code>',
   ].join('');

@@ -1,0 +1,38 @@
+artifact-video {
+  container: video-panel / inline-size;
+}
+
+.video-cues .report-list-row {
+  width: 100%;
+  padding-inline: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.video-cues .report-list-row:enabled:hover {
+  background: var(--surface-muted);
+}
+
+.video-cues .report-list-row:focus-visible {
+  outline-offset: 0;
+}
+
+.video-cues .report-list-row[aria-current='true'] {
+  background: var(--info-surface);
+}
+
+.video-cues .report-list-row[aria-current='true'] .report-list-label {
+  color: var(--info-ink);
+}
+
+@container video-panel (max-width: 25rem) {
+  .video-cues {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .video-cues .report-list-row {
+    row-gap: var(--space-1);
+  }
+}

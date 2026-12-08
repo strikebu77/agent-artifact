@@ -1,0 +1,28 @@
+.findings-list .report-list-content > * + * {
+  margin-block-start: var(--space-2);
+}
+
+.finding-severity {
+  display: inline-block;
+  padding: var(--space-1) var(--space-2);
+  color: var(--ink-muted);
+  background: var(--surface-muted);
+  font: 500 var(--secondary-text) var(--font-sans);
+  text-transform: capitalize;
+}
+
+[data-severity='info'] {
+  color: var(--info-ink);
+  background: var(--info-surface);
+}
+
+[data-severity='medium'] {
+  color: var(--warning-ink);
+  background: var(--warning-surface);
+}
+
+[data-severity='high'],
+[data-severity='critical'] {
+  color: var(--danger-ink);
+  background: var(--danger-surface);
+}

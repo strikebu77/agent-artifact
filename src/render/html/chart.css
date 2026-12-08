@@ -1,0 +1,17 @@
+.chart-plot {
+  --series-blue: var(--accent);
+  --series-red: light-dark(#b42318, #ff9494);
+  --series-green: light-dark(#15704a, #86d9aa);
+  --series-violet: light-dark(#7c3aed, #c0a3ff);
+  --series-amber: light-dark(#8a5a00, #ffd27a);
+  --series-teal: light-dark(#0e7490, #6bd2e5);
+}
+
+.chart-plot svg {
+  min-width: 32rem;
+  font-family: var(--font-sans);
+}
+
+.chart-plot text {
+  font-size: 1rem;
+}

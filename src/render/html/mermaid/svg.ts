@@ -4,23 +4,45 @@ import { join } from 'node:path';
 import mermaid from '../../../../node_modules/mermaid/dist/mermaid.min.js' with { type: 'text' };
 import { ArtifactError } from '../../../errors.ts';
 import type { DocNode } from '../../../schema.ts';
+import { fontStyles } from '../fonts/styles.ts';
 import { inlineScript } from '../script.ts';
-import style from '../style.css' with { type: 'text' };
+import tokens from '../tokens.css' with { type: 'text' };
 
 type Mermaid = Extract<DocNode, { type: 'mermaid' }>;
 export type MermaidSvg = { svg: string } | { error: string };
 
 const initialize = `
 const mermaid = globalThis.mermaid;
+const tokens = getComputedStyle(document.documentElement);
+const token = (name) => tokens.getPropertyValue(name).trim();
+const surface = token('--light-surface');
+const ink = token('--light-ink');
 mermaid.initialize({
   startOnLoad: false,
   securityLevel: 'strict',
   suppressErrorRendering: true,
   arrowMarkerAbsolute: false,
   secure: [...mermaid.mermaidAPI.getConfig().secure, 'arrowMarkerAbsolute'],
+  theme: 'base',
+  themeVariables: {
+    fontFamily: token('--font-sans'),
+    background: surface,
+    primaryColor: token('--light-surface-muted'),
+    primaryBorderColor: token('--light-control-border'),
+    primaryTextColor: ink,
+    secondaryColor: token('--light-info-surface'),
+    secondaryBorderColor: token('--light-accent'),
+    secondaryTextColor: ink,
+    tertiaryColor: surface,
+    tertiaryBorderColor: token('--light-frame'),
+    tertiaryTextColor: ink,
+    textColor: ink,
+    lineColor: token('--light-ink-muted'),
+  },
 });
 globalThis.renderArtifactDiagram = async (id, source) => {
   try {
+    await document.fonts.load('16px Geist');
     const { svg } = await mermaid.render(id, source);
     return { svg };
   } catch (error) {
@@ -52,7 +74,7 @@ export class MermaidRenderer {
             [
               '<!doctype html><meta charset="utf-8">',
               `<meta http-equiv="Content-Security-Policy" content="${policy}">`,
-              `<style>${style}</style><body>${script.tag}`,
+              `<style>${await fontStyles()}\n${tokens}</style><body>${script.tag}`,
             ].join(''),
           );
           await page.navigate(Bun.pathToFileURL(path).href);

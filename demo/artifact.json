@@ -1,0 +1,815 @@
+{
+  "schemaVersion": 1,
+  "revision": 3,
+  "root": "root",
+  "nodes": {
+    "root": {
+      "id": "root",
+      "type": "section",
+      "revision": 7,
+      "children": [
+        "summary",
+        "fixture-note",
+        "interface",
+        "measurements",
+        "implementation",
+        "review"
+      ],
+      "data": {
+        "title": "Ревью офлайн-экспорта отчётов"
+      }
+    },
+    "summary": {
+      "id": "summary",
+      "type": "text",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "text": "**Предложение** — добавить экспорт отчёта в один HTML-файл. Проверьте [визуальное сравнение](#node:compare-export), [результаты замеров](#node:measurements) и [замечания ревью](#node:review-notes)."
+      }
+    },
+    "fixture-note": {
+      "id": "fixture-note",
+      "type": "text",
+      "revision": 2,
+      "children": [],
+      "data": {
+        "text": "Интерфейс, ролик и численные данные в этом отчёте демонстрационные."
+      }
+    },
+    "interface": {
+      "id": "interface",
+      "type": "section",
+      "revision": 3,
+      "children": [
+        "visual-row",
+        "compare-export"
+      ],
+      "data": {
+        "title": "Интерфейс и сценарий",
+        "description": "Как выбор формата и ход экспорта выглядят в новой версии."
+      }
+    },
+    "visual-row": {
+      "id": "visual-row",
+      "type": "row",
+      "revision": 3,
+      "children": [
+        "annotated-screen",
+        "export-video"
+      ],
+      "data": {
+        "columns": 2
+      }
+    },
+    "annotated-screen": {
+      "id": "annotated-screen",
+      "type": "image",
+      "revision": 7,
+      "children": [
+        "format-outline",
+        "download-arrow",
+        "nav-point",
+        "alignment-line",
+        "width-arrows",
+        "features-link"
+      ],
+      "data": {
+        "title": "Что изменилось на экране",
+        "asset": "screen-after-file",
+        "alt": "Экран экспорта с двумя форматами и кнопкой «Скачать HTML»",
+        "caption": "Метки на экране соответствуют списку под изображением."
+      }
+    },
+    "format-outline": {
+      "id": "format-outline",
+      "type": "annotation",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "description": "Пунктирная рамка выделяет выбранный формат HTML.",
+        "geometry": {
+          "shape": "rectangle",
+          "at": [
+            0.275,
+            0.365
+          ],
+          "width": 0.326,
+          "height": 0.143
+        },
+        "style": {
+          "color": "blue",
+          "thickness": "thick",
+          "pattern": "dashed"
+        }
+      }
+    },
+    "download-arrow": {
+      "id": "download-arrow",
+      "type": "annotation",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "description": "Стрелка указывает на основное действие «Скачать HTML».",
+        "geometry": {
+          "shape": "line",
+          "from": [
+            0.694,
+            0.774
+          ],
+          "to": [
+            0.799,
+            0.884
+          ],
+          "startMarker": "none",
+          "endMarker": "arrow"
+        },
+        "style": {
+          "color": "green",
+          "thickness": "normal",
+          "pattern": "solid"
+        }
+      }
+    },
+    "nav-point": {
+      "id": "nav-point",
+      "type": "annotation",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "description": "Точка отмечает положение раздела «Экспорт» в навигации.",
+        "geometry": {
+          "shape": "point",
+          "at": [
+            0.068,
+            0.454
+          ]
+        },
+        "style": {
+          "color": "amber",
+          "thickness": "thick",
+          "pattern": "solid"
+        }
+      }
+    },
+    "alignment-line": {
+      "id": "alignment-line",
+      "type": "annotation",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "description": "Вертикаль показывает общую ось заголовка, карточки и статуса.",
+        "geometry": {
+          "shape": "line",
+          "from": [
+            0.255,
+            0.242
+          ],
+          "to": [
+            0.255,
+            0.901
+          ],
+          "startMarker": "none",
+          "endMarker": "none"
+        },
+        "style": {
+          "color": "blue",
+          "thickness": "thin",
+          "pattern": "dashed"
+        }
+      }
+    },
+    "width-arrows": {
+      "id": "width-arrows",
+      "type": "annotation",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "description": "Две стрелки отмечают доступную ширину внутри карточки.",
+        "geometry": {
+          "shape": "line",
+          "from": [
+            0.294,
+            0.749
+          ],
+          "to": [
+            0.918,
+            0.749
+          ],
+          "startMarker": "arrow",
+          "endMarker": "arrow"
+        },
+        "style": {
+          "color": "red",
+          "thickness": "thin",
+          "pattern": "solid"
+        }
+      }
+    },
+    "features-link": {
+      "id": "features-link",
+      "type": "annotation",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "description": "Соединитель с точками связывает два признака автономного HTML.",
+        "geometry": {
+          "shape": "line",
+          "from": [
+            0.294,
+            0.587
+          ],
+          "to": [
+            0.294,
+            0.668
+          ],
+          "startMarker": "dot",
+          "endMarker": "dot"
+        },
+        "style": {
+          "color": "black",
+          "thickness": "thin",
+          "pattern": "dashed"
+        }
+      }
+    },
+    "export-video": {
+      "id": "export-video",
+      "type": "video",
+      "revision": 6,
+      "children": [
+        "cue-select",
+        "cue-click",
+        "cue-progress",
+        "cue-check",
+        "cue-ready"
+      ],
+      "data": {
+        "title": "Девять секунд от клика до файла",
+        "asset": "clip-file",
+        "caption": "Нажмите на таймкод, чтобы открыть соответствующий момент в ролике."
+      }
+    },
+    "cue-select": {
+      "id": "cue-select",
+      "type": "cue",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "startMs": 0,
+        "description": "На старте выбран HTML. Карточка объясняет, что файл откроется без сети."
+      }
+    },
+    "cue-click": {
+      "id": "cue-click",
+      "type": "cue",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "startMs": 1450,
+        "description": "Курсор нажимает кнопку «Скачать HTML»."
+      }
+    },
+    "cue-progress": {
+      "id": "cue-progress",
+      "type": "cue",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "startMs": 1700,
+        "endMs": 6200,
+        "description": "Индикатор показывает подготовку изображений и видео."
+      }
+    },
+    "cue-check": {
+      "id": "cue-check",
+      "type": "cue",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "startMs": 3400,
+        "endMs": 5250,
+        "description": "На этом отрезке особенно хорошо заметно обновление процента."
+      }
+    },
+    "cue-ready": {
+      "id": "cue-ready",
+      "type": "cue",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "startMs": 6500,
+        "description": "Появляется статус «Готово» и действие «Открыть файл»."
+      }
+    },
+    "compare-export": {
+      "id": "compare-export",
+      "type": "compare",
+      "revision": 3,
+      "children": [
+        "before",
+        "after"
+      ],
+      "data": {
+        "title": "Экран экспорта до и после",
+        "layout": "slider"
+      }
+    },
+    "before": {
+      "id": "before",
+      "type": "image",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "title": "До · папка с вложениями",
+        "asset": "screen-before-file",
+        "alt": "Старый экран экспорта, который скачивает папку с вложениями",
+        "caption": "При передаче нужно сохранить структуру папок."
+      }
+    },
+    "after": {
+      "id": "after",
+      "type": "image",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "title": "После · автономный HTML",
+        "asset": "screen-after-file",
+        "alt": "Обновлённый экран экспорта, который скачивает один HTML",
+        "caption": "Получатель открывает один файл и видит те же материалы."
+      }
+    },
+    "measurements": {
+      "id": "measurements",
+      "type": "section",
+      "revision": 3,
+      "children": [
+        "size-group",
+        "speed-group"
+      ],
+      "data": {
+        "title": "Что показывают замеры",
+        "description": "Четыре способа показать те же характеристики экспорта."
+      }
+    },
+    "size-group": {
+      "id": "size-group",
+      "type": "section",
+      "revision": 2,
+      "children": [
+        "size-row"
+      ],
+      "data": {
+        "title": "Размер отчёта"
+      }
+    },
+    "size-row": {
+      "id": "size-row",
+      "type": "row",
+      "revision": 3,
+      "children": [
+        "size-bar",
+        "size-pie"
+      ],
+      "data": {
+        "columns": 2
+      }
+    },
+    "size-bar": {
+      "id": "size-bar",
+      "type": "chart",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "title": "Размер материалов",
+        "description": "На демонстрационном наборе оптимизация сильнее всего уменьшает видео.",
+        "kind": "bar",
+        "yLabel": "МБ",
+        "series": [
+          {
+            "name": "Оригиналы",
+            "points": [
+              {
+                "x": "Изображения",
+                "y": 5.2
+              },
+              {
+                "x": "Видео",
+                "y": 19.8
+              },
+              {
+                "x": "Прочее",
+                "y": 3.4
+              }
+            ]
+          },
+          {
+            "name": "Для HTML",
+            "points": [
+              {
+                "x": "Изображения",
+                "y": 1.1
+              },
+              {
+                "x": "Видео",
+                "y": 6.4
+              },
+              {
+                "x": "Прочее",
+                "y": 3.4
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "size-pie": {
+      "id": "size-pie",
+      "type": "chart",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "title": "Состав оптимизированных данных",
+        "description": "Видео занимает около 59% оптимизированных данных до встраивания в HTML.",
+        "kind": "pie",
+        "series": [
+          {
+            "name": "Для HTML",
+            "points": [
+              {
+                "x": "Изображения",
+                "y": 1.1
+              },
+              {
+                "x": "Видео",
+                "y": 6.4
+              },
+              {
+                "x": "Прочее",
+                "y": 3.4
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "speed-group": {
+      "id": "speed-group",
+      "type": "section",
+      "revision": 2,
+      "children": [
+        "speed-row"
+      ],
+      "data": {
+        "title": "Время экспорта"
+      }
+    },
+    "speed-row": {
+      "id": "speed-row",
+      "type": "row",
+      "revision": 3,
+      "children": [
+        "speed-line",
+        "speed-scatter"
+      ],
+      "data": {
+        "columns": 2
+      }
+    },
+    "speed-line": {
+      "id": "speed-line",
+      "type": "chart",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "title": "Время по прогонам",
+        "description": "После первого запуска кеш сокращает время экспорта. Пятый прогон исходного режима пропущен.",
+        "kind": "line",
+        "xLabel": "Прогон",
+        "yLabel": "Секунды",
+        "series": [
+          {
+            "name": "Без кеша",
+            "points": [
+              {
+                "x": 1,
+                "y": 5.7
+              },
+              {
+                "x": 2,
+                "y": 5.6
+              },
+              {
+                "x": 3,
+                "y": 5.9
+              },
+              {
+                "x": 4,
+                "y": 5.5
+              },
+              {
+                "x": 5,
+                "y": null
+              },
+              {
+                "x": 6,
+                "y": 5.8
+              }
+            ]
+          },
+          {
+            "name": "С кешем",
+            "points": [
+              {
+                "x": 1,
+                "y": 5.8
+              },
+              {
+                "x": 2,
+                "y": 2.4
+              },
+              {
+                "x": 3,
+                "y": 2.2
+              },
+              {
+                "x": 4,
+                "y": 2.1
+              },
+              {
+                "x": 5,
+                "y": 2.1
+              },
+              {
+                "x": 6,
+                "y": 2
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "speed-scatter": {
+      "id": "speed-scatter",
+      "type": "chart",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "title": "Размер ролика и время экспорта",
+        "description": "Точки показывают отдельные прогоны с разными роликами.",
+        "kind": "scatter",
+        "xLabel": "Размер, МБ",
+        "yLabel": "Время, с",
+        "series": [
+          {
+            "name": "Без кеша",
+            "points": [
+              {
+                "x": 2.1,
+                "y": 3.3
+              },
+              {
+                "x": 3.4,
+                "y": 3.8
+              },
+              {
+                "x": 5.7,
+                "y": 4.9
+              },
+              {
+                "x": 8.3,
+                "y": 5.5
+              },
+              {
+                "x": 10.4,
+                "y": 6.1
+              },
+              {
+                "x": 12.8,
+                "y": 7.3
+              }
+            ]
+          },
+          {
+            "name": "С кешем",
+            "points": [
+              {
+                "x": 2.1,
+                "y": 1.1
+              },
+              {
+                "x": 3.4,
+                "y": 1.2
+              },
+              {
+                "x": 5.7,
+                "y": 1.5
+              },
+              {
+                "x": 8.3,
+                "y": 1.8
+              },
+              {
+                "x": 10.4,
+                "y": 2
+              },
+              {
+                "x": 12.8,
+                "y": 2.2
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "implementation": {
+      "id": "implementation",
+      "type": "section",
+      "revision": 4,
+      "children": [
+        "pipeline",
+        "export-code",
+        "export-diff"
+      ],
+      "data": {
+        "title": "Как устроен экспорт"
+      }
+    },
+    "pipeline": {
+      "id": "pipeline",
+      "type": "mermaid",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "title": "Путь от исходников до HTML",
+        "source": "flowchart LR\n    A[\"Исходные вложения\"] --> B[\"WebP и WebM\"]\n    C[\"Структура отчёта\"] --> D[\"HTML и Web Components\"]\n    B --> D\n    D --> E[\"Один файл для передачи\"]",
+        "description": "Оригиналы остаются в рабочей папке. В HTML попадают оптимизированные копии."
+      }
+    },
+    "export-code": {
+      "id": "export-code",
+      "type": "code",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "title": "Пример функции экспорта",
+        "source": "export async function exportReport(report: Report, output: string) {\n  const optimized = await prepareMedia(report.assets);\n  const html = renderReport(report, optimized);\n  await writeAtomically(output, html);\n  return { path: output, bytes: Buffer.byteLength(html) };\n}\n",
+        "language": "ts",
+        "path": "src/export-report.ts",
+        "firstLine": 1
+      }
+    },
+    "export-diff": {
+      "id": "export-diff",
+      "type": "diff",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "title": "Изменения в коде и связанных файлах",
+        "patch": "diff --git a/src/export-report.ts b/src/export-report.ts\n--- a/src/export-report.ts\n+++ b/src/export-report.ts\n@@ -1,6 +1,6 @@\n export async function exportReport(report: Report, output: string) {\n-  const references = await copyMedia(report.assets, output);\n-  const html = renderReport(report, references);\n-  await Bun.write(output, html);\n-  return { path: output };\n+  const optimized = await prepareMedia(report.assets);\n+  const html = renderReport(report, optimized);\n+  await writeAtomically(output, html);\n+  return { path: output, bytes: Buffer.byteLength(html) };\n }\ndiff --git a/docs/export-layout.md b/docs/export-formats.md\nsimilarity index 100%\nrename from docs/export-layout.md\nrename to docs/export-formats.md\ndiff --git a/assets/preview.png b/assets/preview.png\nBinary files a/assets/preview.png and b/assets/preview.png differ\n"
+      }
+    },
+    "review": {
+      "id": "review",
+      "type": "section",
+      "revision": 3,
+      "children": [
+        "review-notes",
+        "acceptance"
+      ],
+      "data": {
+        "title": "Ревью и приёмка"
+      }
+    },
+    "review-notes": {
+      "id": "review-notes",
+      "type": "findings",
+      "revision": 3,
+      "children": [
+        "review-progress",
+        "review-bytes"
+      ],
+      "data": {
+        "title": "Замечания с привязкой к материалам"
+      }
+    },
+    "review-progress": {
+      "id": "review-progress",
+      "type": "finding",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "title": "Уточнить статус долгой подготовки",
+        "description": "Когда процент меняется медленно, пользователь может решить, что экспорт завис.",
+        "recommendation": "Сохранить текст текущего этапа рядом с индикатором до появления результата.",
+        "severity": "medium",
+        "references": [
+          {
+            "target": "cue-check"
+          },
+          {
+            "target": "download-arrow"
+          }
+        ]
+      }
+    },
+    "review-bytes": {
+      "id": "review-bytes",
+      "type": "finding",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "title": "Рядом с файлом показать размер",
+        "description": "Размер уже доступен в результате экспорта. Его можно показать до передачи отчёта.",
+        "recommendation": "Показывать число байтов в ответе CLI, а в интерфейсе использовать понятные единицы.",
+        "severity": "low",
+        "references": [
+          {
+            "target": "export-code",
+            "line": 5
+          },
+          {
+            "target": "export-diff",
+            "side": "after",
+            "path": "src/export-report.ts",
+            "line": 5
+          },
+          {
+            "target": "size-pie"
+          }
+        ]
+      }
+    },
+    "acceptance": {
+      "id": "acceptance",
+      "type": "list",
+      "revision": 4,
+      "children": [
+        "accept-compare",
+        "accept-timeline",
+        "accept-links"
+      ],
+      "data": {
+        "title": "Приёмка",
+        "ordered": true
+      }
+    },
+    "accept-compare": {
+      "id": "accept-compare",
+      "type": "item",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "text": "Перетащите ползунок в [сравнении](#node:compare-export) и проверьте состояния «до» и «после»."
+      }
+    },
+    "accept-timeline": {
+      "id": "accept-timeline",
+      "type": "item",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "text": "Перейдите по отметке **00:06.500** и убедитесь, что появляется статус «Готово»."
+      }
+    },
+    "accept-links": {
+      "id": "accept-links",
+      "type": "item",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "text": "Из замечания о размере перейдите к строке кода и соответствующей строке диффа."
+      }
+    }
+  },
+  "assets": {
+    "screen-before-file": {
+      "id": "screen-before-file",
+      "kind": "image",
+      "hash": "3d73c0e93305d0fb340ead7078fc1c7ea45ff8a3eaa8b82f6a4da0b343bba0a7",
+      "name": "interface-before.png",
+      "bytes": 48881,
+      "width": 960,
+      "height": 560
+    },
+    "screen-after-file": {
+      "id": "screen-after-file",
+      "kind": "image",
+      "hash": "987ab3766b0bc1c670be9c15a207145269e8d101e23ab93461b8c75aa34ff8ee",
+      "name": "interface-after.png",
+      "bytes": 51681,
+      "width": 960,
+      "height": 560
+    },
+    "clip-file": {
+      "id": "clip-file",
+      "kind": "video",
+      "hash": "af0a004fe832e6c8ecc8160eb06495b4f3880db4f0d571bbe275eaa412071445",
+      "name": "export-demo.mp4",
+      "bytes": 503979,
+      "width": 960,
+      "height": 560,
+      "durationMs": 9000
+    }
+  }
+}

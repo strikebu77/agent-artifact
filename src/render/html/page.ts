@@ -1,16 +1,39 @@
 import { escape } from '../../content.ts';
 import type { RenderContext } from '../context.ts';
+import chartStyle from './chart.css' with { type: 'text' };
 import codeClient from './code/client.js' with { type: 'text' };
+import codeStyle from './code/style.css' with { type: 'text' };
 import compareClient from './compare/client.js' with { type: 'text' };
 import compareStyle from './compare/style.css' with { type: 'text' };
+import controlsStyle from './controls.css' with { type: 'text' };
+import findingsStyle from './findings/style.css' with { type: 'text' };
+import { fontStyles } from './fonts/styles.ts';
+import imageStyle from './image.css' with { type: 'text' };
+import listStyle from './list.css' with { type: 'text' };
+import mermaidStyle from './mermaid/style.css' with { type: 'text' };
 import { MermaidRenderer } from './mermaid/svg.ts';
 import { renderNode } from './node.ts';
 import { inlineScript } from './script.ts';
 import sectionStyle from './section/style.css' with { type: 'text' };
 import style from './style.css' with { type: 'text' };
+import tokens from './tokens.css' with { type: 'text' };
 import videoClient from './video/client.js' with { type: 'text' };
+import videoStyle from './video/style.css' with { type: 'text' };
 
-const styles = [style, compareStyle, sectionStyle].join('\n');
+const styles = [
+  tokens,
+  style,
+  controlsStyle,
+  listStyle,
+  sectionStyle,
+  imageStyle,
+  compareStyle,
+  videoStyle,
+  codeStyle,
+  chartStyle,
+  mermaidStyle,
+  findingsStyle,
+].join('\n');
 const script = inlineScript([videoClient, compareClient, codeClient].join('\n'));
 
 const contentSecurityPolicy = [
@@ -31,7 +54,7 @@ export async function* renderHtml(context: RenderContext) {
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     `<meta http-equiv="Content-Security-Policy" content="${contentSecurityPolicy}">`,
-    `<title>${escape(title)}</title><style>${styles}</style>`,
+    `<title>${escape(title)}</title><style>${await fontStyles()}\n${styles}</style>`,
     '</head><body>',
   ].join('');
   yield* renderNode({ ...context, diagrams }, root, 1);

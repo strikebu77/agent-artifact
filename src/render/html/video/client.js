@@ -11,14 +11,16 @@ class ArtifactVideo extends HTMLElement {
         video.currentTime = Number(button.dataset.start) / 1000;
       });
     }
-    video.addEventListener('timeupdate', () => {
+    const updateCurrentCues = () => {
       const current = video.currentTime * 1000;
       for (const button of buttons) {
         const start = Number(button.dataset.start);
         const end = button.dataset.end ? Number(button.dataset.end) : start + 500;
         button.setAttribute('aria-current', String(current >= start && current < end));
       }
-    });
+    };
+    updateCurrentCues();
+    video.addEventListener('timeupdate', updateCurrentCues);
   }
 }
 

@@ -1,21 +1,84 @@
 .compare-frames {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
-  gap: 0.75rem;
+  --column-count: 2;
+  align-items: normal;
 }
-artifact-compare.is-slider .compare-frames {
+
+.compare-frames > figure {
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+
+artifact-compare.is-slider .compare-images {
   position: relative;
   display: block;
 }
-artifact-compare.is-slider .compare-frames > :last-child {
+
+artifact-compare.is-slider .compare-images > :last-child {
   position: absolute;
   inset: 0;
   clip-path: inset(0 0 0 var(--split, 50%));
 }
-artifact-compare [data-compare-controls]:not([hidden]) {
-  display: block;
-  margin-top: 0.5rem;
+
+artifact-compare.is-slider .compare-images::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  left: var(--split, 50%);
+  border-inline-start: 1px solid white;
+  box-shadow: -1px 0 #0a0a0a;
+  pointer-events: none;
 }
+
+artifact-compare .compare-captions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+artifact-compare [data-compare-controls] {
+  display: block;
+  font: 500 var(--ui) var(--font-sans);
+}
+
 artifact-compare [data-compare-slider] {
+  appearance: none;
+  display: block;
   width: 100%;
+  height: var(--control-height);
+  margin: 0;
+  background: transparent;
+  cursor: ew-resize;
+}
+
+artifact-compare [data-compare-slider]::-webkit-slider-runnable-track {
+  height: 2px;
+  background: var(--control-border);
+}
+
+artifact-compare [data-compare-slider]::-moz-range-track {
+  height: 2px;
+  background: var(--control-border);
+}
+
+artifact-compare [data-compare-slider]::-webkit-slider-thumb {
+  appearance: none;
+  width: 1rem;
+  height: 1rem;
+  margin-top: -7px;
+  border: 1px solid var(--surface);
+  border-radius: 0;
+  background: var(--accent);
+}
+
+artifact-compare [data-compare-slider]::-moz-range-thumb {
+  width: 1rem;
+  height: 1rem;
+  border: 1px solid var(--surface);
+  border-radius: 0;
+  background: var(--accent);
+}
+
+@media (forced-colors: active) {
+  artifact-compare [data-compare-slider] {
+    appearance: auto;
+  }
 }

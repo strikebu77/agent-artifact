@@ -5,13 +5,30 @@ import { heading, nodeIdAttribute } from './elements.ts';
 
 type Chart = Extract<DocNode, { type: 'chart' }>;
 
+const theme = {
+  ink: 'var(--ink-muted)',
+  grid: 'var(--border)',
+  surface: 'var(--surface)',
+  series: [
+    'var(--series-blue)',
+    'var(--series-red)',
+    'var(--series-green)',
+    'var(--series-violet)',
+    'var(--series-amber)',
+    'var(--series-teal)',
+  ],
+  legendRadius: 0,
+};
+
 function dataTable(data: Chart['data']) {
+  const numericX = data.series.every((series) => series.points.every((point) => typeof point.x === 'number'));
+  const xAttributes = numericX ? ' data-numeric' : '';
   const rows = data.series.flatMap((series) => {
     const name = escape(series.name);
     return series.points.map((point) => {
       const x = escape(String(point.x));
       const y = point.y === null ? '—' : escape(String(point.y));
-      return `<tr><td>${name}</td><td>${x}</td><td>${y}</td></tr>`;
+      return `<tr><td>${name}</td><td${xAttributes}>${x}</td><td data-numeric>${y}</td></tr>`;
     });
   });
   if (!rows.length) return '';
@@ -20,8 +37,8 @@ function dataTable(data: Chart['data']) {
   const y = escape(data.yLabel ?? 'Y');
   return [
     '<details><summary>Data</summary>',
-    '<div class="scroll"><table>',
-    `<thead><tr><th>Series</th><th>${x}</th><th>${y}</th></tr></thead>`,
+    '<div class="scroll" tabindex="0"><table>',
+    `<thead><tr><th scope="col">Series</th><th scope="col"${xAttributes}>${x}</th><th scope="col" data-numeric>${y}</th></tr></thead>`,
     `<tbody>${rows.join('')}</tbody>`,
     '</table></div></details>',
   ].join('');
@@ -31,7 +48,7 @@ export function renderChart(node: Chart, depth: number) {
   return [
     `<figure ${nodeIdAttribute(node)}>`,
     heading(node.data.title, depth),
-    chartSvg(node.data),
+    `<div class="scroll chart-plot" tabindex="0">${chartSvg(node.data, theme)}</div>`,
     `<figcaption>${escape(node.data.description)}</figcaption>`,
     dataTable(node.data),
     '</figure>',

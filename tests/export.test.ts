@@ -74,18 +74,21 @@ test('HTML contents follow the section hierarchy and link to stable section IDs'
   );
   await ok(['export', root, '--format', 'html', '--out', out]);
   const html = await Bun.file(out).text();
-  const contents = /<nav\b[^>]*>(.*?)<\/nav>/s.exec(html)?.[1];
+  const contents = /<nav class="report-contents" aria-label="Contents">(.*?)<\/nav>/s.exec(html)?.[1];
   expect(contents).toBe(
-    '<h2 id="report-contents-title">Contents</h2><ul>' +
-      '<li><a href="#node:first">Findings &amp; notes</a><ul>' +
+    '<ul><li><a href="#node:first">Findings &amp; notes</a><ul>' +
       '<li><a href="#node:child">&lt;Follow-up&gt;</a></li></ul></li>' +
       '<li><a href="#node:second">Findings &amp; notes</a></li></ul>',
   );
-  for (const id of ['first', 'child', 'second']) {
+  for (const [id, tag, title] of [
+    ['first', 'h2', 'Findings &amp; notes'],
+    ['child', 'h3', '&lt;Follow-up&gt;'],
+    ['second', 'h2', 'Findings &amp; notes'],
+  ]) {
     expect(html).toContain(`<section id="node:${id}">`);
-    expect(html).toContain(`class="section-permalink" href="#node:${id}"`);
+    expect(html).toContain(`<${tag}><a class="section-permalink" href="#node:${id}">${title}</a></${tag}>`);
   }
-  expect(html).toContain('aria-label="Link to &lt;Follow-up&gt;"');
+  expect(html).toContain('<h1><a class="section-permalink" href="#node:root">Report</a></h1>');
 });
 
 test('exports offline HTML and a Markdown bundle with annotated images', async () => {

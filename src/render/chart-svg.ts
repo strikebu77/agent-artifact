@@ -1,18 +1,22 @@
 import { escape } from '../content.ts';
 import type { DocNode } from '../schema.ts';
 
-const palette = ['#2563eb', '#dc2626', '#047857', '#7c3aed', '#b45309', '#0e7490'];
-const ink = '#18243a';
-const white = '#ffffff';
+const defaultTheme = {
+  ink: '#18243a',
+  grid: '#dde4ef',
+  surface: '#ffffff',
+  series: ['#2563eb', '#dc2626', '#047857', '#7c3aed', '#b45309', '#0e7490'],
+  legendRadius: 2,
+};
 const width = 680,
   height = 340;
-const color = (index: number) => palette[index % palette.length]!;
+const color = (theme: typeof defaultTheme, index: number) => theme.series[index % theme.series.length]!;
 const label = (x: number, y: number, text: string, anchor = 'middle') =>
-  `<text x="${x}" y="${y}" fill="${ink}" text-anchor="${anchor}" font-size="12">${escape(text)}</text>`;
+  `<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="12">${escape(text)}</text>`;
 const tick = new Intl.NumberFormat('en', { maximumSignificantDigits: 4 });
 type Chart = Extract<DocNode, { type: 'chart' }>['data'];
 
-function pie(chart: Chart): string {
+function pie(chart: Chart, theme: typeof defaultTheme): string {
   const points = chart.series[0]?.points.filter((point) => point.y !== null && point.y > 0) ?? [];
   const max = points.reduce((largest, point) => Math.max(largest, point.y!), 0);
   const total = points.reduce((sum, point) => sum + point.y! / max, 0);
@@ -27,7 +31,7 @@ function pie(chart: Chart): string {
           ? `<circle cx="${width / 2}" cy="${height / 2}" r="125"`
           : `<path d="M ${width / 2} ${height / 2} L ${start} A 125 125 0 ${next - angle > Math.PI ? 1 : 0} 1 ${end} Z"`;
       angle = next;
-      return `${shape} fill="${color(index)}" stroke="${white}" stroke-width="2"><title>${escape(String(point.x))}: ${escape(String(point.y))}</title>${points.length === 1 ? '</circle>' : '</path>'}`;
+      return `${shape} fill="${color(theme, index)}" stroke="${theme.surface}" stroke-width="2"><title>${escape(String(point.x))}: ${escape(String(point.y))}</title>${points.length === 1 ? '</circle>' : '</path>'}`;
     })
     .join('');
 }
@@ -42,7 +46,7 @@ function extent(values: number[], includeZero = false): [number, number] {
   return low === high ? [low - 1, high + 1] : [low, high];
 }
 
-function cartesian(chart: Chart): string {
+function cartesian(chart: Chart, theme: typeof defaultTheme): string {
   const left = 75,
     right = 26,
     top = 23,
@@ -66,7 +70,7 @@ function cartesian(chart: Chart): string {
       w;
   const y = (value: number) => top + (1 - (value / 2 - yMin / 2) / (yMax / 2 - yMin / 2)) * h;
   const line = (x1: number, y1: number, x2: number, y2: number) =>
-    `<path d="M ${x1} ${y1} L ${x2} ${y2}" stroke="#dde4ef" fill="none"/>`;
+    `<path d="M ${x1} ${y1} L ${x2} ${y2}" stroke="${theme.grid}" fill="none"/>`;
   const grid = Array.from({ length: 5 }, (_, i) => {
     const value = yMin * (1 - i / 4) + (yMax * i) / 4;
     return (
@@ -83,7 +87,7 @@ function cartesian(chart: Chart): string {
     .join('');
   const series = chart.series
     .map((series, index) => {
-      const fill = color(index);
+      const fill = color(theme, index);
       const groupWidth = (w / keys.length) * 0.78;
       const barWidth = groupWidth / chart.series.length;
       const ordered = categorical
@@ -132,33 +136,33 @@ function cartesian(chart: Chart): string {
   );
 }
 
-export function chartSvg(chart: Chart) {
+export function chartSvg(chart: Chart, theme = defaultTheme) {
   const hasData = chart.series.some((series) =>
     series.points.some((point) => point.y !== null && (chart.kind !== 'pie' || point.y > 0)),
   );
   const body = !hasData
     ? label(width / 2, height / 2, 'No data')
     : chart.kind === 'pie'
-      ? pie(chart)
-      : cartesian(chart);
-  const entries = hasData ? chartLegend(chart) : [];
+      ? pie(chart, theme)
+      : cartesian(chart, theme);
+  const entries = hasData ? chartLegend(chart, theme) : [];
   const totalHeight = height + Math.ceil(entries.length / 3) * 22;
   const legend = entries
     .map((item, index) => {
       const x = 25 + (index % 3) * 218;
       const y = height + Math.floor(index / 3) * 22;
-      return `<rect x="${x}" y="${y}" width="11" height="11" rx="2" fill="${item.color}"/>${label(x + 16, y + 10, item.name.slice(0, 29), 'start')}`;
+      return `<rect x="${x}" y="${y}" width="11" height="11" rx="${theme.legendRadius}" fill="${item.color}"/>${label(x + 16, y + 10, item.name.slice(0, 29), 'start')}`;
     })
     .join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 ${width} ${totalHeight}" font-family="system-ui,sans-serif"><title>${escape(chart.title)}</title><desc>${escape(chart.description)}</desc><rect width="100%" height="100%" fill="${white}"/>${body}${legend}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 ${width} ${totalHeight}" font-family="system-ui,sans-serif" fill="${theme.ink}"><title>${escape(chart.title)}</title><desc>${escape(chart.description)}</desc><rect width="100%" height="100%" fill="${theme.surface}"/>${body}${legend}</svg>`;
 }
 
-function chartLegend(chart: Chart) {
+function chartLegend(chart: Chart, theme: typeof defaultTheme) {
   const names =
     chart.kind === 'pie'
       ? (chart.series[0]?.points
           .filter((point) => point.y !== null && point.y > 0)
           .map((point) => String(point.x)) ?? [])
       : chart.series.map((series) => series.name);
-  return names.map((name, index) => ({ name, color: color(index) }));
+  return names.map((name, index) => ({ name, color: color(theme, index) }));
 }

@@ -31,8 +31,15 @@ function renderFile(id: string, file: PatchFile) {
   const names = [file.before, file.after].filter((path) => path && path !== '/dev/null');
   const title = [...new Set(names)].join(' → ') || 'Patch';
   const hunks = file.hunks.map((hunk) => renderHunk(id, file, hunk)).join('');
-  const code = hunks ? `<pre><code>${hunks}</code></pre>` : '';
-  return `<article><h4>${escape(title)} <small>(${file.status})</small></h4>${code}</article>`;
+  const lastLine = file.hunks.reduce(
+    (last, hunk) => Math.max(last, hunk.oldStart + hunk.oldLines - 1, hunk.newStart + hunk.newLines - 1),
+    1,
+  );
+  const digits = String(lastLine).length;
+  const code = hunks
+    ? `<pre class="code-view" tabindex="0" style="--line-number-digits:${digits}"><code>${hunks}</code></pre>`
+    : '';
+  return `<article><h4 class="diff-path">${escape(title)} <small>(${file.status})</small></h4>${code}</article>`;
 }
 
 export function renderDiff(context: RenderContext, node: Diff, depth: number) {
