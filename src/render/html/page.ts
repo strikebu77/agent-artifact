@@ -6,6 +6,7 @@ import codeStyle from './code/style.css' with { type: 'text' };
 import compareClient from './compare/client.js' with { type: 'text' };
 import compareStyle from './compare/style.css' with { type: 'text' };
 import controlsStyle from './controls.css' with { type: 'text' };
+import { renderReportIcon } from './favicon.ts';
 import findingsStyle from './findings/style.css' with { type: 'text' };
 import { fontStyles } from './fonts/styles.ts';
 import imageStyle from './image.css' with { type: 'text' };
@@ -49,14 +50,17 @@ export async function* renderHtml(context: RenderContext) {
   await using diagrams = new MermaidRenderer();
   const root = context.doc.nodes[context.doc.root]!;
   const title = root.type === 'section' ? root.data.title : 'Artifact';
+  const icon = renderReportIcon(context.doc);
+  const favicon = `data:image/svg+xml;base64,${Buffer.from(icon).toString('base64')}`;
   yield [
     '<!doctype html><html lang="en"><head>',
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     `<meta http-equiv="Content-Security-Policy" content="${contentSecurityPolicy}">`,
+    `<link rel="icon" type="image/svg+xml" sizes="any" href="${favicon}">`,
     `<title>${escape(title)}</title><style>${await fontStyles()}\n${styles}</style>`,
     '</head><body>',
   ].join('');
-  yield* renderNode({ ...context, diagrams }, root, 1);
+  yield* renderNode({ ...context, diagrams, icon }, root, 1);
   yield `${script.tag}</body></html>\n`;
 }

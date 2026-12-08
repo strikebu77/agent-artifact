@@ -123,6 +123,7 @@ try {
       return {
         compareRegistered: Boolean(customElements.get('artifact-compare')),
         title: document.querySelector('h1')?.textContent,
+        reportIcon: visible('.report-header > .section-heading > .report-icon'),
         contents: visible('.report-contents a[href="#node:evidence"]'),
         permalink: visible('[id="node:evidence"] > .section-heading h2 > .section-permalink'),
         before: visible('artifact-compare img[alt="Before"]'),
@@ -142,6 +143,7 @@ try {
     assert.deepEqual(fallback, {
       compareRegistered: false,
       title: 'Export review',
+      reportIcon: true,
       contents: true,
       permalink: true,
       before: true,
@@ -169,12 +171,59 @@ try {
 
     assert.equal(await page.evaluate('navigator.onLine'), false);
     assert.equal(await page.evaluate(`document.querySelector('h1')?.textContent`), 'Export review');
+    const reportIconLayout = `(() => {
+      const row = document.querySelector('.report-header > .section-heading');
+      const icon = row.querySelector('.report-icon');
+      const heading = row.querySelector('h1');
+      const { width, height, left, right, top } = icon.getBoundingClientRect();
+      const title = heading.getBoundingClientRect();
+      const lineHeight = parseFloat(getComputedStyle(heading).lineHeight);
+      const { justifyContent, columnGap } = getComputedStyle(row);
+      return {
+        width,
+        height,
+        lineHeight,
+        justifyContent,
+        columnGap,
+        hasMinimumGap: left - title.right >= parseFloat(columnGap),
+        atRowEnd: right === row.getBoundingClientRect().right,
+        alignedToTop: top === title.top,
+        titleWraps: title.height > lineHeight,
+      };
+    })()`;
+    const mobileIconLayout = {
+      width: 44,
+      height: 44,
+      lineHeight: 44,
+      justifyContent: 'space-between',
+      columnGap: '16px',
+      hasMinimumGap: true,
+      atRowEnd: true,
+      alignedToTop: true,
+      titleWraps: false,
+    };
+    assert.deepEqual(await page.evaluate(reportIconLayout), mobileIconLayout);
+    await page.cdp('Emulation.setEmulatedMedia', {
+      features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }],
+    });
+    const animatedShapes = `Array.from(document.querySelectorAll('.report-icon-shape'))
+      .filter((shape) => getComputedStyle(shape).animationName === 'report-icon-turn')
+      .map((shape) => shape.localName)`;
+    for (const shape of ['rect', 'circle']) {
+      const point = await page.evaluate<{ x: number; y: number }>(`(() => {
+        const { left, top, width } = document.querySelector('${shape}.report-icon-shape').getBoundingClientRect();
+        return { x: left + width / 2, y: top + 1 };
+      })()`);
+      await page.cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', ...point });
+      await waitFor(page, `${animatedShapes}.join() === '${shape}'`);
+    }
     await page.cdp('Emulation.setEmulatedMedia', {
       features: [
         { name: 'prefers-color-scheme', value: 'dark' },
         { name: 'prefers-reduced-motion', value: 'reduce' },
       ],
     });
+    assert.deepEqual(await page.evaluate(animatedShapes), []);
     assert.deepEqual(
       await page.evaluate(`document.fonts.ready.then(() => {
       const style = (selector) => getComputedStyle(document.querySelector(selector));
@@ -299,7 +348,7 @@ try {
       ),
       'none',
     );
-    assert.equal(await page.evaluate(`document.querySelector('img')?.naturalWidth`), 360);
+    assert.equal(await page.evaluate(`document.querySelector(${JSON.stringify(before)})?.naturalWidth`), 360);
 
     const copyButton = 'artifact-code button';
     assert.equal(await page.evaluate(`document.querySelector('${copyButton}')?.textContent`), 'Copy code');
@@ -326,6 +375,23 @@ try {
       await page.evaluate<string>(`document.querySelector(':target').closest('.source-line').textContent`),
       /\+fast$/,
     );
+
+    await page.cdp('Emulation.setDeviceMetricsOverride', {
+      width: 1440,
+      height: 900,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+    await page.evaluate(
+      `document.querySelector('h1 .section-permalink').textContent = 'Export review '.repeat(8).trim()`,
+    );
+    assert.deepEqual(await page.evaluate(reportIconLayout), {
+      ...mobileIconLayout,
+      width: 90,
+      height: 90,
+      lineHeight: 90,
+      titleWraps: true,
+    });
 
     assert.deepEqual(remote, []);
     assert.deepEqual(errors, []);

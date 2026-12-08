@@ -26,7 +26,7 @@ function renderList(context: RenderContext, node: Extract<DocNode, { type: 'list
 }
 
 export async function* renderNode(
-  context: RenderContext & { diagrams: MermaidRenderer },
+  context: RenderContext & { diagrams: MermaidRenderer; icon: string },
   node: DocNode,
   depth: number,
 ): AsyncGenerator<string> {
@@ -36,7 +36,7 @@ export async function* renderNode(
       const tag = isRoot ? 'main' : 'section';
       yield `<${tag} ${nodeIdAttribute(node)}>`;
       if (isRoot) yield '<header class="report-header">';
-      yield renderSectionHeading(node, depth);
+      yield renderSectionHeading(node, depth, isRoot ? context.icon : undefined);
       if (node.data.description) {
         yield `<p class="section-description">${context.content.inline(node.data.description)}</p>`;
       }

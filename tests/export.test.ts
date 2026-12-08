@@ -56,6 +56,40 @@ async function decodeRgb(path: string, output: string) {
   return Bun.file(output).bytes();
 }
 
+test('HTML embeds a deterministic favicon for the exported report version', async () => {
+  const root = join(folder, 'source');
+  await ok(['create', root, '--title', 'Report']);
+  async function exportIcon(filename: string) {
+    const out = join(folder, filename);
+    await ok(['export', root, '--format', 'html', '--out', out]);
+    const html = await Bun.file(out).text();
+    const encoded = /<link rel="icon"[^>]+href="data:image\/svg\+xml;base64,([^"]+)"/.exec(html)?.[1];
+    expect(encoded).toBeDefined();
+    const svg = Buffer.from(encoded!, 'base64').toString('utf8');
+    expect(html).toContain(`</h1>${svg}</div>`);
+    return svg;
+  }
+
+  const original = await exportIcon('report.html');
+  expect(original).toMatch(/^<svg\b[^>]*viewBox="0 0 9 9"[^>]*>.*<\/svg>$/);
+  expect([...original.matchAll(/<g transform="translate\(([^)]+)\)"/g)].map(([, offset]) => offset)).toEqual([
+    '0 0',
+    '3.125 0',
+    '6.25 0',
+    '0 3.125',
+    '3.125 3.125',
+    '6.25 3.125',
+    '0 6.25',
+    '3.125 6.25',
+    '6.25 6.25',
+  ]);
+  expect(original).toContain('<rect width="2.75" height="2.75" class="report-icon-shape"/>');
+  expect(original.match(/<(?:rect|circle)\b[^>]* class="report-icon-shape"\/><\/g>/g)).toHaveLength(9);
+  expect(await exportIcon('copy.html')).toBe(original);
+  await ok(['add', root, 'text', '--id', 'notes', '--text', 'New notes']);
+  expect(await exportIcon('report.html')).not.toBe(original);
+});
+
 test('HTML contents follow the section hierarchy and link to stable section IDs', async () => {
   const root = join(folder, 'source');
   const out = join(folder, 'report.html');

@@ -18,7 +18,51 @@ section > section {
   margin-block-start: 2rem;
 }
 
+.report-header > .section-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.report-icon {
+  flex: none;
+  inline-size: var(--heading-1-line-height);
+  block-size: var(--heading-1-line-height);
+}
+
+.report-icon-shape {
+  transform-box: fill-box;
+  transform-origin: center;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .report-icon g:hover > .report-icon-shape {
+    animation: report-icon-turn 480ms ease-in-out;
+  }
+}
+
+@keyframes report-icon-turn {
+  0% {
+    transform: rotate(0deg) scale(1);
+  }
+
+  25% {
+    transform: rotate(0deg) scale(0.82);
+  }
+
+  75% {
+    transform: rotate(90deg) scale(0.82);
+  }
+
+  100% {
+    transform: rotate(90deg) scale(1);
+  }
+}
+
 .report-header h1 {
+  min-inline-size: 0;
   max-width: 13em;
 }
 

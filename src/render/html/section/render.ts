@@ -21,6 +21,7 @@ export function renderContents(context: RenderContext, root: Section) {
   return `<nav class="report-contents" aria-label="Contents">${list}</nav>`;
 }
 
-export function renderSectionHeading(section: Section, depth: number) {
-  return `<div class="section-heading">${heading(section.data.title, depth, nodeAnchor(section.id))}</div>`;
+export function renderSectionHeading(section: Section, depth: number, icon?: string) {
+  const title = heading(section.data.title, depth, nodeAnchor(section.id));
+  return `<div class="section-heading">${title}${icon ?? ''}</div>`;
 }
