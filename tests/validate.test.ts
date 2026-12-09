@@ -2,21 +2,23 @@ import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { diffAnchor } from '../src/content.ts';
-import { cli, directory, savedReport } from './helpers.ts';
+import { artifactCli, directory, savedReport } from './helpers.ts';
 
 let folder: string;
+let client: ReturnType<typeof artifactCli>;
 beforeEach(async () => {
   folder = await directory();
+  client = artifactCli(folder);
 });
 afterEach(async () => {
   await rm(folder, { recursive: true, force: true });
 });
 
 test('validates a saved artifact without creating a cache or invoking media tools', async () => {
-  const root = await savedReport(folder);
+  const { id: artifactId, root } = await savedReport(folder);
   const manifest = Bun.file(join(root, 'artifact.json'));
   const before = await manifest.text();
-  const response = await cli(['validate', root], undefined, {
+  const response = await client.cli(['validate', artifactId], undefined, {
     ...Bun.env,
     ARTIFACT_FFMPEG: join(folder, 'unavailable-ffmpeg'),
     ARTIFACT_FFPROBE: join(folder, 'unavailable-ffprobe'),
@@ -27,7 +29,7 @@ test('validates a saved artifact without creating a cache or invoking media tool
 });
 
 test('reports independent export, reference, and original-file issues together', async () => {
-  const root = await savedReport(folder);
+  const { id: artifactId, root } = await savedReport(folder);
   const manifest = Bun.file(join(root, 'artifact.json'));
   const doc = await manifest.json();
   const patch = 'diff --git a/src.ts b/src.ts\n--- a/src.ts\n+++ b/src.ts\n@@ -1 +1 @@\n-slow\n+fast\n';
@@ -62,7 +64,7 @@ test('reports independent export, reference, and original-file issues together',
   doc.assets['archive-file'] = { ...original, id: 'archive-file', hash: directoryHash, name: 'archive.png' };
   await Bun.write(manifest, JSON.stringify(doc));
 
-  const response = await cli(['validate', root]);
+  const response = await client.cli(['validate', artifactId]);
   expect(response).toMatchObject({
     status: 1,
     body: { ok: false, error: { code: 'VALIDATION_FAILED', revision: doc.revision } },
@@ -96,7 +98,7 @@ test('reports independent export, reference, and original-file issues together',
 });
 
 test('handles broken trees and reports manifest read or schema errors', async () => {
-  const root = await savedReport(folder);
+  const { id: artifactId, root } = await savedReport(folder);
   const path = join(root, 'artifact.json');
   const doc = await Bun.file(path).json();
   doc.nodes.evidence.children.push('evidence', 'missing');
@@ -108,7 +110,7 @@ test('handles broken trees and reports manifest read or schema errors', async ()
     data: { title: 'Detached' },
   };
   await Bun.write(path, JSON.stringify(doc));
-  expect(await cli(['validate', root])).toMatchObject({
+  expect(await client.cli(['validate', artifactId])).toMatchObject({
     status: 1,
     body: {
       ok: false,
@@ -122,17 +124,17 @@ test('handles broken trees and reports manifest read or schema errors', async ()
       },
     },
   });
-  expect(await cli(['validate', join(folder, 'missing')])).toMatchObject({
+  expect(await client.cli(['validate', 'missing'])).toMatchObject({
     status: 1,
     body: { ok: false, error: { code: 'ARTIFACT_NOT_FOUND' } },
   });
   await Bun.write(path, '{');
-  expect(await cli(['validate', root])).toMatchObject({
+  expect(await client.cli(['validate', artifactId])).toMatchObject({
     status: 1,
     body: { ok: false, error: { code: 'INVALID_JSON' } },
   });
   await Bun.write(path, JSON.stringify({ ...doc, schemaVersion: 999 }));
-  expect(await cli(['validate', root])).toMatchObject({
+  expect(await client.cli(['validate', artifactId])).toMatchObject({
     status: 1,
     body: { ok: false, error: { code: 'INVALID_DATA', issues: [{ path: ['schemaVersion'] }] } },
   });

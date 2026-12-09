@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { join } from 'node:path';
 import { rm } from 'node:fs/promises';
-import { directory, fixture, ok } from '../tests/helpers.ts';
+import { artifactCli, directory, fixture } from '../tests/helpers.ts';
 
 async function waitFor(page: Bun.WebView, condition: string) {
   const deadline = performance.now() + 15_000;
@@ -34,10 +34,11 @@ function stubClipboard() {
 }
 
 const folder = await directory();
+const { ok } = artifactCli(folder);
 try {
-  const root = await fixture(folder, true);
+  const artifactId = await fixture(folder, true);
   await ok(
-    ['apply', root, '--input', '-'],
+    ['apply', artifactId, '--input', '-'],
     JSON.stringify([
       {
         op: 'add',
@@ -71,16 +72,19 @@ try {
   const browserPath = Bun.env.ARTIFACT_TEST_BROWSER_PATH ?? Bun.env.BUN_CHROME_PATH;
   if (browserPath) Bun.env.BUN_CHROME_PATH = browserPath;
   await ok(
-    ['add', root, 'mermaid', '--id', 'diagram', '--input', '-'],
+    ['add', artifactId, 'mermaid', '--id', 'diagram', '--input', '-'],
     'flowchart TD\n  A[Start] --> B[Export]',
   );
   await ok(
-    ['add', root, 'mermaid', '--id', 'invalid-diagram', '--input', '-'],
+    ['add', artifactId, 'mermaid', '--id', 'invalid-diagram', '--input', '-'],
     'This is not a Mermaid diagram.',
   );
-  await ok(['add', root, 'mermaid', '--id', 'sequence', '--input', '-'], 'sequenceDiagram\n  A->>B: Export');
+  await ok(
+    ['add', artifactId, 'mermaid', '--id', 'sequence', '--input', '-'],
+    'sequenceDiagram\n  A->>B: Export',
+  );
   const out = join(folder, 'offline.html');
-  await ok(['export', root, '--format', 'html', '--out', out, '--max-size', '1048576']);
+  await ok(['export', artifactId, '--format', 'html', '--out', out, '--max-size', '1048576']);
   const html = await Bun.file(out).text();
   assert.match(html, /<div data-diagram><svg\b[^>]*id="diagram-diagram"/);
   assert.match(html, /<div data-diagram><svg\b[^>]*id="diagram-sequence"/);

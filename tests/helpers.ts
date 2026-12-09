@@ -1,45 +1,54 @@
-import { cp, mkdtemp } from 'node:fs/promises';
+import { cp, mkdtemp, realpath } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { mediaCommand } from '../src/media.ts';
 
 const source = join(import.meta.dir, '../src/cli.ts');
-export const directory = () => mkdtemp(join(tmpdir(), 'agent-artifact-'));
+export const directory = async () => realpath(await mkdtemp(join(tmpdir(), 'agent-artifact-')));
 
 export async function savedReport(folder: string) {
-  const root = join(folder, 'saved-report');
+  const id = 'saved-report';
+  const root = join(folder, '.artifacts', id);
   await cp(new URL('./fixtures/report-v1/', import.meta.url), root, { recursive: true });
-  return root;
+  return { id, root };
 }
 
-export async function cli(args: string[], input?: string | Uint8Array, env?: NodeJS.ProcessEnv) {
-  const command = Bun.env.ARTIFACT_TEST_BIN
-    ? [Bun.env.ARTIFACT_TEST_BIN, ...args]
-    : [process.execPath, source, ...args];
-  const child = Bun.spawn(command, {
-    env,
-    stdin:
-      input === undefined ? 'ignore' : new Blob([typeof input === 'string' ? input : Uint8Array.from(input)]),
-    stdout: 'pipe',
-    stderr: 'pipe',
-  });
-  const [out, stderr, status] = await Promise.all([
-    Bun.readableStreamToText(child.stdout),
-    Bun.readableStreamToText(child.stderr),
-    child.exited,
-  ]);
-  if (stderr) throw new Error(stderr);
-  return { status, body: JSON.parse(out) };
-}
+export function artifactCli(cwd: string, configHome = join(cwd, '.config')) {
+  async function cli(args: string[], input?: string | Uint8Array, env?: NodeJS.ProcessEnv) {
+    const command = Bun.env.ARTIFACT_TEST_BIN
+      ? [resolve(Bun.env.ARTIFACT_TEST_BIN), ...args]
+      : [process.execPath, source, ...args];
+    const child = Bun.spawn(command, {
+      cwd,
+      env: { ...Bun.env, ...env, XDG_CONFIG_HOME: configHome },
+      stdin:
+        input === undefined
+          ? 'ignore'
+          : new Blob([typeof input === 'string' ? input : Uint8Array.from(input)]),
+      stdout: 'pipe',
+      stderr: 'pipe',
+    });
+    const [out, stderr, status] = await Promise.all([
+      Bun.readableStreamToText(child.stdout),
+      Bun.readableStreamToText(child.stderr),
+      child.exited,
+    ]);
+    if (stderr) throw new Error(stderr);
+    return { status, body: JSON.parse(out) };
+  }
 
-export async function ok(args: string[], input?: string | Uint8Array) {
-  const result = await cli(args, input);
-  if (result.status !== 0 || !result.body.ok) throw new Error(JSON.stringify(result));
-  return result.body;
+  async function ok(args: string[], input?: string | Uint8Array) {
+    const result = await cli(args, input);
+    if (result.status !== 0 || !result.body.ok) throw new Error(JSON.stringify(result));
+    return result.body;
+  }
+
+  return { cli, ok };
 }
 
 export async function fixture(folder: string, allCharts = false) {
-  const root = join(folder, 'source');
+  const { ok } = artifactCli(folder);
+  const id = 'source';
   const png = join(folder, 'capture.png');
   const mp4 = join(folder, 'clip.mp4');
   await mediaCommand('ffmpeg', [
@@ -72,7 +81,7 @@ export async function fixture(folder: string, allCharts = false) {
     'aac',
     mp4,
   ]);
-  await ok(['create', root, '--title', 'Export review']);
+  await ok(['create', id, '--title', 'Export review']);
   const operations = [
     { op: 'import', id: 'screen-file', source: png },
     { op: 'import', id: 'video-file', source: mp4 },
@@ -179,6 +188,6 @@ export async function fixture(folder: string, allCharts = false) {
       },
     })),
   ];
-  await ok(['apply', root, '--input', '-'], JSON.stringify(operations));
-  return root;
+  await ok(['apply', id, '--input', '-'], JSON.stringify(operations));
+  return id;
 }

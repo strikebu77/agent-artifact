@@ -2,11 +2,13 @@ import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { readdir, rm } from 'node:fs/promises';
 import { mediaCommand } from '../src/media.ts';
-import { cli, directory, fixture, ok, savedReport } from './helpers.ts';
+import { artifactCli, directory, fixture, savedReport } from './helpers.ts';
 
 let folder: string;
+let client: ReturnType<typeof artifactCli>;
 beforeEach(async () => {
   folder = await directory();
+  client = artifactCli(folder);
 });
 afterEach(async () => {
   await rm(folder, { recursive: true, force: true });
@@ -57,11 +59,11 @@ async function decodeRgb(path: string, output: string) {
 }
 
 test('HTML embeds a deterministic favicon for the exported report version', async () => {
-  const root = join(folder, 'source');
-  await ok(['create', root, '--title', 'Report']);
+  const artifactId = 'source';
+  await client.ok(['create', artifactId, '--title', 'Report']);
   async function exportIcon(filename: string) {
     const out = join(folder, filename);
-    await ok(['export', root, '--format', 'html', '--out', out]);
+    await client.ok(['export', artifactId, '--format', 'html', '--out', out]);
     const html = await Bun.file(out).text();
     const encoded = /<link rel="icon"[^>]+href="data:image\/svg\+xml;base64,([^"]+)"/.exec(html)?.[1];
     expect(encoded).toBeDefined();
@@ -86,19 +88,19 @@ test('HTML embeds a deterministic favicon for the exported report version', asyn
   expect(original).toContain('<rect width="2.75" height="2.75" class="report-icon-shape"/>');
   expect(original.match(/<(?:rect|circle)\b[^>]* class="report-icon-shape"\/><\/g>/g)).toHaveLength(9);
   expect(await exportIcon('copy.html')).toBe(original);
-  await ok(['add', root, 'text', '--id', 'notes', '--text', 'New notes']);
+  await client.ok(['add', artifactId, 'text', '--id', 'notes', '--text', 'New notes']);
   expect(await exportIcon('report.html')).not.toBe(original);
 });
 
 test('HTML contents follow the section hierarchy and link to stable section IDs', async () => {
-  const root = join(folder, 'source');
+  const artifactId = 'source';
   const out = join(folder, 'report.html');
-  await ok(['create', root, '--title', 'Report']);
-  await ok(['export', root, '--format', 'html', '--out', out]);
+  await client.ok(['create', artifactId, '--title', 'Report']);
+  await client.ok(['export', artifactId, '--format', 'html', '--out', out]);
   expect(await Bun.file(out).text()).not.toContain('<nav');
 
-  await ok(
-    ['apply', root, '--input', '-'],
+  await client.ok(
+    ['apply', artifactId, '--input', '-'],
     JSON.stringify([
       { op: 'add', type: 'section', id: 'first', data: { title: 'Findings & notes' } },
       { op: 'add', type: 'section', id: 'child', parent: 'first', data: { title: '<Follow-up>' } },
@@ -106,7 +108,7 @@ test('HTML contents follow the section hierarchy and link to stable section IDs'
       { op: 'add', type: 'section', id: 'second', data: { title: 'Findings & notes' } },
     ]),
   );
-  await ok(['export', root, '--format', 'html', '--out', out]);
+  await client.ok(['export', artifactId, '--format', 'html', '--out', out]);
   const html = await Bun.file(out).text();
   const contents = /<nav class="report-contents" aria-label="Contents">(.*?)<\/nav>/s.exec(html)?.[1];
   expect(contents).toBe(
@@ -126,9 +128,9 @@ test('HTML contents follow the section hierarchy and link to stable section IDs'
 });
 
 test('exports offline HTML and a Markdown bundle with annotated images', async () => {
-  const root = await fixture(folder, true);
-  await ok(
-    ['apply', root, '--input', '-'],
+  const artifactId = await fixture(folder, true);
+  await client.ok(
+    ['apply', artifactId, '--input', '-'],
     JSON.stringify([
       {
         op: 'add',
@@ -149,7 +151,7 @@ test('exports offline HTML and a Markdown bundle with annotated images', async (
   const cueIds = /id="node:cue(?:-tied|-early)?"/g;
   const expectedCueOrder = ['cue-early', 'cue', 'cue-tied'].map((id) => `id="node:${id}"`);
   const path = join(folder, 'output.html');
-  const { bytes } = await ok(['export', root, '--format', 'html', '--out', path]);
+  const { bytes } = await client.ok(['export', artifactId, '--format', 'html', '--out', path]);
   const file = Bun.file(path);
   const html = await file.text();
   expect(bytes).toBe(file.size);
@@ -171,12 +173,12 @@ test('exports offline HTML and a Markdown bundle with annotated images', async (
   expect(html).not.toContain('<img src=x>');
   expectBarChart(/<svg\b[^>]*>\s*<title>bar<\/title>[\s\S]*?<\/svg>/.exec(html)?.[0] ?? '');
 
-  await ok(
-    ['add', root, 'mermaid', '--id', 'diagram', '--input', '-'],
+  await client.ok(
+    ['add', artifactId, 'mermaid', '--id', 'diagram', '--input', '-'],
     'flowchart TD\n  A[Start] --> B[Export]',
   );
   const out = join(folder, 'md');
-  const report = await ok(['export', root, '--format', 'md', '--out', out]);
+  const report = await client.ok(['export', artifactId, '--format', 'md', '--out', out]);
   const md = await Bun.file(report.entry).text();
   expect(md).toContain('```mermaid\nflowchart TD');
   expect(md).toContain('1. <a id="node:arrow"></a>Export button');
@@ -240,27 +242,36 @@ test('exports offline HTML and a Markdown bundle with annotated images', async (
   expect(visiblePixels).toBeGreaterThan(10);
   const background = marked.subarray(0, width * 10 * 3);
   expect(background.every((value, index) => Math.abs(value - plain[index]!) <= 4)).toBe(true);
-  expect((await ok(['export', root, '--format', 'md', '--out', out])).bytes).toBe(report.bytes);
+  expect((await client.ok(['export', artifactId, '--format', 'md', '--out', out])).bytes).toBe(report.bytes);
 }, 30000);
 
 test('exceeding the size limit during video embedding preserves the previous HTML', async () => {
-  const root = await fixture(folder);
+  const artifactId = await fixture(folder);
   const out = join(folder, 'limited.html');
-  await ok(['export', root, '--format', 'html', '--out', out]);
+  await client.ok(['export', artifactId, '--format', 'html', '--out', out]);
   const previous = Buffer.from(await Bun.file(out).bytes());
   const videoPrefix = 'data:video/webm;base64,';
   const videoStart = previous.indexOf(videoPrefix);
   expect(videoStart).toBeGreaterThan(-1);
   const limit = videoStart + videoPrefix.length + 16;
-  const result = await cli(['export', root, '--format', 'html', '--out', out, '--max-size', String(limit)]);
+  const result = await client.cli([
+    'export',
+    artifactId,
+    '--format',
+    'html',
+    '--out',
+    out,
+    '--max-size',
+    String(limit),
+  ]);
   expect(result.body.error).toMatchObject({ code: 'EXPORT_TOO_LARGE', limit });
   expect(previous.equals(await Bun.file(out).bytes())).toBe(true);
 }, 30000);
 
 test('the Markdown size limit counts media and preserves an existing bundle', async () => {
-  const root = await fixture(folder);
+  const artifactId = await fixture(folder);
   const out = join(folder, 'published');
-  const report = await ok(['export', root, '--format', 'md', '--out', out]);
+  const report = await client.ok(['export', artifactId, '--format', 'md', '--out', out]);
   const entries = (await readdir(join(out, 'assets'))).sort();
   const existing = await Promise.all(entries.map((name) => Bun.file(join(out, 'assets', name)).bytes()));
   const md = await Bun.file(report.entry).text();
@@ -268,7 +279,16 @@ test('the Markdown size limit counts media and preserves an existing bundle', as
   // This limit fits index.md by itself, and only exceeds the limit once assets are counted.
   const limit = report.bytes - 1;
   expect(Buffer.byteLength(md)).toBeLessThan(limit);
-  const result = await cli(['export', root, '--format', 'md', '--out', out, '--max-size', String(limit)]);
+  const result = await client.cli([
+    'export',
+    artifactId,
+    '--format',
+    'md',
+    '--out',
+    out,
+    '--max-size',
+    String(limit),
+  ]);
   expect(result).toMatchObject({
     status: 1,
     body: { ok: false, error: { code: 'EXPORT_TOO_LARGE', bytes: report.bytes, limit } },
@@ -281,25 +301,25 @@ test('the Markdown size limit counts media and preserves an existing bundle', as
 }, 30000);
 
 test('export reports a missing original and preserves the published HTML even with a warm cache', async () => {
-  const root = await savedReport(folder);
+  const { id: artifactId, root } = await savedReport(folder);
   const out = join(folder, 'published.html');
-  await ok(['export', root, '--format', 'html', '--out', out]);
+  await client.ok(['export', artifactId, '--format', 'html', '--out', out]);
   const before = await Bun.file(out).bytes();
-  const original = await ok(['get', root, '--id', 'console-file']);
+  const original = await client.ok(['get', artifactId, '--id', 'console-file']);
   await rm(join(root, 'assets', original.hash));
 
-  expect(await cli(['export', root, '--format', 'html', '--out', out])).toMatchObject({
+  expect(await client.cli(['export', artifactId, '--format', 'html', '--out', out])).toMatchObject({
     status: 1,
     body: { ok: false, error: { code: 'ASSET_MISSING', id: 'console-file', name: 'console.png' } },
   });
   expect(await Bun.file(out).bytes()).toEqual(before);
-  expect((await readdir(folder)).sort()).toEqual(['published.html', 'saved-report']);
+  expect((await readdir(folder)).sort()).toEqual(['.artifacts', 'published.html']);
 });
 
 test('Markdown reuses an annotated WebP until the annotation changes visually', async () => {
-  const root = await savedReport(folder);
-  const exportArgs = ['export', root, '--format', 'md', '--out'];
-  const updateArgs = ['update', root, '--id', 'highlight'];
+  const { id: artifactId } = await savedReport(folder);
+  const exportArgs = ['export', artifactId, '--format', 'md', '--out'];
+  const updateArgs = ['update', artifactId, '--id', 'highlight'];
   async function image(out: string) {
     const text = await Bun.file(join(out, 'index.md')).text();
     const relative = /!\[Console output\]\((assets\/[^)]+\.webp)\)/.exec(text)?.[1];
@@ -308,12 +328,12 @@ test('Markdown reuses an annotated WebP until the annotation changes visually', 
   }
 
   const first = join(folder, 'first');
-  await ok([...exportArgs, first]);
+  await client.ok([...exportArgs, first]);
   const original = await image(first);
-  await ok([...updateArgs, '--if-revision', '1', '--field', 'description', '--value', 'Edited note']);
+  await client.ok([...updateArgs, '--if-revision', '1', '--field', 'description', '--value', 'Edited note']);
   const second = join(folder, 'second');
   expect(
-    await cli([...exportArgs, second], undefined, {
+    await client.cli([...exportArgs, second], undefined, {
       ...Bun.env,
       ARTIFACT_FFMPEG: join(folder, 'unavailable-ffmpeg'),
     }),
@@ -322,14 +342,14 @@ test('Markdown reuses an annotated WebP until the annotation changes visually', 
   expect(edited.text).toContain('Edited note');
   expect(edited.bytes).toEqual(original.bytes);
 
-  await ok([...updateArgs, '--if-revision', '2', '--field', 'style.color', '--value', 'red']);
-  await ok([...exportArgs, second]);
+  await client.ok([...updateArgs, '--if-revision', '2', '--field', 'style.color', '--value', 'red']);
+  await client.ok([...exportArgs, second]);
   expect((await image(second)).bytes).not.toEqual(original.bytes);
 });
 
 test('a comparison can be edited in stages and exports only with exactly two images', async () => {
-  const root = await savedReport(folder);
-  const args = ['apply', root, '--input', '-'];
+  const { id: artifactId, root } = await savedReport(folder);
+  const args = ['apply', artifactId, '--input', '-'];
   const image = (id: string) => ({
     op: 'add',
     type: 'image',
@@ -337,26 +357,28 @@ test('a comparison can be edited in stages and exports only with exactly two ima
     parent: 'comparison',
     data: { asset: 'console-file', alt: id },
   });
-  await ok(
+  await client.ok(
     args,
     JSON.stringify([{ op: 'add', type: 'compare', id: 'comparison', data: {} }, image('before')]),
   );
   for (const format of ['html', 'md']) {
-    expect(await cli(['export', root, '--format', format, '--out', join(folder, format)])).toMatchObject({
+    expect(
+      await client.cli(['export', artifactId, '--format', format, '--out', join(folder, format)]),
+    ).toMatchObject({
       status: 1,
       body: { ok: false, error: { code: 'COMPARE_ITEMS', id: 'comparison' } },
     });
   }
-  await ok(args, JSON.stringify([image('after')]));
+  await client.ok(args, JSON.stringify([image('after')]));
   const manifest = Bun.file(join(root, 'artifact.json'));
   const before = await manifest.text();
-  expect(await cli(args, JSON.stringify([image('extra')]))).toMatchObject({
+  expect(await client.cli(args, JSON.stringify([image('extra')]))).toMatchObject({
     status: 1,
     body: { ok: false, error: { code: 'COMPARE_ITEMS', id: 'comparison', operation: 1 } },
   });
   expect(await manifest.text()).toBe(before);
   const out = join(folder, 'comparison.html');
-  await ok(['export', root, '--format', 'html', '--out', out]);
+  await client.ok(['export', artifactId, '--format', 'html', '--out', out]);
   const html = await Bun.file(out).text();
   expect(html).toContain('<div id="node:comparison" class="block">');
   expect(html).toContain('alt="before"');
@@ -364,22 +386,22 @@ test('a comparison can be edited in stages and exports only with exactly two ima
 });
 
 test('supports importing an image on stdin and adding the block in one operation', async () => {
-  const root = await fixture(folder);
+  const artifactId = await fixture(folder);
   const png = await Bun.file(join(folder, 'capture.png')).bytes();
-  const result = await ok(
-    ['add', root, 'image', '--id', 'inline', '--alt', 'Inline PNG', '--source', '-'],
+  const result = await client.ok(
+    ['add', artifactId, 'image', '--id', 'inline', '--alt', 'Inline PNG', '--source', '-'],
     png,
   );
   expect(result.asset.kind).toBe('image');
-  expect((await ok(['get', root, '--id', 'inline'])).data.asset).toBe(result.asset.id);
+  expect((await client.ok(['get', artifactId, '--id', 'inline'])).data.asset).toBe(result.asset.id);
 });
 
 test('video duration and reference integrity are enforced on edits', async () => {
-  const root = await fixture(folder);
-  const cue = await ok(['get', root, '--id', 'cue']);
-  const invalid = await cli([
+  const artifactId = await fixture(folder);
+  const cue = await client.ok(['get', artifactId, '--id', 'cue']);
+  const invalid = await client.cli([
     'update',
-    root,
+    artifactId,
     '--id',
     'cue',
     '--if-revision',
@@ -390,9 +412,9 @@ test('video duration and reference integrity are enforced on edits', async () =>
     '10000',
   ]);
   expect(invalid.body.error.code).toBe('INVALID_TIMECODE');
-  await ok([
+  await client.ok([
     'update',
-    root,
+    artifactId,
     '--id',
     'cue',
     '--if-revision',
@@ -401,9 +423,16 @@ test('video duration and reference integrity are enforced on edits', async () =>
     'endMs',
     '--unset',
   ]);
-  expect((await ok(['get', root, '--id', 'cue'])).data.endMs).toBeUndefined();
-  const arrow = await ok(['get', root, '--id', 'arrow']);
-  const removal = await cli(['remove', root, '--id', 'arrow', '--if-revision', String(arrow.revision)]);
+  expect((await client.ok(['get', artifactId, '--id', 'cue'])).data.endMs).toBeUndefined();
+  const arrow = await client.ok(['get', artifactId, '--id', 'arrow']);
+  const removal = await client.cli([
+    'remove',
+    artifactId,
+    '--id',
+    'arrow',
+    '--if-revision',
+    String(arrow.revision),
+  ]);
   expect(removal.body.error).toMatchObject({ code: 'NODE_NOT_FOUND', id: 'arrow' });
-  expect((await ok(['get', root, '--id', 'arrow'])).id).toBe('arrow');
+  expect((await client.ok(['get', artifactId, '--id', 'arrow'])).id).toBe('arrow');
 });

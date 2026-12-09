@@ -27,24 +27,30 @@ Run `bun run check`, `bun test`, or `bun run build` in the shell. Rebuild the im
 
 Every command emits one JSON object. Success has `ok: true`. Failure has `ok: false` and an `error` with a stable `code`, a `message`, and details such as an ID, field or operation index when available. Exit code `3` indicates a revision conflict. Exit code `1` indicates another error.
 
+Commands take an artifact ID such as `release-review`. IDs start with a lowercase ASCII letter or digit and use lowercase ASCII letters, digits and hyphens. By default, an artifact lives at `.artifacts/<id>/` in the root of the current Git repository. Outside Git, `.artifacts/` is relative to the working directory. The project's Git ignore rules control whether the directory appears in Git status. The `create` response includes `artifactId` and the absolute directory `path`.
+
+Run `artifact config set artifacts-dir ~/Artifacts` to use one artifact directory across all projects. The CLI saves the absolute path in `$XDG_CONFIG_HOME/agent-artifact/config.json` when `XDG_CONFIG_HOME` is an absolute path, and in `~/.config/agent-artifact/config.json` otherwise. You can remove this configuration file to restore project-local storage.
+
 ```sh
-artifact create ./report --title 'Export review'
+artifact create release-review --title 'Export review'
 artifact schema
 artifact schema annotation
-artifact add ./report section --id evidence --title 'Evidence'
-artifact add ./report row --id screenshots --parent evidence --columns 2
-artifact add ./report image --id screen --parent screenshots --source ./capture.png --alt 'Export settings'
-artifact add ./report arrow --id cue-arrow --parent screen --from 0.2,0.3 --to 0.5,0.6 --pattern dashed --description 'Export button'
-artifact add ./report video --id demo --source ./demo.mov --title 'Export demo'
-artifact add ./report cue --parent demo --start 00:01.250 --end 00:03 --description 'The progress indicator appears'
-artifact outline ./report --depth 2
-artifact get ./report --id cue-arrow --field description
-artifact update ./report --id cue-arrow --if-revision 1 --field description --value 'The Export button'
-git diff | artifact add ./report diff --title 'Patch' --input -
-artifact validate ./report
-artifact export ./report --format html --out ./report.html
-artifact export ./report --format md --out ./report-md
+artifact add release-review section --id evidence --title 'Evidence'
+artifact add release-review row --id screenshots --parent evidence --columns 2
+artifact add release-review image --id screen --parent screenshots --source ./capture.png --alt 'Export settings'
+artifact add release-review arrow --id cue-arrow --parent screen --from 0.2,0.3 --to 0.5,0.6 --pattern dashed --description 'Export button'
+artifact add release-review video --id demo --source ./demo.mov --title 'Export demo'
+artifact add release-review cue --parent demo --start 00:01.250 --end 00:03 --description 'The progress indicator appears'
+artifact outline release-review --depth 2
+artifact get release-review --id cue-arrow --field description
+artifact update release-review --id cue-arrow --if-revision 1 --field description --value 'The Export button'
+git diff | artifact add release-review diff --title 'Patch' --input -
+artifact validate release-review
+artifact export release-review --format html
+artifact export release-review --format md
 ```
+
+By default, `export` writes `exports/report.html` or `exports/markdown/index.md` within the artifact. Use `--out` to set the HTML file path or Markdown directory. Export returns the absolute output path in JSON, including the entry file path for Markdown.
 
 `update`, `move` and `remove` take the node revision returned by `get` or `outline`. `move` accepts `--parent` and an optional sibling `--before` or `--after`. `get` and `update` support `--lines START:END` for text fields with 1-based inclusive positions in the stored text. `--value-json` updates arrays, objects, numbers and booleans. Use `--unset` to remove an optional field, such as a cue's end time. `artifact --help` and `artifact add --help` return a JSON command catalog.
 
@@ -52,7 +58,7 @@ artifact export ./report --format md --out ./report-md
 
 ### Batches
 
-`artifact schema operations` describes the accepted operations. `artifact apply ./report --input -` accepts a JSON array through stdin. Use client-selected IDs to refer to objects added earlier in a batch. For example:
+`artifact schema operations` describes the accepted operations. `artifact apply release-review --input -` accepts a JSON array through stdin. Use client-selected IDs to refer to objects added earlier in a batch. For example:
 
 ```json
 [
