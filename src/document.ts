@@ -392,17 +392,20 @@ export function mutate(
     const id = operation.id ?? crypto.randomUUID();
     if (Object.hasOwn(doc.nodes, id) || Object.hasOwn(doc.assets, id))
       throw new ArtifactError('DUPLICATE_ID', 'ID is already in use.', { id });
+    const removed = doc.removedRevisions;
+    const revision = removed && Object.hasOwn(removed, id) ? removed[id]! + 1 : 1;
     doc.nodes[id] = validated(nodeSchema, {
       id,
       type: operation.type,
       data: operation.data,
-      revision: 1,
+      revision,
       children: [],
     });
+    if (removed) delete removed[id];
     attach(parent, id, operation);
     parents?.set(id, parentKey);
     parent.revision++;
-    return { id, revision: 1 };
+    return { id, revision };
   }
   const node = nodeAt(doc, operation.id);
   if (node.revision !== operation.ifRevision) {
@@ -448,10 +451,13 @@ export function mutate(
   parent.children.splice(parent.children.indexOf(node.id), 1);
   parent.revision++;
   if (operation.op === 'remove') {
+    // Keep the high-water mark for each ID in the portable manifest, including descendants.
+    const removed = (doc.removedRevisions ??= {});
     const pending = [node.id];
     while (pending.length) {
       const child = nodeAt(doc, pending.pop()!);
       pending.push(...child.children);
+      removed[child.id] = child.revision;
       delete doc.nodes[child.id];
       parents?.delete(child.id);
     }

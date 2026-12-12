@@ -138,6 +138,7 @@ export const documentSchema = z.strictObject({
   root: id,
   nodes: z.record(id, nodeSchema),
   assets: z.record(id, assetSchema),
+  removedRevisions: z.record(id, revision).optional(),
 });
 export type Document = z.infer<typeof documentSchema>;
 

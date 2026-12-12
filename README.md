@@ -54,6 +54,8 @@ By default, `export` writes `exports/report.html` or `exports/markdown/index.md`
 
 `update`, `move` and `remove` take the node revision returned by `get` or `outline`. `move` accepts `--parent` and an optional sibling `--before` or `--after`. `get` and `update` support `--lines START:END` for text fields with 1-based inclusive positions in the stored text. `--value-json` updates arrays, objects, numbers and booleans. Use `--unset` to remove an optional field, such as a cue's end time. `artifact --help` and `artifact add --help` return a JSON command catalog.
 
+Reusing a removed node ID continues its revision sequence. Always use the revision returned by the CLI. The optional `removedRevisions` map in `artifact.json` retains only the last revision of each removed ID, including descendants. Older manifests remain readable. CLI versions predating this field cannot read a manifest that contains it.
+
 `validate` checks the manifest, document structure, export requirements such as complete image comparisons, internal references, and the availability of every registered original. Inline links to built-in `#node:`, `#code:`, and `#diff:` anchors are checked locally. A valid artifact returns its `revision` and an empty `issues` array. If validation finds problems in a readable manifest, it exits with code `1` and puts the revision and issue list under `error` with code `VALIDATION_FAILED`. Missing or unparseable manifests use the usual structured read or schema errors. Validation runs offline without rendering, decoding media, or creating output files.
 
 ### Batches

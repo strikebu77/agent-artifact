@@ -293,6 +293,38 @@ test('removing a section removes its descendants and preserves sibling order and
   }
 });
 
+test('a reused ID rejects edits from every previous incarnation, even without the cache', async () => {
+  const add = ['add', artifactId, 'text', '--id', 'note', '--text'];
+  const edit = [
+    'update',
+    artifactId,
+    '--id',
+    'note',
+    '--field',
+    'text',
+    '--value',
+    'Edited',
+    '--if-revision',
+  ];
+  const remove = ['remove', artifactId, '--id', 'note', '--if-revision'];
+  await client.ok([...add, 'First']);
+  await client.ok([...edit, '1']);
+  await client.ok([...remove, '2']);
+  await rm(join(root, '.artifact-cache'), { recursive: true });
+  expect((await client.ok([...add, 'Second'])).node.revision).toBe(3);
+  for (const revision of ['1', '2']) {
+    expect(await client.cli([...edit, revision])).toMatchObject({
+      status: 3,
+      body: { error: { code: 'REVISION_CONFLICT', actual: 3 } },
+    });
+  }
+  expect((await client.ok(['get', artifactId, '--id', 'note'])).data.text).toBe('Second');
+  await client.ok([...remove, '3']);
+  expect((await client.ok([...add, 'Third'])).node.revision).toBe(4);
+  expect((await client.cli([...remove, '3'])).status).toBe(3);
+  await client.ok([...edit, '4']);
+});
+
 test('a batch can move a node repeatedly across parents that it also edits', async () => {
   const result = await client.ok(
     ['apply', artifactId, '--input', '-'],
@@ -316,7 +348,7 @@ test('a batch can move a node repeatedly across parents that it also edits', asy
         id: 'second',
         revision: 5,
         title: 'Edited second',
-        children: [{ id: 'entry', revision: 1, preview: 'Replacement' }],
+        children: [{ id: 'entry', revision: 4, preview: 'Replacement' }],
       },
     ],
   });

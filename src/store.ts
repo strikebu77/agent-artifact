@@ -33,6 +33,7 @@ export async function atomicFile(path: string, write: (temporary: string) => Pro
 }
 
 async function writeManifest(root: string, doc: Document) {
+  if (doc.removedRevisions && !Object.keys(doc.removedRevisions).length) delete doc.removedRevisions;
   await atomicFile(manifest(root), async (temporary) => {
     await Bun.write(temporary, `${JSON.stringify(doc, null, 2)}\n`);
   });
