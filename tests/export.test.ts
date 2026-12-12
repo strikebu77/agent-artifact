@@ -304,6 +304,51 @@ test('exceeding the size limit during video embedding preserves the previous HTM
   expect(previous.equals(await Bun.file(out).bytes())).toBe(true);
 }, 30000);
 
+test('Markdown republishing drops obsolete generated assets and preserves unrelated files', async () => {
+  const id = 'r';
+  await client.ok(['create', id]);
+  const userFile = 'assets/' + 'a'.repeat(64) + '.svg';
+  await client.ok(['add', id, 'code', '--id', 'sample', '--input', '-'], `![example](${userFile})`);
+  const chart = { kind: 'line', title: 'Chart', description: 'Data', series: [] };
+  await client.ok(['add', id, 'chart', '--id', 'plot', '--data', JSON.stringify(chart)]);
+  const args = ['export', id, '--format', 'md'];
+  const { path, entry } = await client.ok(args);
+  const assets = join(path, 'assets');
+  const [generated] = await readdir(assets);
+  expect(generated).toEndWith('.svg');
+  await Bun.write(join(path, userFile), 'User SVG');
+  await Bun.write(join(path, 'notes.txt'), 'Private notes');
+  await client.ok(['remove', id, '--id', 'plot', '--if-revision', '1']);
+  await client.ok(['remove', id, '--id', 'sample', '--if-revision', '1']);
+  expect((await client.cli([...args, '--max-size', '1'])).body.error.code).toBe('EXPORT_TOO_LARGE');
+  expect(await Bun.file(join(assets, generated!)).exists()).toBe(true);
+  const result = await client.ok([...args, '--max-size', '50']);
+  expect(result.bytes).toBe(Bun.file(entry).size);
+  expect(await readdir(assets)).toEqual([userFile.slice('assets/'.length)]);
+  expect(await Bun.file(join(path, userFile)).text()).toBe('User SVG');
+  expect(await Bun.file(join(path, 'notes.txt')).text()).toBe('Private notes');
+});
+
+test('Markdown republishing removes a deleted video while retaining shared images', async () => {
+  const id = await fixture(folder);
+  const args = ['export', id, '--format', 'md'];
+  const { entry, path } = await client.ok(args);
+  const before = await Bun.file(entry).text();
+  const video = /\((assets\/\w+\.webm)\)/.exec(before)![1]!;
+  const image = /\((assets\/\w+\.webp)\)/.exec(before)![1]!;
+  expect(await Bun.file(join(path, video)).exists()).toBe(true);
+  await client.ok(
+    ['apply', id, '--input', '-'],
+    JSON.stringify([
+      { op: 'remove', id: 'review', ifRevision: 2 },
+      { op: 'remove', id: 'movie', ifRevision: 2 },
+    ]),
+  );
+  await client.ok(args);
+  expect(await Bun.file(join(path, video)).exists()).toBe(false);
+  expect(await Bun.file(join(path, image)).exists()).toBe(true);
+}, 30000);
+
 test('the Markdown size limit counts media and preserves an existing bundle', async () => {
   const artifactId = await fixture(folder);
   const out = join(folder, 'published');

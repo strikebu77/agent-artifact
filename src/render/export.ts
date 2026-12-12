@@ -2,7 +2,7 @@ import { copyFile, mkdir, rename, rm, stat } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { ArtifactError } from '../errors.ts';
 import { nodeAt } from '../document.ts';
-import { atomicFile, directoryBytes, readDocument } from '../store.ts';
+import { atomicFile, directoryBytes, readDocument, withArtifactLock } from '../store.ts';
 import { renderContext } from './context.ts';
 import { checkOutputPath } from './output-path.ts';
 
@@ -42,7 +42,7 @@ export async function exportArtifact(root: string, format: 'html' | 'md', out: s
     return { format, path, bytes, revision: doc.revision };
   }
 
-  const [{ markdown }, { markdownAssets }] = await Promise.all([
+  const [{ markdown }, { markdownAssets, previousMarkdownAssets }] = await Promise.all([
     import('./markdown.ts'),
     import('./markdown-assets.ts'),
   ]);
@@ -66,12 +66,20 @@ export async function exportArtifact(root: string, format: 'html' | 'md', out: s
     else {
       if (!existing.isDirectory())
         throw new ArtifactError('INVALID_OUTPUT', 'Markdown output must be a directory.', { path });
-      await mkdir(join(path, 'assets'), { recursive: true });
-      for (const file of assets.files) {
-        const destination = join(path, file);
-        await atomicFile(destination, (temporary) => copyFile(join(staging, file), temporary));
-      }
-      await atomicFile(join(path, 'index.md'), (temporary) => copyFile(entry, temporary));
+      // Serialize publishers so one export cannot remove files needed by another.
+      await withArtifactLock(root, async () => {
+        const index = join(path, 'index.md');
+        const previous = await previousMarkdownAssets(index);
+        await mkdir(join(path, 'assets'), { recursive: true });
+        for (const file of assets.files) {
+          const destination = join(path, file);
+          await atomicFile(destination, (temporary) => copyFile(join(staging, file), temporary));
+        }
+        await atomicFile(index, (temporary) => copyFile(entry, temporary));
+        for (const file of previous) {
+          if (!assets.files.has(file)) await rm(join(path, file), { force: true });
+        }
+      });
     }
     return { format, path, entry: join(path, 'index.md'), bytes, revision: doc.revision };
   } finally {

@@ -40,7 +40,7 @@ async function writeManifest(root: string, doc: Document) {
 }
 
 // SQLite supplies the cross-process lock; the portable JSON is still the source of truth.
-async function locked<T>(root: string, operation: () => Promise<T>): Promise<T> {
+export async function withArtifactLock<T>(root: string, operation: () => Promise<T>): Promise<T> {
   await mkdir(cachePath(root), { recursive: true });
   const db = new Database(join(cachePath(root), 'lock.sqlite'));
   try {
@@ -67,7 +67,7 @@ async function locked<T>(root: string, operation: () => Promise<T>): Promise<T> 
 export async function createArtifact(root: string, title: string) {
   const doc = newDocument(title);
   await mkdir(root, { recursive: true });
-  return locked(root, async () => {
+  return withArtifactLock(root, async () => {
     if (await Bun.file(manifest(root)).exists())
       throw new ArtifactError('ARTIFACT_EXISTS', 'Artifact already exists.', { path: root });
     await writeManifest(root, doc);
@@ -111,7 +111,7 @@ export async function applyOperations(
         atOperation(error, index);
       }
     }
-    return await locked(root, async () => {
+    return await withArtifactLock(root, async () => {
       const doc = await readDocument(root);
       const parents =
         operations.filter(({ op }) => op === 'move' || op === 'remove').length > 1
