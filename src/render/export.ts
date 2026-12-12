@@ -1,9 +1,10 @@
 import { copyFile, mkdir, rename, rm, stat } from 'node:fs/promises';
-import { dirname, join, relative, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { ArtifactError } from '../errors.ts';
 import { nodeAt } from '../document.ts';
 import { atomicFile, directoryBytes, readDocument } from '../store.ts';
 import { renderContext } from './context.ts';
+import { checkOutputPath } from './output-path.ts';
 
 function checkSize(bytes: number, limit?: number) {
   if (limit !== undefined && bytes > limit) {
@@ -28,13 +29,8 @@ async function writeParts(path: string, parts: AsyncIterable<string>, limit?: nu
 
 export async function exportArtifact(root: string, format: 'html' | 'md', out: string, limit?: number) {
   const path = resolve(out);
-  const destination = relative(resolve(root), path).split('/')[0];
-  if (['', 'artifact.json', 'assets', '.artifact-cache'].includes(destination ?? '')) {
-    throw new ArtifactError('INVALID_OUTPUT', 'Output must not overwrite the source document or its media.', {
-      path,
-    });
-  }
   const doc = await readDocument(root);
+  await checkOutputPath(root, path, format);
   const context = renderContext(root, doc, format);
   await mkdir(dirname(path), { recursive: true });
   if (format === 'html') {

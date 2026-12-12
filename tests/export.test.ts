@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { join } from 'node:path';
-import { readdir, rm } from 'node:fs/promises';
+import { link, mkdir, readdir, rm, symlink } from 'node:fs/promises';
 import { mediaCommand } from '../src/media.ts';
 import { artifactCli, directory, fixture, savedReport } from './helpers.ts';
 
@@ -12,6 +12,42 @@ beforeEach(async () => {
 });
 afterEach(async () => {
   await rm(folder, { recursive: true, force: true });
+});
+
+test('export protects originals and the manifest through filesystem aliases', async () => {
+  const { id, root } = await savedReport(folder);
+  const manifest = join(root, 'artifact.json');
+  const before = await Bun.file(manifest).text();
+  const alias = join(folder, 'alias');
+  const cache = join(root, '.artifact-cache');
+  await symlink(root, alias);
+  await mkdir(cache);
+  await symlink(cache, join(folder, 'cache'));
+  await link(manifest, join(folder, 'hardlink'));
+  const original = join(root, 'assets', (await client.ok(['get', id, '--id', 'console-file'])).hash);
+  const bytes = await Bun.file(original).bytes();
+  const blocked = async (path: string, format = 'html') => {
+    const result = await client.cli(['export', id, '--format', format, '--out', path]);
+    expect(result).toMatchObject({ status: 1, body: { error: { code: 'INVALID_OUTPUT', path } } });
+  };
+  await blocked(manifest);
+  await blocked(join(alias, 'artifact.json'));
+  await blocked(join(folder, 'hardlink'));
+  await blocked(join(alias, 'assets', 'new', 'report.html'));
+  await blocked(join(folder, 'cache', 'nested'), 'md');
+  await blocked(alias, 'md');
+  const otherCase = join(root, 'Artifact.json');
+  if (await Bun.file(otherCase).exists()) await blocked(otherCase);
+  const out = join(folder, 'bundle');
+  await mkdir(out);
+  await symlink(join(root, 'assets'), join(out, 'assets'));
+  await blocked(out, 'md');
+  expect(await Bun.file(manifest).text()).toBe(before);
+  expect(await Bun.file(original).bytes()).toEqual(bytes);
+  expect(await readdir(cache)).toEqual([]);
+  expect(await readdir(join(root, 'assets'))).toHaveLength(1);
+  await client.ok(['export', id, '--format', 'html', '--out', join(alias, 'exports', 'safe.html')]);
+  expect(await Bun.file(join(root, 'exports', 'safe.html')).exists()).toBe(true);
 });
 
 function expectBarChart(svg: string) {
