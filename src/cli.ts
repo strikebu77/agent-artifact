@@ -89,6 +89,7 @@ function configureAddOptions(command: Command) {
   command.option('--source <path>', 'Local path, HTTPS URL or stdin (-).');
   property('--ordered');
   property('--layout <layout>');
+  property('--status <status>');
   property('--severity <level>');
   command
     .option('--kind <kind>', 'Chart kind or annotation shape.')

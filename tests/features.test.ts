@@ -186,3 +186,15 @@ test('comments are separate from source', async () => {
   expect(html).toContain('&lt;unsafe&gt;');
   expect(md).toContain('```\nexample\n```');
 });
+test('findings keep author-assigned status', async () => {
+  const { html, md } = await render('findings', {}, [
+    {
+      op: 'add',
+      type: 'finding',
+      parent: 'b',
+      data: { title: 'Check', description: 'Recheck', status: 'fixed' },
+    },
+  ]);
+  expect(html).toContain('data-status="fixed"');
+  expect(md).toContain('fixed');
+});

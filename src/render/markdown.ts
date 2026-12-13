@@ -188,7 +188,7 @@ export async function* markdown(
       for (const child of context.children(node)) yield* markdown(context, child, depth + 1);
       break;
     case 'finding': {
-      yield `${paragraph(node.data.severity)}${paragraph(node.data.description)}${paragraph(node.data.recommendation)}`;
+      yield `${paragraph(node.data.status)}${paragraph(node.data.severity)}${paragraph(node.data.description)}${paragraph(node.data.recommendation)}`;
       for (const reference of node.data.references) {
         const link = referenceLink(context, reference);
         // Markdown viewers vary in anchor support; keep the path and line readable.

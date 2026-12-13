@@ -133,6 +133,7 @@ export const fields = {
     title: label,
     description: label,
     recommendation: label.optional(),
+    status: z.enum(['open', 'fixed', 'accepted', 'wontfix']).default('open'),
     severity: z.enum(['info', 'low', 'medium', 'high', 'critical']).optional(),
     references: z
       .array(

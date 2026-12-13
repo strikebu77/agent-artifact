@@ -16,6 +16,7 @@ function findingContent(context: RenderContext, node: Finding, depth: number) {
   return [
     heading(title, depth),
     severity ? `<span class="finding-severity" data-severity="${severity}">${severity}</span>` : '',
+    ` <span class="media-caption" data-status="${node.data.status}">${node.data.status}</span>`,
     paragraph(description),
     paragraph(recommendation),
     links ? `<ul>${links}</ul>` : '',
