@@ -26,6 +26,7 @@ export async function* markdown(
   }
   yield heading(title, depth);
   switch (node.type) {
+    case 'artifact':
     case 'section':
       if (node.data.description) yield `${node.data.description}\n\n`;
       for (const child of context.children(node)) yield* markdown(context, child, depth + 1);

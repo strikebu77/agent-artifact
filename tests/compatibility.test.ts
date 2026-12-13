@@ -3,18 +3,25 @@ import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { artifactCli, directory, savedReport } from './helpers.ts';
 
-test('a saved version 1 report can be read, edited and exported with its original media', async () => {
+test('a saved version 2 report can be read, edited and exported with its original media', async () => {
   const folder = await directory();
   const { ok, getAsset, markdown } = artifactCli(folder);
   try {
     const { id: artifactId, root } = await savedReport(folder);
-    const outline = await ok(['outline', artifactId, '--depth', '2']);
+    const outline = await ok(['outline', artifactId, '--depth', '3']);
     expect(outline).toMatchObject({
       title: 'Saved status report',
+      type: 'artifact',
       children: [
-        { id: 'summary', preview: 'A **saved** report.' },
-        { id: 'evidence', children: [{ id: 'console' }, { id: 'snippet' }] },
-        { id: 'review', children: [{ id: 'finding' }] },
+        {
+          id: 'evidence',
+          children: [
+            { id: 'summary', preview: 'A **saved** report.' },
+            { id: 'console' },
+            { id: 'snippet' },
+            { id: 'review', children: [{ id: 'finding' }] },
+          ],
+        },
       ],
     });
     const original = await getAsset(artifactId, 'console-file');

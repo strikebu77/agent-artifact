@@ -57,11 +57,12 @@ test('uses the configured artifact storage across projects and processes', async
 });
 
 test('exports HTML and Markdown inside the artifact by default and updates the same output', async () => {
+  await client.ok(['add', artifactId, 'section', '--id', 'main', '--title', 'Main']);
   const htmlPath = join(root, 'exports', 'report.html');
   const markdownPath = join(root, 'exports', 'markdown');
   const entry = join(markdownPath, 'index.md');
   expect(await client.ok(['export', artifactId, '--format', 'html'])).toMatchObject({ path: htmlPath });
-  await client.ok(['add', artifactId, 'text', '--text', 'New content']);
+  await client.ok(['add', artifactId, 'text', '--parent', 'main', '--text', 'New content']);
   expect(await client.ok(['export', artifactId, '--format', 'html'])).toMatchObject({ path: htmlPath });
   expect(await Bun.file(htmlPath).text()).toContain('New content');
   expect(await client.ok(['export', artifactId, '--format', 'md'])).toMatchObject({
@@ -72,10 +73,13 @@ test('exports HTML and Markdown inside the artifact by default and updates the s
 });
 
 test('reads and edits a specific field with structured schema discovery and errors', async () => {
+  await client.ok(['add', artifactId, 'section', '--id', 'main', '--title', 'Main']);
   const add = await client.ok([
     'add',
     artifactId,
     'text',
+    '--parent',
+    'main',
     '--id',
     'summary',
     '--text',
@@ -159,11 +163,14 @@ test('get applies line ranges to text fields on assets and rejects non-text sele
 });
 
 test('add preserves precedence between JSON properties, direct flags and input', async () => {
+  await client.ok(['add', artifactId, 'section', '--id', 'main', '--title', 'Main']);
   await client.ok(
     [
       'add',
       artifactId,
       'code',
+      '--parent',
+      'main',
       '--id',
       'snippet',
       '--data',
@@ -186,7 +193,9 @@ test('add preserves precedence between JSON properties, direct flags and input',
 });
 
 test('independent processes preserve disjoint edits and reject one competing edit', async () => {
-  for (const id of ['one', 'two']) await client.ok(['add', artifactId, 'text', '--id', id, '--text', id]);
+  await client.ok(['add', artifactId, 'section', '--id', 'main', '--title', 'Main']);
+  for (const id of ['one', 'two'])
+    await client.ok(['add', artifactId, 'text', '--parent', 'main', '--id', id, '--text', id]);
   const update = (id: string, rev: string, text: string) =>
     client.cli(['update', artifactId, '--id', id, '--if-revision', rev, '--field', 'text', '--value', text]);
   const disjoint = await Promise.all([update('one', '1', 'A'), update('two', '1', 'B')]);
@@ -235,9 +244,11 @@ test.each([
   ['pie', { x: 'negative', y: -1 }],
   ['scatter', { x: 'label', y: 1 }],
 ])('rejects invalid %s chart data without adding the node', async (kind, point) => {
+  await client.ok(['add', artifactId, 'section', '--id', 'main', '--title', 'Main']);
   const batch = [
     {
       op: 'add',
+      parent: 'main',
       type: 'chart',
       id: 'chart',
       data: { kind, title: 'Chart', description: 'Data', series: [{ name: 'Values', points: [point] }] },
@@ -247,13 +258,24 @@ test.each([
     status: 1,
     body: { ok: false, error: { code: 'INVALID_CHART', id: 'chart', field: 'series', operation: 1 } },
   });
-  expect((await client.ok(['outline', artifactId])).childCount).toBe(0);
+  expect((await client.ok(['outline', artifactId, '--id', 'main'])).childCount).toBe(0);
 });
 
 test('array updates reject properties and gaps without changing the saved revision', async () => {
+  await client.ok(['add', artifactId, 'section', '--id', 'main', '--title', 'Main']);
   const series = [{ name: 'Values', points: [{ x: 0, y: 1 }] }];
   const data = { kind: 'line', title: 'Chart', description: 'Data', series };
-  await client.ok(['add', artifactId, 'chart', '--id', 'chart', '--data', JSON.stringify(data)]);
+  await client.ok([
+    'add',
+    artifactId,
+    'chart',
+    '--parent',
+    'main',
+    '--id',
+    'chart',
+    '--data',
+    JSON.stringify(data),
+  ]);
   const manifest = Bun.file(join(root, 'artifact.json'));
   const before = await manifest.text();
   const update = (revision: string, field: string) => [
@@ -323,11 +345,11 @@ test('removing a section removes its descendants and preserves sibling order and
   await client.ok(
     ['apply', artifactId, '--input', '-'],
     JSON.stringify([
-      { op: 'add', type: 'text', id: 'before', data: { text: 'Before' } },
+      { op: 'add', type: 'section', id: 'before', data: { title: 'Before' } },
       { op: 'add', type: 'section', id: 'section', data: { title: 'Section' } },
       { op: 'add', type: 'section', id: 'nested', parent: 'section', data: { title: 'Nested' } },
       { op: 'add', type: 'text', id: 'leaf', parent: 'nested', data: { text: 'Leaf' } },
-      { op: 'add', type: 'text', id: 'after', data: { text: 'After' } },
+      { op: 'add', type: 'section', id: 'after', data: { title: 'After' } },
     ]),
   );
   const parent = await client.ok(['get', artifactId, '--id', 'root']);
@@ -345,8 +367,8 @@ test('removing a section removes its descendants and preserves sibling order and
   const outline = await client.ok(['outline', artifactId, '--depth', '1']);
   expect(outline.revision).toBe(parent.revision! + 1);
   expect(outline.children).toEqual([
-    { id: 'before', revision: 1, type: 'text', preview: 'Before', childCount: 0 },
-    { id: 'after', revision: 1, type: 'text', preview: 'After', childCount: 0 },
+    { id: 'before', revision: 1, type: 'section', title: 'Before', childCount: 0 },
+    { id: 'after', revision: 1, type: 'section', title: 'After', childCount: 0 },
   ]);
   for (const id of ['section', 'nested', 'leaf']) {
     expect(await client.cli(['get', artifactId, '--id', id])).toMatchObject({
@@ -357,7 +379,8 @@ test('removing a section removes its descendants and preserves sibling order and
 });
 
 test('a reused ID rejects edits from every previous incarnation, even without the cache', async () => {
-  const add = ['add', artifactId, 'text', '--id', 'note', '--text'];
+  await client.ok(['add', artifactId, 'section', '--id', 'main', '--title', 'Main']);
+  const add = ['add', artifactId, 'text', '--parent', 'main', '--id', 'note', '--text'];
   const edit = [
     'update',
     artifactId,
@@ -418,7 +441,11 @@ test('a batch can move a node repeatedly across parents that it also edits', asy
 });
 
 test('preserves newlines and allows range edits to source', async () => {
-  await client.ok(['add', artifactId, 'code', '--id', 'code', '--input', '-'], 'one\ntwo\nthree\n');
+  await client.ok(['add', artifactId, 'section', '--id', 'main', '--title', 'Main']);
+  await client.ok(
+    ['add', artifactId, 'code', '--parent', 'main', '--id', 'code', '--input', '-'],
+    'one\ntwo\nthree\n',
+  );
   await client.ok(
     [
       'update',
@@ -445,8 +472,9 @@ test('preserves newlines and allows range edits to source', async () => {
 });
 
 test('line ranges preserve CRLF boundaries, mixed line endings and the final empty line', async () => {
+  await client.ok(['add', artifactId, 'section', '--id', 'main', '--title', 'Main']);
   const source = 'one\r\ntwo\r\nthree\nfour\r\n';
-  await client.ok(['add', artifactId, 'code', '--id', 'code', '--input', '-'], source);
+  await client.ok(['add', artifactId, 'code', '--parent', 'main', '--id', 'code', '--input', '-'], source);
   const get = ['get', artifactId, '--id', 'code'];
   const lines = async (range: string) => (await client.ok([...get, '--lines', range])).value;
   expect(await lines('2')).toBe('two');
@@ -468,7 +496,8 @@ test('line ranges preserve CRLF boundaries, mixed line endings and the final emp
 });
 
 test('a list item can be edited independently and keeps its place', async () => {
-  await client.ok(['add', artifactId, 'list', '--id', 'tasks', '--ordered']);
+  await client.ok(['add', artifactId, 'section', '--id', 'main', '--title', 'Main']);
+  await client.ok(['add', artifactId, 'list', '--parent', 'main', '--id', 'tasks', '--ordered']);
   await client.ok(['add', artifactId, 'item', '--id', 'one', '--parent', 'tasks', '--text', 'First']);
   await client.ok(['add', artifactId, 'item', '--id', 'two', '--parent', 'tasks', '--text', 'Second']);
   await client.ok([
@@ -504,10 +533,18 @@ test('a list item can be edited independently and keeps its place', async () => 
   await client.ok(['export', artifactId, '--format', 'html', '--out', htmlPath]);
   const html = await Bun.file(htmlPath).text();
   expect(html).toContain(
-    '<div id="node:tasks" class="block"><h2>Tasks</h2><ol class="report-list" role="list">',
+    '<div id="node:tasks" class="block"><h3>Tasks</h3><ol class="report-list" role="list">',
   );
   expect(html).toContain(
     '<li id="node:two" class="report-list-row"><span class="report-list-label">2</span> ' +
       '<div class="report-list-content"><strong>Revised</strong></div></li>',
   );
+});
+
+test('only sections belong to the artifact', async () => {
+  expect(await client.ok(['schema', 'artifact'])).toMatchObject({ children: ['section'] });
+  expect((await client.cli(['add', artifactId, 'text', '--text', 'orphan'])).body.error?.code).toBe(
+    'INVALID_PARENT',
+  );
+  expect(await client.ok(['outline', artifactId])).toMatchObject({ type: 'artifact', childCount: 0 });
 });

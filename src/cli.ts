@@ -6,7 +6,7 @@ import { version } from '../package.json';
 import { artifactDirectory, setArtifactsDirectory } from './artifact-directory.ts';
 import { assetAt, checkUniqueId, fieldAt, lineOffsets, nodeAt } from './document.ts';
 import { ArtifactError, parseJson, validated } from './errors.ts';
-import { childrenOf, fields, operationSchema, types } from './schema.ts';
+import { childrenOf, fields, operationSchema, schemaVersion, types } from './schema.ts';
 import type { Document, NodeType, Operation } from './schema.ts';
 import { applyOperations, createArtifact, readDocument } from './store.ts';
 import { millis } from './content.ts';
@@ -239,9 +239,14 @@ export async function run(args: string[]): Promise<unknown> {
     .command('create <artifact-id>')
     .description('Create an artifact with the given ID.')
     .option('--title <title>')
-    .action(async (id: string, options: { title?: string }) => {
+    .option('--description <text>')
+    .action(async (id: string, options: { title?: string; description?: string }) => {
       const path = await artifactDirectory(id);
-      result = { ...(await createArtifact(path, options.title ?? id)), artifactId: id, path };
+      result = {
+        ...(await createArtifact(path, options.title ?? id, options.description)),
+        artifactId: id,
+        path,
+      };
     });
   program
     .command('outline <artifact-id>')
@@ -294,7 +299,7 @@ export async function run(args: string[]): Promise<unknown> {
           children: childrenOf[kind] ?? [],
           properties: z.toJSONSchema(fields[kind], { io: 'input' }),
         };
-      } else result = { schemaVersion: 1, types, commands: program.commands.map(catalog) };
+      } else result = { schemaVersion, types, commands: program.commands.map(catalog) };
     });
   const add = program
     .command('add <artifact-id> <type>')

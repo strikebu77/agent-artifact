@@ -49,7 +49,7 @@ const contentSecurityPolicy = [
 export async function* renderHtml(context: RenderContext) {
   await using diagrams = new MermaidRenderer();
   const root = context.doc.nodes[context.doc.root]!;
-  const title = root.type === 'section' ? root.data.title : 'Artifact';
+  const title = root.type === 'artifact' ? root.data.title : 'Artifact';
   const icon = renderReportIcon(context.doc);
   const favicon = `data:image/svg+xml;base64,${Buffer.from(icon).toString('base64')}`;
   yield [

@@ -31,8 +31,9 @@ export async function* renderNode(
   depth: number,
 ): AsyncGenerator<string> {
   switch (node.type) {
+    case 'artifact':
     case 'section': {
-      const isRoot = node.id === context.doc.root;
+      const isRoot = node.type === 'artifact';
       const tag = isRoot ? 'main' : 'section';
       yield `<${tag} ${nodeIdAttribute(node)}>`;
       if (isRoot) yield '<header class="report-header">';

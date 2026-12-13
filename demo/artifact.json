@@ -1,40 +1,21 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "revision": 3,
   "root": "root",
   "nodes": {
     "root": {
       "id": "root",
-      "type": "section",
+      "type": "artifact",
       "revision": 7,
       "children": [
-        "summary",
-        "fixture-note",
         "interface",
         "measurements",
         "implementation",
         "review"
       ],
       "data": {
-        "title": "Ревью офлайн-экспорта отчётов"
-      }
-    },
-    "summary": {
-      "id": "summary",
-      "type": "text",
-      "revision": 1,
-      "children": [],
-      "data": {
-        "text": "**Предложение** — добавить экспорт отчёта в один HTML-файл. Проверьте [визуальное сравнение](#node:compare-export), [результаты замеров](#node:measurements) и [замечания ревью](#node:review-notes)."
-      }
-    },
-    "fixture-note": {
-      "id": "fixture-note",
-      "type": "text",
-      "revision": 2,
-      "children": [],
-      "data": {
-        "text": "Интерфейс, ролик и численные данные в этом отчёте демонстрационные."
+        "title": "Ревью офлайн-экспорта отчётов",
+        "description": "**Предложение** — добавить экспорт отчёта в один HTML-файл. Проверьте [визуальное сравнение](#node:compare-export), [результаты замеров](#node:measurements) и [замечания ревью](#node:review-notes). Интерфейс, ролик и численные данные в этом отчёте демонстрационные."
       }
     },
     "interface": {

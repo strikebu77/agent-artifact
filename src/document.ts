@@ -1,4 +1,4 @@
-import { childrenOf, fields, nodeSchema } from './schema.ts';
+import { childrenOf, fields, schemaVersion, nodeSchema } from './schema.ts';
 import type { Asset, DocNode, Document, Operation } from './schema.ts';
 import { ArtifactError, validated } from './errors.ts';
 import { codeAnchor, diffAnchor, inline, nodeAnchor, patchFiles } from './content.ts';
@@ -15,19 +15,19 @@ export function assetAt(doc: Document, id: string): Asset {
   return doc.assets[id]!;
 }
 
-export function newDocument(title: string): Document {
+export function newDocument(title: string, description?: string): Document {
   return {
-    schemaVersion: 1,
+    schemaVersion,
     revision: 1,
     root: 'root',
     assets: {},
     nodes: {
       root: {
         id: 'root',
-        type: 'section',
+        type: 'artifact',
         revision: 1,
         children: [],
-        data: validated(fields.section, { title }),
+        data: validated(fields.artifact, { title, description }),
       },
     },
   };
@@ -212,7 +212,8 @@ function validateNode(
     content.inline(text, onIssue && ((href) => checkInlineLink(doc, content, href, node, field, onIssue)));
   };
   if (node.type === 'text' || node.type === 'item') checkInline(node.data.text, 'text');
-  if (node.type === 'section' && node.data.description) checkInline(node.data.description, 'description');
+  if ((node.type === 'section' || node.type === 'artifact') && node.data.description)
+    checkInline(node.data.description, 'description');
   if (node.type === 'diff') content.patch(node);
   if (node.type === 'image' || node.type === 'video') {
     if (assetAt(doc, node.data.asset).kind !== node.type)
@@ -266,9 +267,13 @@ export function validateDocument(
   const report = onIssue ?? fail;
   const root = Object.hasOwn(doc.nodes, doc.root) ? doc.nodes[doc.root] : undefined;
   if (!root) report(new ArtifactError('NODE_NOT_FOUND', 'Node does not exist.', { id: doc.root }));
-  else if (root.type !== 'section')
+  else if (root.type !== 'artifact')
     report(
-      new ArtifactError('INVALID_TREE', 'The document root must be a section.', onIssue && { id: doc.root }),
+      new ArtifactError(
+        'INVALID_TREE',
+        'The document root must be an artifact.',
+        onIssue && { id: doc.root },
+      ),
     );
   const content = inspectContent(cacheInline);
   const visited = new Set<string>();

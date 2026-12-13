@@ -92,7 +92,7 @@ test('reports independent export, reference, and original-file issues together',
   const patch = 'diff --git a/src.ts b/src.ts\n--- a/src.ts\n+++ b/src.ts\n@@ -1 +1 @@\n-slow\n+fast\n';
   const validDiff = diffAnchor('patch', 'after', 'src.ts', 1);
   const invalidDiff = diffAnchor('patch', 'after', 'src.ts', 2);
-  doc.nodes.root!.children.push('comparison', 'patch');
+  doc.nodes.evidence!.children.push('comparison', 'patch');
   doc.nodes.comparison = { id: 'comparison', type: 'compare', revision: 1, children: ['before'], data: {} };
   doc.nodes.before = {
     id: 'before',

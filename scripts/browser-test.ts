@@ -59,6 +59,7 @@ try {
       {
         op: 'add',
         type: 'list',
+        parent: 'evidence',
         id: 'checks',
         data: { title: 'Checks' },
       },
@@ -74,15 +75,15 @@ try {
   const browserPath = Bun.env.ARTIFACT_TEST_BROWSER_PATH ?? Bun.env.BUN_CHROME_PATH;
   if (browserPath) Bun.env.BUN_CHROME_PATH = browserPath;
   await ok(
-    ['add', artifactId, 'mermaid', '--id', 'diagram', '--input', '-'],
+    ['add', artifactId, 'mermaid', '--parent', 'evidence', '--id', 'diagram', '--input', '-'],
     'flowchart TD\n  A[Start] --> B[Export]',
   );
   await ok(
-    ['add', artifactId, 'mermaid', '--id', 'invalid-diagram', '--input', '-'],
+    ['add', artifactId, 'mermaid', '--parent', 'evidence', '--id', 'invalid-diagram', '--input', '-'],
     'This is not a Mermaid diagram.',
   );
   await ok(
-    ['add', artifactId, 'mermaid', '--id', 'sequence', '--input', '-'],
+    ['add', artifactId, 'mermaid', '--parent', 'evidence', '--id', 'sequence', '--input', '-'],
     'sequenceDiagram\n  A->>B: Export',
   );
   const out = join(folder, 'offline.html');
@@ -293,7 +294,7 @@ try {
         findingPadding: '8px',
         unorderedList: { marker: '•', bodySize: '20px', gap: '12px', padding: '8px' },
         contentsBorders: ['0px', '0px'],
-        headerGaps: ['24px', '24px'],
+        headerGaps: ['24px', '48px'],
         sectionDivider: 'none',
         findingDividers: ['0px', '1px'],
         control: '44px',

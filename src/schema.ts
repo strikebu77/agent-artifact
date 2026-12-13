@@ -24,7 +24,9 @@ const geometry = z.discriminatedUnion('shape', [
   }),
 ]);
 
+export const schemaVersion = 2;
 export const fields = {
+  artifact: z.strictObject({ title: label, description: label.optional() }),
   section: z.strictObject({ title: label, description: label.optional() }),
   row: z.strictObject({ columns: z.int().min(2).max(6).optional() }),
   text: z.strictObject({ title, text: label }),
@@ -133,7 +135,7 @@ export const assetSchema = z.strictObject({
 export type Asset = z.infer<typeof assetSchema>;
 
 export const documentSchema = z.strictObject({
-  schemaVersion: z.literal(1),
+  schemaVersion: z.literal(schemaVersion),
   revision,
   root: id,
   nodes: z.record(id, nodeSchema),
@@ -157,6 +159,7 @@ const content = [
   'findings',
 ] as const;
 export const childrenOf: Partial<Record<NodeType, readonly NodeType[]>> = {
+  artifact: ['section'],
   section: content,
   row: ['text', 'image', 'video', 'chart', 'compare'],
   list: ['item'],

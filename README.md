@@ -51,12 +51,12 @@ artifact add release-review section --id evidence --title 'Evidence'
 artifact add release-review row --id screenshots --parent evidence --columns 2
 artifact add release-review image --id screen --parent screenshots --source ./capture.png --alt 'Export settings'
 artifact add release-review arrow --id cue-arrow --parent screen --from 0.2,0.3 --to 0.5,0.6 --pattern dashed --description 'Export button'
-artifact add release-review video --id demo --source ./demo.mov --title 'Export demo'
+artifact add release-review video --parent evidence --id demo --source ./demo.mov --title 'Export demo'
 artifact add release-review cue --parent demo --start 00:01.250 --end 00:03 --description 'The progress indicator appears'
 artifact outline release-review --depth 2
 artifact get release-review --id cue-arrow --field description
 artifact update release-review --id cue-arrow --if-revision 1 --field description --value 'The Export button'
-git diff | artifact add release-review diff --title 'Patch' --input -
+git diff | artifact add release-review diff --parent evidence --title 'Patch' --input -
 artifact validate release-review
 artifact export release-review --format html
 artifact export release-review --format md
@@ -70,7 +70,7 @@ Inline links to `#node:`, `#code:`, and `#diff:` targets must resolve at export 
 
 `update`, `move` and `remove` take the node revision returned by `get` or `outline`. `move` accepts `--parent` and an optional sibling `--before` or `--after`. `get` and `update` support `--lines START:END` for text fields with 1-based inclusive positions in the stored text. `--value-json` updates arrays, objects, numbers and booleans. Use `--unset` to remove an optional field, such as a cue's end time. `artifact --help` and `artifact add --help` return a JSON command catalog.
 
-Reusing a removed node ID continues its revision sequence. Always use the revision returned by the CLI. The optional `removedRevisions` map in `artifact.json` retains only the last revision of each removed ID, including descendants. Older manifests remain readable. CLI versions predating this field cannot read a manifest that contains it.
+Reusing a removed node ID continues its revision sequence. Always use the revision returned by the CLI. The optional `removedRevisions` map in `artifact.json` retains only the last revision of each removed ID, including descendants. Schema version 2 starts with an `artifact` root containing only titled sections. Version 1 manifests are unsupported. Use `create --description` or update the root description. Attach blocks to sections with `--parent`.
 
 `validate` checks the manifest, document structure, export requirements such as complete image comparisons, internal references, and the size and SHA-256 of every registered original. Inline links to built-in `#node:`, `#code:`, and `#diff:` anchors are checked locally. A valid artifact returns its `revision` and an empty `issues` array. If validation finds problems in a readable manifest, it exits with code `1` and puts the revision and issue list under `error` with code `VALIDATION_FAILED`. Missing or unparseable manifests use the usual structured read or schema errors. Validation runs offline without rendering, decoding media, or creating output files.
 

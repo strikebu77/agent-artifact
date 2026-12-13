@@ -64,8 +64,8 @@ export async function withArtifactLock<T>(root: string, operation: () => Promise
   }
 }
 
-export async function createArtifact(root: string, title: string) {
-  const doc = newDocument(title);
+export async function createArtifact(root: string, title: string, description?: string) {
+  const doc = newDocument(title, description);
   await mkdir(root, { recursive: true });
   return withArtifactLock(root, async () => {
     if (await Bun.file(manifest(root)).exists())

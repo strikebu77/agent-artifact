@@ -15,10 +15,10 @@ test('a concurrent reader of the lock cannot turn a saved edit into an error', a
       // Hold the shared lock another process can briefly acquire while trying to become a writer.
       reader.exec('BEGIN');
       reader.query('SELECT count(*) FROM sqlite_schema').get();
-      const add = await cli(['add', 'report', 'text', '--id', 'summary', '--text', 'First']);
-      expect(await ok(['get', 'report', '--id', 'summary'])).toMatchObject({ data: { text: 'First' } });
+      const add = await cli(['add', 'report', 'section', '--id', 'summary', '--title', 'First']);
+      expect(await ok(['get', 'report', '--id', 'summary'])).toMatchObject({ data: { title: 'First' } });
       expect(add).toMatchObject({ status: 0, body: { ok: true, revision: 2 } });
-      await ok(['add', 'report', 'text', '--id', 'another', '--text', 'Second']);
+      await ok(['add', 'report', 'section', '--id', 'another', '--title', 'Second']);
     } finally {
       reader.close();
     }
@@ -60,6 +60,7 @@ test('a late manifest write failure rolls back new media and leaves the batch re
       {
         op: 'add',
         type: 'image',
+        parent: 'evidence',
         id: 'thumbnail',
         data: { asset: 'thumbnail-file', alt: 'Console thumbnail' },
       },

@@ -1,13 +1,13 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "revision": 2,
   "root": "root",
   "nodes": {
     "root": {
       "id": "root",
-      "type": "section",
+      "type": "artifact",
       "revision": 4,
-      "children": ["summary", "evidence", "review"],
+      "children": ["evidence"],
       "data": {
         "title": "Saved status report"
       }
@@ -25,7 +25,7 @@
       "id": "evidence",
       "type": "section",
       "revision": 3,
-      "children": ["console", "snippet"],
+      "children": ["summary", "console", "snippet", "review"],
       "data": {
         "title": "Evidence"
       }

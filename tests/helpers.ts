@@ -11,7 +11,7 @@ export const directory = async () => realpath(await mkdtemp(join(tmpdir(), 'agen
 export async function savedReport(folder: string) {
   const id = 'saved-report';
   const root = join(folder, '.artifacts', id);
-  await cp(new URL('./fixtures/report-v1/', import.meta.url), root, { recursive: true });
+  await cp(new URL('./fixtures/report-v2/', import.meta.url), root, { recursive: true });
   // Tests may edit the input shape to exercise validation of hand-written manifests.
   const doc: z.input<typeof documentSchema> = documentSchema.parse(
     await Bun.file(join(root, 'artifact.json')).json(),
@@ -119,8 +119,14 @@ export async function fixture(folder: string, allCharts = false) {
   const operations = [
     { op: 'import', id: 'screen-file', source: png },
     { op: 'import', id: 'video-file', source: mp4 },
-    { op: 'add', id: 'summary', type: 'text', data: { text: '**Faster** export and clear progress.' } },
     { op: 'add', id: 'evidence', type: 'section', data: { title: 'Evidence' } },
+    {
+      op: 'add',
+      id: 'summary',
+      parent: 'evidence',
+      type: 'text',
+      data: { text: '**Faster** export and clear progress.' },
+    },
     { op: 'add', id: 'row', parent: 'evidence', type: 'row', data: { columns: 2 } },
     {
       op: 'add',
@@ -172,18 +178,20 @@ export async function fixture(folder: string, allCharts = false) {
     {
       op: 'add',
       id: 'code',
+      parent: 'evidence',
       type: 'code',
       data: { title: 'Code', language: 'ts', source: 'const x = "</script><img src=x>";\nexport { x };' },
     },
     {
       op: 'add',
       id: 'patch',
+      parent: 'evidence',
       type: 'diff',
       data: {
         patch: 'diff --git a/src.ts b/src.ts\n--- a/src.ts\n+++ b/src.ts\n@@ -1 +1 @@\n-slow\n+fast\n',
       },
     },
-    { op: 'add', id: 'review', type: 'findings', data: {} },
+    { op: 'add', id: 'review', parent: 'evidence', type: 'findings', data: {} },
     {
       op: 'add',
       id: 'finding',

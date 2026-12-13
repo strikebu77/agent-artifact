@@ -3,7 +3,7 @@ import type { DocNode } from '../../../schema.ts';
 import type { RenderContext } from '../../context.ts';
 import { heading } from '../elements.ts';
 
-type Section = Extract<DocNode, { type: 'section' }>;
+type Section = Extract<DocNode, { type: 'section' | 'artifact' }>;
 
 function sectionList(context: RenderContext, section: Section): string {
   const sections = context.children(section).filter((child) => child.type === 'section');

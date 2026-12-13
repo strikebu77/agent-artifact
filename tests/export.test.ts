@@ -147,7 +147,7 @@ test('HTML embeds a deterministic favicon for the exported report version', asyn
   expect(original).toContain('<rect width="2.75" height="2.75" class="report-icon-shape"/>');
   expect(original.match(/<(?:rect|circle)\b[^>]* class="report-icon-shape"\/><\/g>/g)).toHaveLength(9);
   expect(await exportIcon('copy.html')).toBe(original);
-  await client.ok(['add', artifactId, 'text', '--id', 'notes', '--text', 'New notes']);
+  await client.ok(['add', artifactId, 'section', '--id', 'notes', '--title', 'New notes']);
   expect(await exportIcon('report.html')).not.toBe(original);
 });
 
@@ -200,9 +200,14 @@ test('Markdown exposes referenced line anchors once without modifying code or di
         field: 'description',
         value: '[code](#code%3Asnippet%3A11)',
       },
-      { op: 'add', type: 'diff', id: 'patch', data: { patch } },
-      { op: 'add', type: 'text', data: { text: '[line](#code:snippet:11) `[literal](#code:snippet:10)`' } },
-      { op: 'add', type: 'list', id: 'links', data: {} },
+      { op: 'add', parent: 'evidence', type: 'diff', id: 'patch', data: { patch } },
+      {
+        op: 'add',
+        parent: 'evidence',
+        type: 'text',
+        data: { text: '[line](#code:snippet:11) `[literal](#code:snippet:10)`' },
+      },
+      { op: 'add', parent: 'evidence', type: 'list', id: 'links', data: {} },
       { op: 'add', type: 'item', parent: 'links', data: { text: `[change](#${diff})` } },
     ]),
   );
@@ -221,14 +226,23 @@ test('Markdown exposes referenced line anchors once without modifying code or di
 test('built-in link targets must exist at export time but can be added later while editing', async () => {
   const id = 'links';
   await client.ok(['create', id]);
-  await client.ok(['add', id, 'text', '--text', '[line](#code:future:1) [viewer](#code)']);
+  await client.ok(['add', id, 'section', '--id', 'main', '--title', 'Main']);
+  await client.ok([
+    'add',
+    id,
+    'text',
+    '--parent',
+    'main',
+    '--text',
+    '[line](#code:future:1) [viewer](#code)',
+  ]);
   for (const format of ['md', 'html']) {
     expect(await client.cli(['export', id, '--format', format])).toMatchObject({
       status: 1,
       body: { error: { code: 'INVALID_LINK_TARGET', href: '#code:future:1' } },
     });
   }
-  await client.ok(['add', id, 'code', '--id', 'future', '--input', '-'], 'line');
+  await client.ok(['add', id, 'code', '--parent', 'main', '--id', 'future', '--input', '-'], 'line');
   await client.ok(['export', id, '--format', 'html']);
 });
 
@@ -279,7 +293,7 @@ test('exports offline HTML and a Markdown bundle with annotated images', async (
   expectBarChart(/<svg\b[^>]*>\s*<title>bar<\/title>[\s\S]*?<\/svg>/.exec(html)?.[0] ?? '');
 
   await client.ok(
-    ['add', artifactId, 'mermaid', '--id', 'diagram', '--input', '-'],
+    ['add', artifactId, 'mermaid', '--parent', 'evidence', '--id', 'diagram', '--input', '-'],
     'flowchart TD\n  A[Start] --> B[Export]',
   );
   const out = join(folder, 'md');
@@ -413,10 +427,14 @@ test('concurrent first exports can publish the same new Markdown directory', asy
 test('Markdown republishing drops obsolete generated assets and preserves unrelated files', async () => {
   const id = 'r';
   await client.ok(['create', id]);
+  await client.ok(['add', id, 'section', '--id', 'main', '--title', 'Main']);
   const userFile = 'assets/' + 'a'.repeat(64) + '.svg';
-  await client.ok(['add', id, 'code', '--id', 'sample', '--input', '-'], `![example](${userFile})`);
+  await client.ok(
+    ['add', id, 'code', '--parent', 'main', '--id', 'sample', '--input', '-'],
+    `![example](${userFile})`,
+  );
   const chart = { kind: 'line', title: 'Chart', description: 'Data', series: [] };
-  await client.ok(['add', id, 'chart', '--id', 'plot', '--data', JSON.stringify(chart)]);
+  await client.ok(['add', id, 'chart', '--parent', 'main', '--id', 'plot', '--data', JSON.stringify(chart)]);
   const args = ['export', id, '--format', 'md'];
   const { path, entry } = await client.markdown(id);
   const assets = join(path, 'assets');
@@ -428,7 +446,7 @@ test('Markdown republishing drops obsolete generated assets and preserves unrela
   await client.ok(['remove', id, '--id', 'sample', '--if-revision', '1']);
   expect((await client.cli([...args, '--max-size', '1'])).body.error?.code).toBe('EXPORT_TOO_LARGE');
   expect(await Bun.file(join(assets, generated!)).exists()).toBe(true);
-  const result = await client.markdown(id, '--max-size', '50');
+  const result = await client.markdown(id, '--max-size', '64');
   expect(result.bytes).toBe(Bun.file(entry).size);
   expect(await readdir(assets)).toEqual([userFile.slice('assets/'.length)]);
   expect(await Bun.file(join(path, userFile)).text()).toBe('User SVG');
@@ -545,7 +563,10 @@ test('a comparison can be edited in stages and exports only with exactly two ima
   });
   await client.ok(
     args,
-    JSON.stringify([{ op: 'add', type: 'compare', id: 'comparison', data: {} }, image('before')]),
+    JSON.stringify([
+      { op: 'add', parent: 'evidence', type: 'compare', id: 'comparison', data: {} },
+      image('before'),
+    ]),
   );
   for (const format of ['html', 'md']) {
     expect(
@@ -575,7 +596,19 @@ test('supports importing an image on stdin and adding the block in one operation
   const artifactId = await fixture(folder);
   const png = await Bun.file(join(folder, 'capture.png')).bytes();
   const result = await client.ok(
-    ['add', artifactId, 'image', '--id', 'inline', '--alt', 'Inline PNG', '--source', '-'],
+    [
+      'add',
+      artifactId,
+      'image',
+      '--parent',
+      'evidence',
+      '--id',
+      'inline',
+      '--alt',
+      'Inline PNG',
+      '--source',
+      '-',
+    ],
     png,
   );
   const asset = z.looseObject({ id: z.string(), kind: z.literal('image') }).parse(result.asset);
