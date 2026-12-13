@@ -93,3 +93,15 @@ test('area fills break across gaps', async () => {
   });
   expect(html.includes('Z M ')).toBe(true);
 });
+test('donut shares pie constraints', async () => {
+  const data = {
+    kind: 'donut',
+    title: 'Size',
+    description: 'Parts',
+    series: [{ name: 'S', points: [{ x: 'One', y: 5 }] }],
+  };
+  expect((await render('chart', data)).html.includes('r="70"')).toBe(true);
+  await expect(
+    render('chart', { ...data, thresholds: [{ label: 'Limit', value: 1 }] }),
+  ).rejects.toMatchObject({ code: 'INVALID_CHART' });
+});

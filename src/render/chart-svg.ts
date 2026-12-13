@@ -169,12 +169,17 @@ function cartesian(chart: Chart, theme: typeof defaultTheme): string {
 
 export function chartSvg(chart: Chart, theme = defaultTheme) {
   const hasData = chart.series.some((series) =>
-    series.points.some((point) => point.y !== null && (chart.kind !== 'pie' || point.y > 0)),
+    series.points.some(
+      (point) => point.y !== null && ((chart.kind !== 'pie' && chart.kind !== 'donut') || point.y > 0),
+    ),
   );
   const body = !hasData
     ? label(width / 2, height / 2, 'No data')
-    : chart.kind === 'pie'
-      ? pie(chart, theme)
+    : chart.kind === 'pie' || chart.kind === 'donut'
+      ? pie(chart, theme) +
+        (chart.kind === 'donut'
+          ? `<circle cx="${width / 2}" cy="${height / 2}" r="70" fill="${theme.surface}"/>`
+          : '')
       : cartesian(chart, theme);
   const entries = hasData ? chartLegend(chart, theme) : [];
   const totalHeight = height + 40 + Math.ceil(entries.length / 2) * 36;
@@ -190,7 +195,7 @@ export function chartSvg(chart: Chart, theme = defaultTheme) {
 
 function chartLegend(chart: Chart, theme: typeof defaultTheme) {
   const names =
-    chart.kind === 'pie'
+    chart.kind === 'pie' || chart.kind === 'donut'
       ? (chart.series[0]?.points
           .filter((point) => point.y !== null && point.y > 0)
           .map((point) => String(point.x)) ?? [])

@@ -81,7 +81,7 @@ export const fields = {
   chart: z.strictObject({
     title: label,
     description: label,
-    kind: z.enum(['bar', 'line', 'area', 'scatter', 'pie']),
+    kind: z.enum(['bar', 'line', 'area', 'scatter', 'pie', 'donut']),
     thresholds: z.array(z.strictObject({ value: z.number(), label })).optional(),
     xLabel: label.optional(),
     yLabel: label.optional(),

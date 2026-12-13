@@ -260,12 +260,12 @@ function validateNode(
   if (node.type === 'chart') {
     const { kind, series } = node.data;
     if (
-      kind === 'pie' &&
+      (kind === 'pie' || kind === 'donut') &&
       (series.length > 1 || series.some((s) => s.points.some((p) => p.y !== null && p.y < 0)))
     ) {
       invalid('INVALID_CHART', 'Pie charts accept one series of nonnegative values.', 'series');
     }
-    if (kind === 'pie' && node.data.thresholds?.length)
+    if ((kind === 'pie' || kind === 'donut') && node.data.thresholds?.length)
       invalid('INVALID_CHART', 'Pie charts have no threshold axis.', 'thresholds');
     if (kind === 'scatter' && series.some((s) => s.points.some((p) => typeof p.x !== 'number'))) {
       invalid('INVALID_CHART', 'Scatter plots require numeric x values.', 'series');
