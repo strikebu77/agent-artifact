@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { mkdir, rm } from 'node:fs/promises';
-import { artifactCli, directory } from './helpers.ts';
+import { artifactCli, directory, savedReport } from './helpers.ts';
 
 let folder: string;
 let client: ReturnType<typeof artifactCli>;
@@ -132,6 +132,31 @@ test('reads and edits a specific field with structured schema discovery and erro
     expected: 1,
     actual: 2,
   });
+});
+
+test('get applies line ranges to text fields on assets and rejects non-text selections', async () => {
+  const saved = await savedReport(folder);
+  const manifest = Bun.file(join(saved.root, 'artifact.json'));
+  const doc = await manifest.json();
+  doc.assets['console-file'].name = 'console\noutput.png';
+  await Bun.write(manifest, JSON.stringify(doc));
+  const get = ['get', saved.id, '--id', 'console-file'];
+  expect(await client.ok([...get, '--field', 'width'])).toEqual({ ok: true, id: 'console-file', value: 32 });
+  expect(await client.ok([...get, '--field', 'name', '--lines', '2'])).toEqual({
+    ok: true,
+    id: 'console-file',
+    value: 'output.png',
+  });
+  for (const options of [
+    ['--field', 'width', '--lines', '2:5'],
+    ['--field', 'name', '--lines', '3'],
+    ['--lines', '1'],
+  ]) {
+    expect(await client.cli([...get, ...options])).toMatchObject({
+      status: 1,
+      body: { error: { code: 'INVALID_RANGE' } },
+    });
+  }
 });
 
 test('add preserves precedence between JSON properties, direct flags and input', async () => {

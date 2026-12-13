@@ -254,25 +254,23 @@ export async function run(args: string[]): Promise<unknown> {
     .action(async (id, options) => {
       const doc = await readDocument(await artifactDirectory(id));
       checkUniqueId(doc, options.id);
-      if (Object.hasOwn(doc.assets, options.id)) {
-        const asset = assetAt(doc, options.id);
-        result = options.field ? { id: asset.id, value: fieldAt(asset, options.field) } : asset;
-        return;
-      }
-      const node = nodeAt(doc, options.id);
-      if (!options.field && !options.lines) {
-        result = node;
-        return;
-      }
-      let value = fieldAt(node.data, options.field ?? 'source');
+      const item = Object.hasOwn(doc.assets, options.id) ? assetAt(doc, options.id) : nodeAt(doc, options.id);
       const lines = range(options.lines);
+      if (options.field === undefined && !lines) {
+        result = item;
+        return;
+      }
+      const isNode = 'data' in item;
+      if (!isNode && options.field === undefined)
+        throw new ArtifactError('INVALID_RANGE', 'Select a text field with --field to read asset lines.');
+      let value = fieldAt(isNode ? item.data : item, options.field ?? 'source');
       if (lines) {
         if (typeof value !== 'string')
           throw new ArtifactError('INVALID_RANGE', 'Line ranges apply to text only.');
         const [start, end] = lineOffsets(value, lines);
         value = value.slice(start, end);
       }
-      result = { id: node.id, revision: node.revision, value };
+      result = isNode ? { id: item.id, revision: item.revision, value } : { id: item.id, value };
     });
   program
     .command('schema [type]')
