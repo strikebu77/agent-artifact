@@ -52,6 +52,25 @@ test('export protects originals and the manifest through filesystem aliases', as
   expect(await Bun.file(join(root, 'exports', 'safe.html')).exists()).toBe(true);
 });
 
+test('reserved directory names respect filesystem case rules even before creation', async () => {
+  await client.ok(['create', 'report']);
+  const root = join(folder, '.artifacts', 'report');
+  await rm(join(root, '.artifact-cache'), { recursive: true });
+  const alias = join(folder, 'alias');
+  await symlink(root, alias);
+  const foldsCase = await Bun.file(join(root, 'ARTIFACT.JSON')).exists();
+  for (const [format, path] of [
+    ['html', join(alias, 'ASSETS')],
+    ['md', join(alias, '.Artifact-Cache', 'bundle')],
+  ] as const) {
+    const result = await client.cli(['export', 'report', '--format', format, '--out', path]);
+    if (foldsCase)
+      expect(result).toMatchObject({ status: 1, body: { error: { code: 'INVALID_OUTPUT', path } } });
+    else expect(result).toMatchObject({ status: 0, body: { ok: true, path } });
+  }
+  if (foldsCase) expect(await readdir(root)).toEqual(['artifact.json']);
+});
+
 function expectBarChart(svg: string) {
   const bars = [...svg.matchAll(/<rect\b([^>]*)>\s*<title>([^<]+)<\/title>\s*<\/rect>/g)].map(
     ([, attributes = '', label]) => {
