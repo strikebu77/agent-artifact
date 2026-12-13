@@ -30,22 +30,23 @@ test('validates a saved artifact without creating a cache or invoking media tool
 
 test('validation, cached exports and duplicate imports reject damaged originals', async () => {
   const { id, root } = await savedReport(folder);
-  const asset = await client.ok(['get', id, '--id', 'console-file']);
+  const asset = await client.getAsset(id, 'console-file');
   const original = join(root, 'assets', asset.hash);
   const bytes = await Bun.file(original).bytes();
   const clean = join(folder, 'clean.png');
   await Bun.write(clean, bytes);
   const manifest = Bun.file(join(root, 'artifact.json'));
   const before = await manifest.text();
-  const exported = await client.ok(['export', id, '--format', 'html']);
-  const published = await Bun.file(exported.path).bytes();
+  const path = join(folder, 'published.html');
+  await client.ok(['export', id, '--format', 'html', '--out', path]);
+  const published = await Bun.file(path).bytes();
   for (const damaged of [new Uint8Array(), new Uint8Array(bytes.length)]) {
     await Bun.write(original, damaged);
     expect(await client.cli(['validate', id])).toMatchObject({
       status: 1,
       body: { error: { code: 'VALIDATION_FAILED', issues: [{ code: 'ASSET_CORRUPT', id: asset.id }] } },
     });
-    expect(await client.cli(['export', id, '--format', 'html'])).toMatchObject({
+    expect(await client.cli(['export', id, '--format', 'html', '--out', path])).toMatchObject({
       status: 1,
       body: { error: { code: 'ASSET_CORRUPT', id: asset.id } },
     });
@@ -55,7 +56,7 @@ test('validation, cached exports and duplicate imports reject damaged originals'
     });
     expect(await Bun.file(original).bytes()).toEqual(damaged);
     expect(await manifest.text()).toBe(before);
-    expect(await Bun.file(exported.path).bytes()).toEqual(published);
+    expect(await Bun.file(path).bytes()).toEqual(published);
   }
   await rm(original);
   await client.ok(['import', id, clean, '--id', 'copy']);
@@ -127,8 +128,8 @@ test('reports independent export, reference, and original-file issues together',
     status: 1,
     body: { ok: false, error: { code: 'VALIDATION_FAILED', revision: doc.revision } },
   });
-  expect(response.body.error.issues).toHaveLength(8);
-  expect(response.body.error.issues).toEqual(
+  expect(response.body.error?.issues).toHaveLength(8);
+  expect(response.body.error?.issues).toEqual(
     expect.arrayContaining([
       expect.objectContaining({ code: 'COMPARE_ITEMS', id: 'comparison' }),
       ...['#node:missing', '#code:snippet:9', `#${invalidDiff}`].map((href) =>

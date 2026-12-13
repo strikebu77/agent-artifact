@@ -5,7 +5,7 @@ import { artifactCli, directory, savedReport } from './helpers.ts';
 
 test('a saved version 1 report can be read, edited and exported with its original media', async () => {
   const folder = await directory();
-  const { ok } = artifactCli(folder);
+  const { ok, getAsset, markdown } = artifactCli(folder);
   try {
     const { id: artifactId, root } = await savedReport(folder);
     const outline = await ok(['outline', artifactId, '--depth', '2']);
@@ -17,7 +17,7 @@ test('a saved version 1 report can be read, edited and exported with its origina
         { id: 'review', children: [{ id: 'finding' }] },
       ],
     });
-    const original = await ok(['get', artifactId, '--id', 'console-file']);
+    const original = await getAsset(artifactId, 'console-file');
     expect(original).toMatchObject({ name: 'console.png', kind: 'image', width: 32, height: 24 });
     const asset = Bun.file(join(root, 'assets', original.hash));
     const assetBytes = await asset.bytes();
@@ -60,7 +60,7 @@ test('a saved version 1 report can be read, edited and exported with its origina
     expect(await asset.bytes()).toEqual(assetBytes);
 
     const out = join(folder, 'after');
-    const report = await ok(['export', artifactId, '--format', 'md', '--out', out]);
+    const report = await markdown(artifactId, '--out', out);
     expect(report.revision).toBe(3);
     const md = await Bun.file(report.entry).text();
     expect(md).toContain('const port = 8080;\nserve(port);\n');

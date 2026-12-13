@@ -1,7 +1,9 @@
 import { cp, mkdtemp, realpath } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { z } from 'zod';
 import { mediaCommand } from '../src/media.ts';
+import { assetSchema } from '../src/schema.ts';
 
 const source = join(import.meta.dir, '../src/cli.ts');
 export const directory = async () => realpath(await mkdtemp(join(tmpdir(), 'agent-artifact-')));
@@ -12,6 +14,22 @@ export async function savedReport(folder: string) {
   await cp(new URL('./fixtures/report-v1/', import.meta.url), root, { recursive: true });
   return { id, root };
 }
+
+const response = z.discriminatedUnion('ok', [
+  z.looseObject({
+    ok: z.literal(true),
+    error: z.never().optional(),
+    revision: z.int().positive().optional(),
+  }),
+  z.looseObject({ ok: z.literal(false), error: z.looseObject({ code: z.string(), message: z.string() }) }),
+]);
+const assetResponse = assetSchema.extend({ ok: z.literal(true) });
+const markdownResponse = z.looseObject({
+  format: z.literal('md'),
+  path: z.string(),
+  entry: z.string(),
+  bytes: z.int().nonnegative(),
+});
 
 export function artifactCli(cwd: string, configHome = join(cwd, '.config')) {
   async function cli(args: string[], input?: string | Uint8Array, env?: NodeJS.ProcessEnv) {
@@ -34,16 +52,28 @@ export function artifactCli(cwd: string, configHome = join(cwd, '.config')) {
       child.exited,
     ]);
     if (stderr) throw new Error(stderr);
-    return { status, body: JSON.parse(out) };
+    const body = response.parse(JSON.parse(out));
+    const expectedStatus = body.ok ? 0 : body.error.code === 'REVISION_CONFLICT' ? 3 : 1;
+    if (status !== expectedStatus)
+      throw new Error(`Inconsistent CLI response for exit code ${status}: ${out}`);
+    return { status, body };
   }
 
   async function ok(args: string[], input?: string | Uint8Array) {
     const result = await cli(args, input);
-    if (result.status !== 0 || !result.body.ok) throw new Error(JSON.stringify(result));
+    if (!result.body.ok) throw new Error(JSON.stringify(result));
     return result.body;
   }
 
-  return { cli, ok };
+  async function getAsset(artifactId: string, id: string) {
+    return assetResponse.parse(await ok(['get', artifactId, '--id', id]));
+  }
+
+  async function markdown(artifactId: string, ...flags: string[]) {
+    return markdownResponse.parse(await ok(['export', artifactId, '--format', 'md', ...flags]));
+  }
+
+  return { cli, ok, getAsset, markdown };
 }
 
 export async function fixture(folder: string, allCharts = false) {

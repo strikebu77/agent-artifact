@@ -6,7 +6,7 @@ import { artifactCli, directory, savedReport } from './helpers.ts';
 
 test('a late manifest write failure rolls back new media and leaves the batch retryable', async () => {
   const folder = await directory();
-  const { ok } = artifactCli(folder);
+  const { ok, getAsset } = artifactCli(folder);
   try {
     const { id: artifactId, root } = await savedReport(folder);
     // Warm up the store so the before/after comparison includes its lock files.
@@ -25,7 +25,7 @@ test('a late manifest write failure rolls back new media and leaves the batch re
     const manifest = Bun.file(join(root, 'artifact.json'));
     const previous = await manifest.text();
     const entries = (await readdir(root, { recursive: true })).sort();
-    const existing = await ok(['get', artifactId, '--id', 'console-file']);
+    const existing = await getAsset(artifactId, 'console-file');
     const original = join(root, 'assets', existing.hash);
     const originalBytes = await Bun.file(original).bytes();
     const newImage = Uint8Array.from(await Bun.file(original).image().resize(16, 12).png().bytes());
@@ -72,8 +72,10 @@ test('a late manifest write failure rolls back new media and leaves the batch re
       { id: 'thumbnail-file' },
       { id: 'thumbnail' },
     ]);
-    expect((await ok(['get', artifactId, '--id', 'console-copy'])).hash).toBe(existing.hash);
-    expect((await ok(['get', artifactId, '--id', 'thumbnail'])).data.asset).toBe('thumbnail-file');
+    expect((await getAsset(artifactId, 'console-copy')).hash).toBe(existing.hash);
+    expect((await ok(['get', artifactId, '--id', 'thumbnail'])).data).toMatchObject({
+      asset: 'thumbnail-file',
+    });
     expect(await added.bytes()).toEqual(newImage);
     expect((await readdir(root, { recursive: true })).sort()).toEqual(
       [...entries, join('assets', hash)].sort(),
@@ -85,13 +87,13 @@ test('a late manifest write failure rolls back new media and leaves the batch re
 
 test('a later invalid import cleans previously staged media and leaves the report intact', async () => {
   const folder = await directory();
-  const { cli, ok } = artifactCli(folder);
+  const { cli, getAsset } = artifactCli(folder);
   try {
     const { id: artifactId, root } = await savedReport(folder);
     const manifest = Bun.file(join(root, 'artifact.json'));
     const previous = await manifest.text();
     const entries = (await readdir(root, { recursive: true })).sort();
-    const asset = await ok(['get', artifactId, '--id', 'console-file']);
+    const asset = await getAsset(artifactId, 'console-file');
     const invalid = join(folder, 'empty.png');
     await Bun.write(invalid, '');
     const batch = [

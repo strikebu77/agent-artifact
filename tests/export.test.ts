@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, spyOn, test } from 'bun:test';
 import { join } from 'node:path';
 import { link, mkdir, readdir, rm, symlink } from 'node:fs/promises';
+import { z } from 'zod';
 import { mediaCommand } from '../src/media.ts';
 import { exportArtifact } from '../src/render/export.ts';
 import { artifactCli, directory, fixture, savedReport } from './helpers.ts';
@@ -25,7 +26,7 @@ test('export protects originals and the manifest through filesystem aliases', as
   await mkdir(cache);
   await symlink(cache, join(folder, 'cache'));
   await link(manifest, join(folder, 'hardlink'));
-  const original = join(root, 'assets', (await client.ok(['get', id, '--id', 'console-file'])).hash);
+  const original = join(root, 'assets', (await client.getAsset(id, 'console-file')).hash);
   const bytes = await Bun.file(original).bytes();
   const blocked = async (path: string, format = 'html') => {
     const result = await client.cli(['export', id, '--format', format, '--out', path]);
@@ -185,7 +186,7 @@ test('Markdown exposes referenced line anchors once without modifying code or di
     ]),
   );
   await client.ok(['validate', id]);
-  const { entry } = await client.ok(['export', id, '--format', 'md']);
+  const { entry } = await client.markdown(id);
   const md = await Bun.file(entry).text();
   for (const fragment of ['code:snippet:11', diff]) {
     expect(md).toContain(`](#${fragment})`);
@@ -261,7 +262,7 @@ test('exports offline HTML and a Markdown bundle with annotated images', async (
     'flowchart TD\n  A[Start] --> B[Export]',
   );
   const out = join(folder, 'md');
-  const report = await client.ok(['export', artifactId, '--format', 'md', '--out', out]);
+  const report = await client.markdown(artifactId, '--out', out);
   const md = await Bun.file(report.entry).text();
   expect(md).toContain('```mermaid\nflowchart TD');
   expect(md).toContain('1. <a id="node:arrow"></a>Export button');
@@ -325,7 +326,7 @@ test('exports offline HTML and a Markdown bundle with annotated images', async (
   expect(visiblePixels).toBeGreaterThan(10);
   const background = marked.subarray(0, width * 10 * 3);
   expect(background.every((value, index) => Math.abs(value - plain[index]!) <= 4)).toBe(true);
-  expect((await client.ok(['export', artifactId, '--format', 'md', '--out', out])).bytes).toBe(report.bytes);
+  expect((await client.markdown(artifactId, '--out', out)).bytes).toBe(report.bytes);
 }, 30000);
 
 test('a rejected asynchronous write leaves the previous HTML in place', async () => {
@@ -380,7 +381,7 @@ test('Markdown republishing drops obsolete generated assets and preserves unrela
   const chart = { kind: 'line', title: 'Chart', description: 'Data', series: [] };
   await client.ok(['add', id, 'chart', '--id', 'plot', '--data', JSON.stringify(chart)]);
   const args = ['export', id, '--format', 'md'];
-  const { path, entry } = await client.ok(args);
+  const { path, entry } = await client.markdown(id);
   const assets = join(path, 'assets');
   const [generated] = await readdir(assets);
   expect(generated).toEndWith('.svg');
@@ -388,9 +389,9 @@ test('Markdown republishing drops obsolete generated assets and preserves unrela
   await Bun.write(join(path, 'notes.txt'), 'Private notes');
   await client.ok(['remove', id, '--id', 'plot', '--if-revision', '1']);
   await client.ok(['remove', id, '--id', 'sample', '--if-revision', '1']);
-  expect((await client.cli([...args, '--max-size', '1'])).body.error.code).toBe('EXPORT_TOO_LARGE');
+  expect((await client.cli([...args, '--max-size', '1'])).body.error?.code).toBe('EXPORT_TOO_LARGE');
   expect(await Bun.file(join(assets, generated!)).exists()).toBe(true);
-  const result = await client.ok([...args, '--max-size', '50']);
+  const result = await client.markdown(id, '--max-size', '50');
   expect(result.bytes).toBe(Bun.file(entry).size);
   expect(await readdir(assets)).toEqual([userFile.slice('assets/'.length)]);
   expect(await Bun.file(join(path, userFile)).text()).toBe('User SVG');
@@ -399,8 +400,7 @@ test('Markdown republishing drops obsolete generated assets and preserves unrela
 
 test('Markdown republishing removes a deleted video while retaining shared images', async () => {
   const id = await fixture(folder);
-  const args = ['export', id, '--format', 'md'];
-  const { entry, path } = await client.ok(args);
+  const { entry, path } = await client.markdown(id);
   const before = await Bun.file(entry).text();
   const video = /\((assets\/\w+\.webm)\)/.exec(before)![1]!;
   const image = /\((assets\/\w+\.webp)\)/.exec(before)![1]!;
@@ -412,7 +412,7 @@ test('Markdown republishing removes a deleted video while retaining shared image
       { op: 'remove', id: 'movie', ifRevision: 2 },
     ]),
   );
-  await client.ok(args);
+  await client.markdown(id);
   expect(await Bun.file(join(path, video)).exists()).toBe(false);
   expect(await Bun.file(join(path, image)).exists()).toBe(true);
 }, 30000);
@@ -420,7 +420,7 @@ test('Markdown republishing removes a deleted video while retaining shared image
 test('the Markdown size limit counts media and preserves an existing bundle', async () => {
   const artifactId = await fixture(folder);
   const out = join(folder, 'published');
-  const report = await client.ok(['export', artifactId, '--format', 'md', '--out', out]);
+  const report = await client.markdown(artifactId, '--out', out);
   const entries = (await readdir(join(out, 'assets'))).sort();
   const existing = await Promise.all(entries.map((name) => Bun.file(join(out, 'assets', name)).bytes()));
   const md = await Bun.file(report.entry).text();
@@ -454,7 +454,7 @@ test('export reports a missing original and preserves the published HTML even wi
   const out = join(folder, 'published.html');
   await client.ok(['export', artifactId, '--format', 'html', '--out', out]);
   const before = await Bun.file(out).bytes();
-  const original = await client.ok(['get', artifactId, '--id', 'console-file']);
+  const original = await client.getAsset(artifactId, 'console-file');
   await rm(join(root, 'assets', original.hash));
 
   expect(await client.cli(['export', artifactId, '--format', 'html', '--out', out])).toMatchObject({
@@ -541,8 +541,8 @@ test('supports importing an image on stdin and adding the block in one operation
     ['add', artifactId, 'image', '--id', 'inline', '--alt', 'Inline PNG', '--source', '-'],
     png,
   );
-  expect(result.asset.kind).toBe('image');
-  expect((await client.ok(['get', artifactId, '--id', 'inline'])).data.asset).toBe(result.asset.id);
+  const asset = z.looseObject({ id: z.string(), kind: z.literal('image') }).parse(result.asset);
+  expect((await client.ok(['get', artifactId, '--id', 'inline'])).data).toMatchObject({ asset: asset.id });
 });
 
 test('video duration and reference integrity are enforced on edits', async () => {
@@ -560,7 +560,7 @@ test('video duration and reference integrity are enforced on edits', async () =>
     '--value-json',
     '10000',
   ]);
-  expect(invalid.body.error.code).toBe('INVALID_TIMECODE');
+  expect(invalid.body.error?.code).toBe('INVALID_TIMECODE');
   await client.ok([
     'update',
     artifactId,
@@ -572,7 +572,7 @@ test('video duration and reference integrity are enforced on edits', async () =>
     'endMs',
     '--unset',
   ]);
-  expect((await client.ok(['get', artifactId, '--id', 'cue'])).data.endMs).toBeUndefined();
+  expect((await client.ok(['get', artifactId, '--id', 'cue'])).data).not.toHaveProperty('endMs');
   const arrow = await client.ok(['get', artifactId, '--id', 'arrow']);
   const removal = await client.cli([
     'remove',

@@ -98,7 +98,7 @@ test('reads and edits a specific field with structured schema discovery and erro
     '--value',
     '# Embedded heading',
   ]);
-  expect(invalid.body.error.code).toBe('BLOCK_IN_TEXT');
+  expect(invalid.body.error?.code).toBe('BLOCK_IN_TEXT');
   expect((await client.ok(['get', artifactId, '--id', 'summary'])).revision).toBe(1);
   const updated = await client.ok([
     'update',
@@ -206,7 +206,7 @@ test('a rejected batch leaves the exact manifest untouched', async () => {
     { op: 'add', type: 'point', parent: 'new-section', data: {} },
   ];
   const result = await client.cli(['apply', artifactId, '--input', '-'], JSON.stringify(batch));
-  expect(result.body.error.operation).toBe(2);
+  expect(result.body.error?.operation).toBe(2);
   expect(await manifest.text()).toBe(existing);
 });
 
@@ -274,7 +274,7 @@ test('array updates reject properties and gaps without changing the saved revisi
       body: { error: { code: 'UNKNOWN_FIELD', field } },
     });
   }
-  expect((await client.cli([...update('1', 'series.0'), '--unset'])).body.error.code).toBe(
+  expect((await client.cli([...update('1', 'series.0'), '--unset'])).body.error?.code).toBe(
     'INVALID_ARGUMENT',
   );
   expect(await manifest.text()).toBe(before);
@@ -303,7 +303,7 @@ test('tree rejects cycles and moves retain the addressed child', async () => {
     '--parent',
     'child',
   ]);
-  expect(cycle.body.error.code).toBe('INVALID_TREE');
+  expect(cycle.body.error?.code).toBe('INVALID_TREE');
   await client.ok([
     'move',
     artifactId,
@@ -317,7 +317,7 @@ test('tree rejects cycles and moves retain the addressed child', async () => {
     'root',
   ]);
   const outline = await client.ok(['outline', artifactId, '--depth', '1']);
-  expect(outline.children.map((node: { id: string }) => node.id)).toEqual(['child', 'parent']);
+  expect(outline.children).toMatchObject([{ id: 'child' }, { id: 'parent' }]);
 });
 
 test('removing a section removes its descendants and preserves sibling order and revisions', async () => {
@@ -344,7 +344,7 @@ test('removing a section removes its descendants and preserves sibling order and
   expect(removed.results).toEqual([{ id: 'section', removed: true }]);
 
   const outline = await client.ok(['outline', artifactId, '--depth', '1']);
-  expect(outline.revision).toBe(parent.revision + 1);
+  expect(outline.revision).toBe(parent.revision! + 1);
   expect(outline.children).toEqual([
     { id: 'before', revision: 1, type: 'text', preview: 'Before', childCount: 0 },
     { id: 'after', revision: 1, type: 'text', preview: 'After', childCount: 0 },
@@ -375,16 +375,16 @@ test('a reused ID rejects edits from every previous incarnation, even without th
   await client.ok([...edit, '1']);
   await client.ok([...remove, '2']);
   await rm(join(root, '.artifact-cache'), { recursive: true });
-  expect((await client.ok([...add, 'Second'])).node.revision).toBe(3);
+  expect((await client.ok([...add, 'Second'])).node).toMatchObject({ revision: 3 });
   for (const revision of ['1', '2']) {
     expect(await client.cli([...edit, revision])).toMatchObject({
       status: 3,
       body: { error: { code: 'REVISION_CONFLICT', actual: 3 } },
     });
   }
-  expect((await client.ok(['get', artifactId, '--id', 'note'])).data.text).toBe('Second');
+  expect((await client.ok(['get', artifactId, '--id', 'note'])).data).toMatchObject({ text: 'Second' });
   await client.ok([...remove, '3']);
-  expect((await client.ok([...add, 'Third'])).node.revision).toBe(4);
+  expect((await client.ok([...add, 'Third'])).node).toMatchObject({ revision: 4 });
   expect((await client.cli([...remove, '3'])).status).toBe(3);
   await client.ok([...edit, '4']);
 });
@@ -461,9 +461,9 @@ test('line ranges preserve CRLF boundaries, mixed line endings and the final emp
   }
   const update = ['update', artifactId, '--id', 'code', '--field', 'source', '--if-revision'];
   await client.ok([...update, '1', '--lines', '2', '--value', 'next']);
-  expect((await client.ok(get)).data.source).toBe('one\r\nnext\r\nthree\nfour\r\n');
+  expect((await client.ok(get)).data).toMatchObject({ source: 'one\r\nnext\r\nthree\nfour\r\n' });
   await client.ok([...update, '2', '--lines', '3:4', '--value', 'last']);
-  expect((await client.ok(get)).data.source).toBe('one\r\nnext\r\nlast\r\n');
+  expect((await client.ok(get)).data).toMatchObject({ source: 'one\r\nnext\r\nlast\r\n' });
   await client.ok([...update, '3', '--lines', '4', '--value', 'end']);
   expect(await lines('1:4')).toBe('one\r\nnext\r\nlast\r\nend');
 });
@@ -486,7 +486,7 @@ test('a list item can be edited independently and keeps its place', async () => 
   ]);
   const list = await client.ok(['get', artifactId, '--id', 'tasks']);
   expect(list.children).toEqual(['one', 'two']);
-  const exported = await client.ok(['export', artifactId, '--format', 'md', '--out', join(folder, 'list')]);
+  const exported = await client.markdown(artifactId, '--out', join(folder, 'list'));
   expect(await Bun.file(exported.entry).text()).toContain('2. <a id="node:two"></a>**Revised**');
 
   await client.ok([
