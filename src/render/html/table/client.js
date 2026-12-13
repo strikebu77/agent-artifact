@@ -1,6 +1,16 @@
 for (const panel of document.querySelectorAll('[data-table]')) {
   const table = panel.querySelector('table');
   const body = table.tBodies[0];
+  const search = document.createElement('input');
+  search.type = 'search';
+  search.placeholder = 'Filter rows';
+  search.setAttribute('aria-label', search.placeholder);
+  search.oninput = () => {
+    const term = search.value.trim().toLocaleLowerCase();
+    for (const row of body.rows)
+      row.hidden = ![...row.cells].some((cell) => cell.textContent.toLocaleLowerCase().includes(term));
+  };
+  if (body.rows.length) panel.insertBefore(search, table.parentElement);
   const headers = table.tHead.rows[0].cells;
   const collator = new Intl.Collator(undefined, { numeric: true });
   for (const header of headers) {

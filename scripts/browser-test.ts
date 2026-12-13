@@ -434,6 +434,12 @@ try {
       ),
       true,
     );
+    assert.equal(
+      await page.evaluate(
+        "(()=>{const input=document.querySelector('[data-table] input');input.value='10';input.dispatchEvent(new Event('input'));return document.querySelectorAll('[data-table] tbody tr:not([hidden])').length===1})()",
+      ),
+      true,
+    );
     assert.deepEqual(remote, []);
     assert.deepEqual(errors, []);
     console.log('Chromium offline export passed');
