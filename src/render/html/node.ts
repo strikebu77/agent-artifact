@@ -7,7 +7,7 @@ import { renderChart } from './chart.ts';
 import { renderCode } from './code/render.ts';
 import { renderComparison } from './compare/render.ts';
 import { renderDiff } from './diff.ts';
-import { heading, listRow, nodeIdAttribute, reportList } from './elements.ts';
+import { citations, sources, heading, listRow, nodeIdAttribute, reportList } from './elements.ts';
 import { renderFindings } from './findings/render.ts';
 import { renderImage } from './image.ts';
 import { renderMermaid } from './mermaid/render.ts';
@@ -46,6 +46,7 @@ export async function* renderNode(
       }
       if (isRoot) yield `</header>${renderContents(context, node)}`;
       for (const child of context.children(node)) yield* renderNode(context, child, depth + 1);
+      if (isRoot) yield sources(context);
       yield `</${tag}>`;
       break;
     }
@@ -62,7 +63,7 @@ export async function* renderNode(
     }
     case 'callout': {
       const { title, kind, text } = node.data;
-      yield `<aside ${nodeIdAttribute(node)} class="block" data-callout="${kind}">${heading(title ?? kind.toUpperCase(), depth)}<p>${context.content.inline(text)}</p></aside>`;
+      yield `<aside ${nodeIdAttribute(node)} class="block" data-callout="${kind}">${heading(title ?? kind.toUpperCase(), depth)}<p>${context.content.inline(text)}${citations(context, node)}</p></aside>`;
       break;
     }
     case 'properties': {
@@ -133,7 +134,7 @@ export async function* renderNode(
     }
     case 'text': {
       const text = context.content.inline(node.data.text);
-      yield `<div ${nodeIdAttribute(node)}>${heading(node.data.title, depth)}<p>${text}</p></div>`;
+      yield `<div ${nodeIdAttribute(node)}>${heading(node.data.title, depth)}<p>${text}${citations(context, node)}</p></div>`;
       break;
     }
     case 'list':

@@ -9,6 +9,13 @@ async function render(
   children: Extract<Operation, { op: 'add' }>[] = [],
 ) {
   const doc = newDocument('Report');
+  mutate(doc, {
+    op: 'update',
+    id: 'root',
+    ifRevision: 1,
+    field: 'sources',
+    value: [{ id: 'src', title: 'Book', url: 'https://example.org/' }],
+  });
   mutate(doc, { op: 'add', type: 'section', id: 's', data: { title: 'Section' } });
   mutate(doc, { op: 'add', type, id: 'b', parent: 's', data });
   for (const child of children) mutate(doc, child);
@@ -142,4 +149,14 @@ test('timeline uses the supplied event order', async () => {
   ]);
   expect(md).toContain('09:15');
   expect(html).toContain('Started');
+});
+test('numbered citations return to the referenced block', async () => {
+  const { html, md } = await render('text', { text: 'Result', citations: ['src'] });
+  for (const result of [html, md]) {
+    expect(result).toContain('#source:src');
+    expect(result).toContain('#node:b');
+  }
+  await expect(render('text', { text: 'X', citations: ['missing'] })).rejects.toMatchObject({
+    code: 'INVALID_REFERENCE',
+  });
 });

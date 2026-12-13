@@ -26,5 +26,23 @@ export function renderContext(root: string, doc: Document, format: 'html' | 'md'
     }
     return result;
   };
-  return { doc, children, annotations, cues, media, content };
+  const artifact = doc.nodes[doc.root]!;
+  const sources = artifact.type === 'artifact' ? (artifact.data.sources ?? []) : [];
+  const bibliography = sources.map((source, index) => ({
+    ...source,
+    number: index + 1,
+    backlinks: [] as string[],
+  }));
+  const lookup = new Map(bibliography.map((entry) => [entry.id, entry]));
+  function citations(node: DocNode) {
+    if (!('citations' in node.data)) return [];
+    return [...new Set(node.data.citations)].map((id) => lookup.get(id)!);
+  }
+  const pendingNodes = [artifact];
+  while (pendingNodes.length) {
+    const current = pendingNodes.pop()!;
+    for (const ref of citations(current)) ref.backlinks.push(current.id);
+    for (const child of current.children.toReversed()) pendingNodes.push(doc.nodes[child]!);
+  }
+  return { doc, bibliography, citations, children, annotations, cues, media, content };
 }

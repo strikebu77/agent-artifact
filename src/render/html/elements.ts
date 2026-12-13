@@ -1,3 +1,4 @@
+import type { RenderContext } from '../context.ts';
 import { escape, nodeAnchor } from '../../content.ts';
 import type { DocNode } from '../../schema.ts';
 
@@ -28,4 +29,21 @@ export function listRow(node: DocNode, contentHtml: string, number?: number) {
       ? '<span class="report-list-label" aria-hidden="true">•</span>'
       : `<span class="report-list-label">${number}</span>`;
   return `<li ${nodeIdAttribute(node)} class="report-list-row">${marker} <div class="report-list-content">${contentHtml}</div></li>`;
+}
+
+export function citations(context: RenderContext, node: DocNode) {
+  return context
+    .citations(node)
+    .map((s) => ` <sup><a href="#source:${s.id}">[${s.number}]</a></sup>`)
+    .join('');
+}
+export function sources(context: RenderContext) {
+  if (!context.bibliography.length) return '';
+  const entries = context.bibliography.map((s) => {
+    const links = s.backlinks
+      .map((id, i) => ` <a href="#node:${id}" aria-label="Return to citation ${i + 1}">↩${i + 1}</a>`)
+      .join('');
+    return `<li id="source:${s.id}"><a href="${escape(s.url)}">${escape(s.title)}</a>${links}</li>`;
+  });
+  return '<footer><h2>Sources</h2><ol>' + entries.join('') + '</ol></footer>';
 }

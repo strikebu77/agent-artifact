@@ -26,11 +26,22 @@ export async function* markdown(
     yield `<a id="${fragment}"></a>\n\n`;
   }
   yield heading(title, depth);
+  const references = context
+    .citations(node)
+    .map((s) => ` [${s.number}](#source:${s.id})`)
+    .join('');
   switch (node.type) {
     case 'artifact':
     case 'section':
       if (node.data.description) yield `${node.data.description}\n\n`;
       for (const child of context.children(node)) yield* markdown(context, child, depth + 1);
+      if (node.type === 'artifact' && context.bibliography.length) {
+        yield heading('Sources', 2);
+        for (const s of context.bibliography) {
+          const back = s.backlinks.map((id, i) => ` [↩${i + 1}](#node:${id})`).join('');
+          yield `${s.number}. <a id="source:${s.id}"></a>[${plain(s.title)}](<${s.url}>)${back}\n`;
+        }
+      }
       break;
     case 'row':
       for (const child of context.children(node)) yield* markdown(context, child, depth);
@@ -45,7 +56,12 @@ export async function* markdown(
       break;
     }
     case 'callout': {
-      yield '> **' + node.data.kind.toUpperCase() + '** ' + node.data.text.replaceAll('\n', '\n> ') + '\n\n';
+      yield '> **' +
+        node.data.kind.toUpperCase() +
+        '** ' +
+        node.data.text.replaceAll('\n', '\n> ') +
+        references +
+        '\n\n';
       break;
     }
     case 'properties': {
@@ -94,7 +110,7 @@ export async function* markdown(
       break;
     }
     case 'text':
-      yield `${node.data.text}\n\n`;
+      yield `${node.data.text}${references}\n\n`;
       break;
     case 'list': {
       const items = context.children(node).filter((item) => item.type === 'item');

@@ -149,3 +149,5 @@ The `area` chart shades each continuous run to zero. Null values break the fill.
 - `steps` contains ordered `step` nodes with title, optional inline description and child blocks such as code or images.
 
 - `timeline` keeps `event` nodes in author order. Events take a time or date label in `time`, a title and an optional description.
+
+- Set the root `sources` field to an array of {id, title, url} objects with HTTP(S) links using `update --value-json`. Add `citations` (source IDs) to text and callout blocks. Sources are numbered in the supplied order, with return links to each citing block.

@@ -25,9 +25,22 @@ const geometry = z.discriminatedUnion('shape', [
   }),
 ]);
 
+const citations = z.array(id).optional();
+const source = z.strictObject({
+  id,
+  title: label,
+  url: z
+    .string()
+    .regex(/^https?:\/\/[^\s<>]+$/i)
+    .pipe(z.url()),
+});
 export const schemaVersion = 2;
 export const fields = {
-  artifact: z.strictObject({ title: label, description: label.optional() }),
+  artifact: z.strictObject({
+    title: label,
+    description: label.optional(),
+    sources: z.array(source).optional(),
+  }),
   section: z.strictObject({ title: label, description: label.optional() }),
   row: z.strictObject({}),
   metric: z.strictObject({
@@ -38,6 +51,7 @@ export const fields = {
   }),
   callout: z.strictObject({
     title,
+    citations,
     kind: z.enum(['note', 'tip', 'success', 'warning', 'danger']).default('note'),
     text: label,
   }),
@@ -57,7 +71,7 @@ export const fields = {
   steps: z.strictObject({ title }),
   event: z.strictObject({ time: label, title: label, description: label.optional() }),
   timeline: z.strictObject({ title }),
-  text: z.strictObject({ title, text: label }),
+  text: z.strictObject({ title, text: label, citations }),
   list: z.strictObject({ title, ordered: z.boolean().default(false) }),
   check: z.strictObject({ text: label, done: z.boolean().default(false) }),
   item: z.strictObject({ text: label }),

@@ -215,6 +215,18 @@ function validateNode(
     checkInline(node.data.text, 'text');
   if ((node.type === 'section' || node.type === 'artifact' || node.type === 'step') && node.data.description)
     checkInline(node.data.description, 'description');
+  if (node.type === 'artifact' && node.data.sources) {
+    const ids = node.data.sources.map((s) => s.id);
+    if (new Set(ids).size !== ids.length) invalid('DUPLICATE_ID', 'Source IDs must be unique.', 'sources');
+  }
+  if (exporting && 'citations' in node.data && node.data.citations) {
+    const root = doc.nodes[doc.root];
+    if (
+      root?.type === 'artifact' &&
+      node.data.citations.some((id) => !root.data.sources?.some((s) => s.id === id))
+    )
+      invalid('INVALID_REFERENCE', 'Unknown source ID.', 'citations');
+  }
   if (node.type === 'diff') content.patch(node);
   if (node.type === 'image' || node.type === 'video') {
     if (assetAt(doc, node.data.asset).kind !== node.type)
