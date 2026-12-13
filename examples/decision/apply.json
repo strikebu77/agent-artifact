@@ -1,0 +1,103 @@
+[
+  {
+    "op": "add",
+    "type": "section",
+    "id": "choice",
+    "data": {
+      "title": "Decision"
+    }
+  },
+  {
+    "op": "add",
+    "type": "callout",
+    "id": "conclusion",
+    "parent": "choice",
+    "data": {
+      "kind": "note",
+      "title": "Send HTML to reviewers",
+      "text": "Send one file when the recipient needs embedded video. Keep Markdown alongside the repository for text edits."
+    }
+  },
+  {
+    "op": "add",
+    "type": "section",
+    "id": "alternatives",
+    "data": {
+      "title": "Trade-offs"
+    }
+  },
+  {
+    "op": "add",
+    "type": "table",
+    "id": "comparison",
+    "parent": "alternatives",
+    "data": {
+      "columns": [
+        {
+          "label": "Criterion"
+        },
+        {
+          "label": "HTML"
+        },
+        {
+          "label": "Markdown"
+        }
+      ],
+      "rows": [
+        [
+          "Delivery",
+          "One file",
+          "Folder with assets"
+        ],
+        [
+          "Code review",
+          "Line links",
+          "Block links"
+        ],
+        [
+          "Media notes",
+          "Interactive",
+          "Static"
+        ]
+      ]
+    }
+  },
+  {
+    "op": "add",
+    "type": "section",
+    "id": "constraint",
+    "data": {
+      "title": "Attachment budget"
+    }
+  },
+  {
+    "op": "add",
+    "type": "chart",
+    "id": "share",
+    "parent": "constraint",
+    "data": {
+      "kind": "donut",
+      "title": "Optimized assets",
+      "description": "Video accounts for most of the illustrative input size. Measure the final file separately.",
+      "series": [
+        {
+          "name": "MB",
+          "points": [
+            {
+              "x": "Video",
+              "y": 6.4
+            },
+            {
+              "x": "Images",
+              "y": 1.1
+            },
+            {
+              "x": "Other",
+              "y": 3.4
+            }
+          ]
+        }
+      ]
+    }
+  }
+]
