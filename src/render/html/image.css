@@ -9,3 +9,27 @@
   height: 100%;
   pointer-events: none;
 }
+
+.image-content img[role='button'] {
+  cursor: zoom-in;
+}
+.image-viewer {
+  padding: var(--space-3);
+  border: 1px solid var(--frame);
+  background: var(--surface);
+  color: var(--ink);
+  width: 96vw;
+  max-width: 96vw;
+}
+.image-viewer::backdrop {
+  background: rgb(0 0 0 / 75%);
+}
+.image-viewer > div:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+.image-viewer .scroll {
+  max-height: 76dvh;
+}

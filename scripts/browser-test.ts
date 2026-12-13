@@ -452,6 +452,12 @@ try {
       ),
       true,
     );
+    assert.equal(
+      await page.evaluate(
+        "(()=>{document.querySelector('.image-content img').click();const modal=document.querySelector('dialog[open]');modal.querySelectorAll('button')[1].click();modal.close();return modal.querySelector('.image-content').style.width==='150%'})()",
+      ),
+      true,
+    );
     assert.deepEqual(remote, []);
     assert.deepEqual(errors, []);
     console.log('Chromium offline export passed');

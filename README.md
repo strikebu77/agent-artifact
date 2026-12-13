@@ -153,3 +153,5 @@ The `area` chart shades each continuous run to zero. Null values break the fill.
 - Set the root `sources` field to an array of {id, title, url} objects with HTTP(S) links using `update --value-json`. Add `citations` (source IDs) to text and callout blocks. Sources are numbered in the supplied order, with return links to each citing block.
 
 - `quote` takes inline text, an optional author, title and source IDs in `citations`.
+
+Select an image with a pointer, Enter or Space to zoom. Escape closes the viewer.
