@@ -496,6 +496,7 @@ try {
       ),
       true,
     );
+    assert.equal(await page.evaluate("!!document.querySelector('.compare-images input[type=range]')"), true);
     assert.deepEqual(remote, []);
     assert.deepEqual(errors, []);
     console.log('Chromium offline export passed');

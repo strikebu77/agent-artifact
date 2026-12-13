@@ -14,7 +14,7 @@ artifact-compare.is-slider .compare-images {
   display: block;
 }
 
-artifact-compare.is-slider .compare-images > :last-child {
+artifact-compare.is-slider .compare-images > .image-content:nth-child(2) {
   position: absolute;
   inset: 0;
   clip-path: inset(0 0 0 var(--split, 50%));
@@ -34,55 +34,37 @@ artifact-compare .compare-captions {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-artifact-compare [data-compare-controls] {
-  display: block;
-  font: 500 var(--ui) var(--font-sans);
-}
-
-artifact-compare [data-compare-slider] {
-  appearance: none;
-  display: block;
-  width: 100%;
-  height: var(--control-height);
-  margin: 0;
-  background: transparent;
+artifact-compare.is-slider .compare-images {
   cursor: ew-resize;
+  touch-action: pan-y;
+  user-select: none;
 }
-
-artifact-compare [data-compare-slider]::-webkit-slider-runnable-track {
-  height: 2px;
-  background: var(--control-border);
+artifact-compare [data-compare-controls] {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  font-size: 0;
 }
-
-artifact-compare [data-compare-slider]::-moz-range-track {
-  height: 2px;
-  background: var(--control-border);
+artifact-compare [data-compare-slider] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
 }
-
-artifact-compare [data-compare-slider]::-webkit-slider-thumb {
-  appearance: none;
-  width: 1rem;
-  height: 1rem;
-  margin-top: -7px;
-  border: 1px solid var(--surface);
-  border-radius: 0;
-  background: var(--accent);
+artifact-compare .compare-images:focus-within {
+  outline: var(--focus-ring);
 }
-
-artifact-compare [data-compare-slider]::-moz-range-thumb {
-  width: 1rem;
-  height: 1rem;
-  border: 1px solid var(--surface);
-  border-radius: 0;
-  background: var(--accent);
+artifact-compare [data-compare-controls]::after {
+  content: '↔';
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: clamp(1rem, var(--split, 50%), 100% - 1rem);
+  transform: translate(-50%, -50%);
+  font: 400 var(--ui) var(--font-sans);
+  background: var(--surface);
+  border: 1px solid var(--control-border);
+  padding-inline: var(--space-1);
 }
-
-@media (forced-colors: active) {
-  artifact-compare [data-compare-slider] {
-    appearance: auto;
-  }
-}
-
 @media (max-width: 39.999rem) {
   .compare-images {
     grid-template-columns: minmax(0, 1fr);

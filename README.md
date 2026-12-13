@@ -163,3 +163,5 @@ The Annotations control toggles image overlays while keeping their descriptions 
 Focus an annotation description to isolate its shape. Selecting the shape focuses its description.
 
 Links to cue IDs seek to the recorded start time without starting playback.
+
+Drag across a slider comparison or focus the divider and use arrow keys.
