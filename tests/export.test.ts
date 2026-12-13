@@ -1,7 +1,8 @@
-import { afterEach, beforeEach, expect, test } from 'bun:test';
+import { afterEach, beforeEach, expect, spyOn, test } from 'bun:test';
 import { join } from 'node:path';
 import { link, mkdir, readdir, rm, symlink } from 'node:fs/promises';
 import { mediaCommand } from '../src/media.ts';
+import { exportArtifact } from '../src/render/export.ts';
 import { artifactCli, directory, fixture, savedReport } from './helpers.ts';
 
 let folder: string;
@@ -326,6 +327,27 @@ test('exports offline HTML and a Markdown bundle with annotated images', async (
   expect(background.every((value, index) => Math.abs(value - plain[index]!) <= 4)).toBe(true);
   expect((await client.ok(['export', artifactId, '--format', 'md', '--out', out])).bytes).toBe(report.bytes);
 }, 30000);
+
+test('a rejected asynchronous write leaves the previous HTML in place', async () => {
+  const { root } = await savedReport(folder);
+  const path = join(folder, 'published.html');
+  await Bun.write(path, 'Previous report');
+  const failure = new Error('Pending write failed');
+  const prototype = Object.getPrototypeOf(Bun.file(path)) as Bun.BunFile;
+  const mock = spyOn(prototype, 'writer').mockImplementationOnce(function (this: Bun.BunFile, options) {
+    // The one-shot mock is consumed. Open the real temporary file and fail its first write.
+    const sink = this.writer(options);
+    Object.defineProperty(sink, 'write', { value: () => Promise.reject(failure) });
+    return sink;
+  });
+  try {
+    await expect(exportArtifact(root, 'html', path)).rejects.toBe(failure);
+  } finally {
+    mock.mockRestore();
+  }
+  expect(await Bun.file(path).text()).toBe('Previous report');
+  expect(await readdir(folder)).not.toContainEqual(expect.stringMatching(/\.tmp$/));
+});
 
 test('exceeding the size limit during video embedding preserves the previous HTML', async () => {
   const artifactId = await fixture(folder);

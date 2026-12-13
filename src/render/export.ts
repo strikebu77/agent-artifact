@@ -19,7 +19,7 @@ async function writeParts(path: string, parts: AsyncIterable<string>, limit?: nu
     for await (const part of parts) {
       bytes += Buffer.byteLength(part);
       checkSize(bytes, limit);
-      writer.write(part);
+      await writer.write(part);
     }
   } finally {
     await writer.end();
