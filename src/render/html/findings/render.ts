@@ -29,6 +29,7 @@ export function renderFindings(context: RenderContext, node: Findings, depth: nu
     .filter((child) => child.type === 'finding')
     .map((finding, index) => listRow(finding, findingContent(context, finding, depth + 1), index + 1))
     .join('');
+  const summary = rows ? `<p class="media-caption">${escape(context.findingSummary(node))}</p>` : '';
   const content = rows ? reportList('ol', rows, 'findings-list') : '<p>No findings.</p>';
-  return `<div ${nodeIdAttribute(node)} class="block">${heading(node.data.title, depth)}${content}</div>`;
+  return `<div ${nodeIdAttribute(node)} class="block">${heading(node.data.title, depth)}${summary}${content}</div>`;
 }

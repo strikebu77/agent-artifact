@@ -44,5 +44,13 @@ export function renderContext(root: string, doc: Document, format: 'html' | 'md'
     for (const ref of citations(current)) ref.backlinks.push(current.id);
     for (const child of current.children.toReversed()) pendingNodes.push(doc.nodes[child]!);
   }
-  return { doc, bibliography, citations, children, annotations, cues, media, content };
+  function findingSummary(node: DocNode) {
+    const findings = children(node).filter((c) => c.type === 'finding');
+    const counts = new Map<string, number>();
+    for (const item of findings)
+      for (const key of [item.data.severity ?? 'unrated', item.data.status])
+        counts.set(key, (counts.get(key) ?? 0) + 1);
+    return [...counts].map(([key, count]) => count + ' ' + key).join(' · ');
+  }
+  return { doc, findingSummary, bibliography, citations, children, annotations, cues, media, content };
 }

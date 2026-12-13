@@ -184,6 +184,7 @@ export async function* markdown(
       break;
     }
     case 'findings':
+      if (node.children.length) yield paragraph(context.findingSummary(node));
       if (!node.children.length) yield 'No findings.\n\n';
       for (const child of context.children(node)) yield* markdown(context, child, depth + 1);
       break;

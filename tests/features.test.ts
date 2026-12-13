@@ -196,5 +196,5 @@ test('findings keep author-assigned status', async () => {
     },
   ]);
   expect(html).toContain('data-status="fixed"');
-  expect(md).toContain('fixed');
+  expect(md).toContain('1 fixed');
 });
