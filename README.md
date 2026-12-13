@@ -37,6 +37,8 @@ Run `bun run check`, `bun test`, or `bun run build` in the shell. Rebuild the im
 
 ## Runnable examples
 
+Download the [complete offline demo](demo/report.html) and open it in a browser to explore every block in one Russian-language review. The [manifest](demo/artifact.json) shows how the blocks, media and references fit together.
+
 Each example includes an offline preview, a tree, a batch and commands to reproduce both exports. Run them from the repository root.
 
 - [Review of the export size check](examples/review/README.md)
