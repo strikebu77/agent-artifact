@@ -503,6 +503,12 @@ try {
       ),
       true,
     );
+    assert.equal(
+      await page.evaluate(
+        "(()=>{const zoom=document.querySelector('[aria-pressed].compare-zoom');zoom.click();return document.querySelector('.compare-viewport').classList.contains('enlarged')})()",
+      ),
+      true,
+    );
     assert.deepEqual(remote, []);
     assert.deepEqual(errors, []);
     console.log('Chromium offline export passed');

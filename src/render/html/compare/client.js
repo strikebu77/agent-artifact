@@ -52,3 +52,28 @@ class ArtifactCompare extends HTMLElement {
 }
 
 customElements.define('artifact-compare', ArtifactCompare);
+
+for (const frames of document.querySelectorAll('.compare-images')) {
+  const viewport = document.createElement('div');
+  viewport.className = 'scroll compare-viewport';
+  viewport.tabIndex = 0;
+  frames.before(viewport);
+  viewport.append(frames);
+  let toolbar = viewport.parentElement.querySelector('.compare-tools');
+  if (!toolbar) {
+    toolbar = document.createElement('div');
+    toolbar.className = 'compare-tools';
+    viewport.after(toolbar);
+  }
+  const zoom = document.createElement('button');
+  zoom.type = 'button';
+  zoom.className = 'compare-zoom';
+  zoom.textContent = 'Zoom ×2';
+  zoom.setAttribute('aria-pressed', 'false');
+  zoom.onclick = () => {
+    const enlarged = viewport.classList.toggle('enlarged');
+    zoom.setAttribute('aria-pressed', String(enlarged));
+    viewport.scrollLeft = enlarged ? viewport.clientWidth / 2 : 0;
+  };
+  toolbar.append(zoom);
+}

@@ -167,3 +167,5 @@ Links to cue IDs seek to the recorded start time without starting playback.
 Drag across a slider comparison or focus the divider and use arrow keys.
 
 The slider toolbar selects Before, Split or After. Links to the caption reveal the corresponding side.
+
+Zoom enlarges the pair within one scrollable viewport, keeping the images aligned.
