@@ -79,7 +79,7 @@ function cartesian(chart: Chart, theme: typeof defaultTheme): string {
   const thresholds = chart.thresholds ?? [];
   const [yMin, yMax] = extent(
     points.flatMap((point) => (point.y === null ? [] : [point.y])).concat(thresholds.map((t) => t.value)),
-    chart.kind === 'bar',
+    chart.kind === 'bar' || chart.kind === 'area',
   );
   const x = (value: string | number) =>
     left + (categorical ? (slots.get(value)! + 0.5) / keys.length : fraction(Number(value), xMin, xMax)) * w;
@@ -107,18 +107,26 @@ function cartesian(chart: Chart, theme: typeof defaultTheme): string {
       const ordered = categorical
         ? [...series.points].sort((a, b) => slots.get(a.x)! - slots.get(b.x)!)
         : [...series.points].sort((a, b) => Number(a.x) - Number(b.x));
-      if (chart.kind === 'line') {
+      if (chart.kind === 'line' || chart.kind === 'area') {
         let open = false;
-        let path = '';
+        let path = '',
+          area = '',
+          last = 0;
         for (const point of ordered) {
           if (point.y === null) {
+            if (open) area += `L ${last} ${y(0)} Z `;
             open = false;
             continue;
           }
+          last = x(point.x);
+          if (!open) area += `M ${last} ${y(0)} `;
+          area += `L ${last} ${y(point.y)} `;
           path += `${open ? 'L' : 'M'} ${x(point.x)} ${y(point.y)} `;
           open = true;
         }
+        if (open) area += `L ${last} ${y(0)} Z`;
         return (
+          (chart.kind === 'area' ? `<path d="${area}" fill="${fill}" fill-opacity="0.2"/>` : '') +
           `<path d="${path}" fill="none" stroke="${fill}" stroke-width="2.5"/>` +
           ordered
             .map((point) =>

@@ -137,3 +137,5 @@ Focus a chart point or touch it to read the exact value.
 Select a legend entry to hide or restore a series. The axis ranges and underlying data stay fixed.
 
 Cartesian charts accept optional `thresholds`, an array of numeric value and label pairs. The axis includes every threshold.
+
+The `area` chart shades each continuous run to zero. Null values break the fill.

@@ -75,3 +75,21 @@ test('chart in HTML and Markdown', async () => {
   expect(html).toContain('Limit');
   expect(md).toContain('Limit');
 });
+test('area fills break across gaps', async () => {
+  const { html } = await render('chart', {
+    kind: 'area',
+    title: 'Cost',
+    description: 'Time',
+    series: [
+      {
+        name: 'T',
+        points: [
+          { x: 1, y: 5 },
+          { x: 2, y: null },
+          { x: 3, y: 7 },
+        ],
+      },
+    ],
+  });
+  expect(html.includes('Z M ')).toBe(true);
+});
