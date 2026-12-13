@@ -155,3 +155,5 @@ The `area` chart shades each continuous run to zero. Null values break the fill.
 - `quote` takes inline text, an optional author, title and source IDs in `citations`.
 
 Select an image with a pointer, Enter or Space to zoom. Escape closes the viewer.
+
+- `gallery` contains images with their own captions and notes. HTML offers previous and next controls. Markdown preserves the sequence.

@@ -137,6 +137,12 @@ export async function* renderNode(
       yield `<figure ${nodeIdAttribute(node)}>${heading(title, depth)}<blockquote><p>${context.content.inline(text)}${citations(context, node)}</p></blockquote>${author ? '<figcaption>— ' + escape(author) + '</figcaption>' : ''}</figure>`;
       break;
     }
+    case 'gallery': {
+      yield `<div ${nodeIdAttribute(node)} data-gallery>${heading(node.data.title, depth)}`;
+      for (const child of context.children(node)) yield* renderNode(context, child, depth + 1);
+      yield '</div>';
+      break;
+    }
     case 'text': {
       const text = context.content.inline(node.data.text);
       yield `<div ${nodeIdAttribute(node)}>${heading(node.data.title, depth)}<p>${text}${citations(context, node)}</p></div>`;

@@ -51,6 +51,20 @@ try {
       },
       {
         op: 'add',
+        type: 'gallery',
+        id: 'gallery',
+        parent: 'evidence',
+        data: { title: 'Gallery' },
+      },
+      ...['first', 'last'].map((id) => ({
+        op: 'add',
+        type: 'image',
+        id,
+        parent: 'gallery',
+        data: { asset: 'screen-file', alt: id },
+      })),
+      {
+        op: 'add',
         type: 'cue',
         parent: 'movie',
         id: 'opening-cue',
@@ -455,6 +469,12 @@ try {
     assert.equal(
       await page.evaluate(
         "(()=>{document.querySelector('.image-content img').click();const modal=document.querySelector('dialog[open]');modal.querySelectorAll('button')[1].click();modal.close();return modal.querySelector('.image-content').style.width==='150%'})()",
+      ),
+      true,
+    );
+    assert.equal(
+      await page.evaluate(
+        "(()=>{document.querySelectorAll('[data-gallery] button')[1].click();return !document.getElementById('node:last').hidden})()",
       ),
       true,
     );

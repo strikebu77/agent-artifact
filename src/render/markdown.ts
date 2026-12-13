@@ -113,6 +113,10 @@ export async function* markdown(
             paragraph(c.data.description);
       break;
     }
+    case 'gallery': {
+      for (const child of context.children(node)) yield* markdown(context, child, depth + 1);
+      break;
+    }
     case 'text':
       yield `${node.data.text}${references}\n\n`;
       break;
