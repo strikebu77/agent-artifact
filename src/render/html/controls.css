@@ -79,3 +79,15 @@ summary::before {
 details[open] > summary::before {
   transform: rotate(45deg);
 }
+
+[data-table] th button {
+  border: 0;
+  background: transparent;
+  padding-inline: 0;
+}
+[aria-sort='ascending'] button::after {
+  content: ' ↑';
+}
+[aria-sort='descending'] button::after {
+  content: ' ↓';
+}
