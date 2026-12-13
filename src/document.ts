@@ -213,7 +213,7 @@ function validateNode(
   };
   if (node.type === 'callout' || node.type === 'text' || node.type === 'check' || node.type === 'item')
     checkInline(node.data.text, 'text');
-  if ((node.type === 'section' || node.type === 'artifact') && node.data.description)
+  if ((node.type === 'section' || node.type === 'artifact' || node.type === 'step') && node.data.description)
     checkInline(node.data.description, 'description');
   if (node.type === 'diff') content.patch(node);
   if (node.type === 'image' || node.type === 'video') {

@@ -53,3 +53,8 @@
 .checklist .report-list-label {
   display: none;
 }
+
+.steps > li + li,
+.steps > li > * + * {
+  margin-block-start: var(--block-gap);
+}

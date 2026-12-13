@@ -77,6 +77,14 @@ export async function* markdown(
       yield '\n';
       break;
     }
+    case 'steps':
+      for (const [index, child] of context.children(node).entries()) {
+        if (child.type !== 'step') continue;
+        yield anchor(child.id) + heading(`${index + 1}. ${child.data.title}`, depth + 1);
+        if (child.data.description) yield child.data.description + '\n\n';
+        for (const entry of context.children(child)) yield* markdown(context, entry, depth + 2);
+      }
+      break;
     case 'text':
       yield `${node.data.text}\n\n`;
       break;

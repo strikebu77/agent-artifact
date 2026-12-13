@@ -145,3 +145,5 @@ The `area` chart shades each continuous run to zero. Null values break the fill.
 - `tabs` contains titled `tab` nodes with blocks. Arrow keys, Home and End switch panels. The static fallback lists every variant.
 
 - `checklist` contains `check` nodes with inline text and a boolean `done` flag. The exported count reflects the saved state.
+
+- `steps` contains ordered `step` nodes with title, optional inline description and child blocks such as code or images.

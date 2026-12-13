@@ -128,3 +128,11 @@ test('check status belongs to the report', async () => {
   expect(md).toContain('- [x]');
   expect(html).toContain('1 / 1');
 });
+test('step attachments survive both exports', async () => {
+  const { md, html } = await render('steps', {}, [
+    { op: 'add', type: 'step', id: 'a', parent: 'b', data: { title: 'Run' } },
+    { op: 'add', type: 'code', parent: 'a', data: { source: 'example()' } },
+  ]);
+  expect(md).toContain('example()');
+  expect(html).toContain('class="steps"');
+});

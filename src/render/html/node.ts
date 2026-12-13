@@ -103,6 +103,17 @@ export async function* renderNode(
       yield `<div ${nodeIdAttribute(node)} class="block">${heading(node.data.title, depth)}<p class="media-caption">${progress}</p>${reportList('ul', rows, 'checklist')}</div>`;
       break;
     }
+    case 'steps':
+      yield `<div ${nodeIdAttribute(node)}>${heading(node.data.title, depth)}<ol class="steps">`;
+      for (const child of context.children(node)) yield* renderNode(context, child, depth + 1);
+      yield '</ol></div>';
+      break;
+    case 'step':
+      yield `<li ${nodeIdAttribute(node)}>${heading(node.data.title, depth)}`;
+      if (node.data.description) yield '<p>' + context.content.inline(node.data.description) + '</p>';
+      for (const child of context.children(node)) yield* renderNode(context, child, depth + 1);
+      yield '</li>';
+      break;
     case 'text': {
       const text = context.content.inline(node.data.text);
       yield `<div ${nodeIdAttribute(node)}>${heading(node.data.title, depth)}<p>${text}</p></div>`;
