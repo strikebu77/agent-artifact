@@ -5,7 +5,7 @@ import type { MarkdownAssets } from './markdown-assets.ts';
 import { referenceLink } from './references.ts';
 
 const plain = (value: string) =>
-  value.replace(/\s*\r?\n\s*/g, ' ').replace(/[\\`*_{}\[\]<>#!|~&=+.\-]/g, '\\$&');
+  value.replace(/\s*\r?\n\s*/g, ' ').replace(/[\\`*_{}[\]<>#!|~&=+.-]/g, '\\$&');
 const heading = (title: string | undefined, depth: number) =>
   title ? `${'#'.repeat(Math.min(6, depth))} ${plain(title)}\n\n` : '';
 const anchor = (id: string) => `<a id="node:${id}"></a>\n\n`;
