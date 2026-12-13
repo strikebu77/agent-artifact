@@ -181,3 +181,8 @@ test('highlight ranges use original line numbers', async () => {
     code: 'INVALID_REFERENCE',
   });
 });
+test('comments are separate from source', async () => {
+  const { html, md } = await render('code', { source: 'example', comments: [{ line: 1, text: '<unsafe>' }] });
+  expect(html).toContain('&lt;unsafe&gt;');
+  expect(md).toContain('```\nexample\n```');
+});

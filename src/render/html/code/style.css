@@ -109,3 +109,14 @@
 .source-line[data-highlight]:not(.diff-add, .diff-remove) {
   background: var(--info-surface);
 }
+
+.line-comment {
+  display: block;
+  font: 400 var(--secondary-text) var(--font-sans);
+  background: var(--info-surface);
+  color: var(--info-ink);
+  padding: var(--space-2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-width: min(65ch, 70vw);
+}

@@ -31,6 +31,8 @@ export async function* markdown(
     .map((s) => ` [${s.number}](#source:${s.id})`)
     .join('');
   if (node.type === 'code' || node.type === 'diff') {
+    for (const c of node.data.comments ?? [])
+      yield paragraph(['Line', c.path, c.side, c.line, '—', c.text].filter(Boolean).join(' '));
     for (const range of node.data.highlights ?? []) {
       yield paragraph(
         ['Highlight', range.path, range.side, range.line + (range.endLine ? '–' + range.endLine : '')]

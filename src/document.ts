@@ -235,6 +235,8 @@ function validateNode(
   }
   if (node.type === 'diff') content.patch(node);
   if (node.type === 'diff' || node.type === 'code') {
+    for (const comment of node.data.comments ?? [])
+      checkReference(doc, node, { ...comment, target: node.id }, content);
     for (const range of node.data.highlights ?? []) {
       checkReference(doc, node, { ...range, target: node.id }, content);
       if (range.endLine !== undefined) {

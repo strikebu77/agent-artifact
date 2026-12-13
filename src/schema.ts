@@ -31,6 +31,7 @@ const linePosition = {
   path: label.optional(),
 };
 const lineNotes = {
+  comments: z.array(z.strictObject({ ...linePosition, text: label })).optional(),
   highlights: z.array(z.strictObject({ ...linePosition, endLine: z.int().positive().optional() })).optional(),
 };
 const citations = z.array(id).optional();

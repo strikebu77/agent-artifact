@@ -1,4 +1,4 @@
-import { includesLine } from './code/notes.ts';
+import { includesLine, lineComments } from './code/notes.ts';
 import { highlightedLines } from './code/highlight.ts';
 import { diffAnchor, escape } from '../../content.ts';
 import type { DocNode } from '../../schema.ts';
@@ -25,7 +25,7 @@ function renderHunk(node: Diff, file: PatchFile, hunk: PatchFile['hunks'][number
     const right = diffLineNumber(node.id, 'after', file.after, target);
     const lang = (file.after === '/dev/null' ? file.before : file.after)?.split('.').pop();
     const text = highlightedLines(value.slice(1), lang)[0];
-    return `<span class="source-line ${style}"${node.data.highlights?.some((r) => includesLine(r, target, source, file)) ? ' data-highlight' : ''}>${left}${right}${escape(prefix)}${text}</span>`;
+    return `<span class="source-line ${style}"${node.data.highlights?.some((r) => includesLine(r, target, source, file)) ? ' data-highlight' : ''}>${left}${right}${escape(prefix)}${text}${lineComments(node, target, source, file)}</span>`;
   });
   const range = `@@ -${hunk.oldStart},${hunk.oldLines} +${hunk.newStart},${hunk.newLines} @@`;
   return `<span class="source-line diff-head">${range}</span>${lines.join('')}`;
