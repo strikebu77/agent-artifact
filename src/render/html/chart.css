@@ -24,3 +24,17 @@
     font-size: 24px;
   }
 }
+
+.chart-plot {
+  position: relative;
+}
+.chart-plot output {
+  position: absolute;
+  inset: 0 auto auto 0;
+  background: var(--surface);
+  padding: var(--space-1);
+  border: 1px solid var(--border);
+  font: 400 var(--secondary-text) var(--font-sans);
+  pointer-events: none;
+  overflow-wrap: anywhere;
+}

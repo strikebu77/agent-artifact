@@ -440,6 +440,12 @@ try {
       ),
       true,
     );
+    assert.equal(
+      await page.evaluate(
+        "(()=>{document.querySelector('.chart-plot circle').dispatchEvent(new Event('pointerenter'));return document.querySelector('.chart-plot output').textContent.includes('Measured')})()",
+      ),
+      true,
+    );
     assert.deepEqual(remote, []);
     assert.deepEqual(errors, []);
     console.log('Chromium offline export passed');

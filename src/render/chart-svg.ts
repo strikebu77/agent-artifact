@@ -121,7 +121,9 @@ function cartesian(chart: Chart, theme: typeof defaultTheme): string {
           `<path d="${path}" fill="none" stroke="${fill}" stroke-width="2.5"/>` +
           ordered
             .map((point) =>
-              point.y === null ? '' : `<circle cx="${x(point.x)}" cy="${y(point.y)}" r="3" fill="${fill}"/>`,
+              point.y === null
+                ? ''
+                : `<circle cx="${x(point.x)}" cy="${y(point.y)}" r="3" fill="${fill}"><title>${escape(`${series.name}: ${point.x}, ${point.y}`)}</title></circle>`,
             )
             .join('')
         );
@@ -167,7 +169,7 @@ export function chartSvg(chart: Chart, theme = defaultTheme) {
       return `<rect x="${x}" y="${y}" width="11" height="11" rx="${theme.legendRadius}" fill="${item.color}"/>${label(x + 16, y + 10, item.name.slice(0, 29), 'start')}`;
     })
     .join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" role="img" viewBox="-50 -10 ${width + 80} ${totalHeight}" font-family="system-ui,sans-serif" fill="${theme.ink}"><title>${escape(chart.title)}</title><desc>${escape(chart.description)}</desc><rect width="100%" height="100%" fill="${theme.surface}"/>${body}${legend}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" role="img" viewBox="-50 -10 ${width + 80} ${totalHeight}" font-family="system-ui,sans-serif" fill="${theme.ink}"><title>${escape(chart.title)}</title><desc>${escape(chart.description)}</desc><rect x="-50" y="-10" width="100%" height="100%" fill="${theme.surface}"/>${body}${legend}</svg>`;
 }
 
 function chartLegend(chart: Chart, theme: typeof defaultTheme) {

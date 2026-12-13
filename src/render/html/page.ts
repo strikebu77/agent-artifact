@@ -23,6 +23,7 @@ import videoStyle from './video/style.css' with { type: 'text' };
 
 import sectionClient from './section/client.js' with { type: 'text' };
 import tableClient from './table/client.js' with { type: 'text' };
+import chartClient from './chart/client.js' with { type: 'text' };
 const styles = [
   tokens,
   style,
@@ -37,7 +38,9 @@ const styles = [
   mermaidStyle,
   findingsStyle,
 ].join('\n');
-const script = inlineScript([tableClient, sectionClient, videoClient, compareClient, codeClient].join('\n'));
+const script = inlineScript(
+  [chartClient, tableClient, sectionClient, videoClient, compareClient, codeClient].join('\n'),
+);
 
 const contentSecurityPolicy = [
   "default-src 'none'",

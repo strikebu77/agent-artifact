@@ -131,3 +131,5 @@ Use `artifact add report <type> --parent <section> --data '{...}'` or pass the s
 Select a table heading to sort. Repeating the selection reverses the order. Missing values stay last.
 
 Use the table search field to filter the displayed values locally.
+
+Focus a chart point or touch it to read the exact value.
