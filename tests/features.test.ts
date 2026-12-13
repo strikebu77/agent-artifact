@@ -112,3 +112,12 @@ test('details expose content to both exports', async () => {
   expect(html).toContain('<summary>Log</summary>');
   expect(md).toContain('Nested');
 });
+test('tabs retain every panel in Markdown', async () => {
+  const { md } = await render(
+    'tabs',
+    {},
+    ['One', 'Two'].map((title) => ({ op: 'add', type: 'tab', parent: 'b', data: { title } })),
+  );
+  expect(md).toContain('One');
+  expect(md).toContain('Two');
+});

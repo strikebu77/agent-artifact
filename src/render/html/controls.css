@@ -106,3 +106,21 @@ details.block > summary {
   border: 0;
   padding-inline: 0;
 }
+
+[role='tablist'] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+[role='tab'] {
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+[role='tab'][aria-selected='true'] {
+  border-color: var(--accent);
+  color: var(--link);
+}
+[data-tab] {
+  border: 0;
+  padding: 0;
+}
