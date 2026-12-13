@@ -1,8 +1,6 @@
-import { constants } from 'node:fs';
-import { access, stat } from 'node:fs/promises';
 import { validateDocument } from './document.ts';
 import { ArtifactError } from './errors.ts';
-import { assetPath } from './media.ts';
+import { originalVerifier } from './media.ts';
 import { readDocument } from './store.ts';
 
 export async function validateArtifact(root: string) {
@@ -12,21 +10,14 @@ export async function validateArtifact(root: string) {
     onIssue: ({ code, message, details }) => issues.push({ code, message, ...details }),
   });
 
-  for (const { id, hash, name } of Object.values(doc.assets)) {
-    const path = assetPath(root, hash);
+  const verify = originalVerifier(root);
+  for (const asset of Object.values(doc.assets)) {
     try {
-      if ((await stat(path)).isFile()) {
-        await access(path, constants.R_OK);
-        continue;
-      }
+      await verify(asset);
     } catch (error) {
-      const { code } = error as NodeJS.ErrnoException;
-      if (code !== 'ENOENT' && code !== 'ENOTDIR') {
-        issues.push({ code: 'ASSET_UNREADABLE', message: (error as Error).message, id, name, path });
-        continue;
-      }
+      if (!(error instanceof ArtifactError)) throw error;
+      issues.push({ code: error.code, message: error.message, ...error.details });
     }
-    issues.push({ code: 'ASSET_MISSING', message: 'Original media is missing.', id, name, path });
   }
 
   const result = { revision: doc.revision, issues };

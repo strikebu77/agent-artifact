@@ -28,6 +28,41 @@ test('validates a saved artifact without creating a cache or invoking media tool
   expect((await readdir(root)).sort()).toEqual(['artifact.json', 'assets']);
 });
 
+test('validation, cached exports and duplicate imports reject damaged originals', async () => {
+  const { id, root } = await savedReport(folder);
+  const asset = await client.ok(['get', id, '--id', 'console-file']);
+  const original = join(root, 'assets', asset.hash);
+  const bytes = await Bun.file(original).bytes();
+  const clean = join(folder, 'clean.png');
+  await Bun.write(clean, bytes);
+  const manifest = Bun.file(join(root, 'artifact.json'));
+  const before = await manifest.text();
+  const exported = await client.ok(['export', id, '--format', 'html']);
+  const published = await Bun.file(exported.path).bytes();
+  for (const damaged of [new Uint8Array(), new Uint8Array(bytes.length)]) {
+    await Bun.write(original, damaged);
+    expect(await client.cli(['validate', id])).toMatchObject({
+      status: 1,
+      body: { error: { code: 'VALIDATION_FAILED', issues: [{ code: 'ASSET_CORRUPT', id: asset.id }] } },
+    });
+    expect(await client.cli(['export', id, '--format', 'html'])).toMatchObject({
+      status: 1,
+      body: { error: { code: 'ASSET_CORRUPT', id: asset.id } },
+    });
+    expect(await client.cli(['import', id, clean, '--id', 'copy'])).toMatchObject({
+      status: 1,
+      body: { error: { code: 'ASSET_CORRUPT', operation: 1 } },
+    });
+    expect(await Bun.file(original).bytes()).toEqual(damaged);
+    expect(await manifest.text()).toBe(before);
+    expect(await Bun.file(exported.path).bytes()).toEqual(published);
+  }
+  await rm(original);
+  await client.ok(['import', id, clean, '--id', 'copy']);
+  expect(await Bun.file(original).bytes()).toEqual(bytes);
+  await client.ok(['validate', id]);
+});
+
 test('reports independent export, reference, and original-file issues together', async () => {
   const { id: artifactId, root } = await savedReport(folder);
   const manifest = Bun.file(join(root, 'artifact.json'));

@@ -5,7 +5,7 @@ import { ArtifactError, parseJson, validated } from './errors.ts';
 import { indexParents, mutate, newDocument, validateDocument } from './document.ts';
 import { documentSchema, operationSchema } from './schema.ts';
 import type { Document } from './schema.ts';
-import { assetPath, cachePath, stageAsset } from './media.ts';
+import { assetPath, cachePath, originalVerifier, stageAsset } from './media.ts';
 
 const manifest = (root: string) => join(root, 'artifact.json');
 
@@ -148,9 +148,13 @@ export async function applyOperations(
       const added: string[] = [];
       try {
         if (staged.size) await mkdir(join(root, 'assets'), { recursive: true });
-        for (const { asset, staging } of staged.values()) {
+        const verify = originalVerifier(root);
+        for (const [index, { asset, staging }] of staged) {
           const path = assetPath(root, asset.hash);
-          if (await Bun.file(path).exists()) continue;
+          if (await Bun.file(path).exists()) {
+            await verify(asset).catch((error) => atOperation(error, index));
+            continue;
+          }
           await rename(staging, path);
           added.push(path);
         }

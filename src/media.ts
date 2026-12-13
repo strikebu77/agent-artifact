@@ -1,10 +1,50 @@
 import { basename, dirname, join, resolve } from 'node:path';
-import { mkdir, rename, rm } from 'node:fs/promises';
+import { mkdir, rename, rm, stat } from 'node:fs/promises';
 import { ArtifactError } from './errors.ts';
 import type { Asset } from './schema.ts';
 
 export const cachePath = (root: string) => join(root, '.artifact-cache');
 export const assetPath = (root: string, hash: string) => join(root, 'assets', hash);
+
+async function fileHash(file: Bun.BunFile) {
+  const hasher = new Bun.CryptoHasher('sha256');
+  for await (const chunk of file.stream()) hasher.update(chunk);
+  return hasher.digest('hex');
+}
+
+// Scope the hash cache to a single command. Different IDs may share one original.
+export function originalVerifier(root: string) {
+  const hashes = new Map<string, Promise<string>>();
+  return async ({ id, name, hash, bytes }: Asset) => {
+    const path = assetPath(root, hash);
+    const details = { id, name, path };
+    try {
+      const info = await stat(path);
+      if (info.isFile()) {
+        if (info.size === bytes && bytes > 0) {
+          let digest = hashes.get(hash);
+          if (!digest) {
+            digest = fileHash(Bun.file(path));
+            hashes.set(hash, digest);
+          }
+          if ((await digest) === hash) return path;
+        }
+        throw new ArtifactError('ASSET_CORRUPT', 'Original media does not match its size or SHA-256.', {
+          ...details,
+          expectedBytes: bytes,
+          actualBytes: info.size,
+          hash,
+        });
+      }
+    } catch (error) {
+      if (error instanceof ArtifactError) throw error;
+      const { code } = error as NodeJS.ErrnoException;
+      if (code !== 'ENOENT' && code !== 'ENOTDIR')
+        throw new ArtifactError('ASSET_UNREADABLE', (error as Error).message, details);
+    }
+    throw new ArtifactError('ASSET_MISSING', 'Original media is missing.', details);
+  };
+}
 
 function tool(name: 'ffmpeg' | 'ffprobe'): string {
   const override = Bun.env[`ARTIFACT_${name.toUpperCase()}`];
@@ -127,9 +167,7 @@ export async function stageAsset(
       if (error instanceof ArtifactError) throw error;
       metadata = await probe(staging);
     }
-    const hasher = new Bun.CryptoHasher('sha256');
-    for await (const chunk of file.stream()) hasher.update(chunk);
-    const hash = hasher.digest('hex');
+    const hash = await fileHash(file);
     const bytes = file.size;
     const asset: Asset = { id, hash, name, bytes, ...metadata };
     return { asset, staging };
@@ -148,13 +186,13 @@ export type PreparedAsset = {
   height: number;
 };
 
-export async function prepareAsset(root: string, asset: Asset, lossless = false): Promise<PreparedAsset> {
-  const original = assetPath(root, asset.hash);
-  if (!(await Bun.file(original).exists()))
-    throw new ArtifactError('ASSET_MISSING', 'Original media is missing.', {
-      id: asset.id,
-      name: asset.name,
-    });
+export async function prepareAsset(
+  root: string,
+  asset: Asset,
+  lossless = false,
+  verify = originalVerifier(root),
+): Promise<PreparedAsset> {
+  const original = await verify(asset);
   const image = asset.kind === 'image';
   const extension = image ? 'webp' : 'webm';
   const path = join(cachePath(root), `v1-${asset.hash}${image && lossless ? '-lossless' : ''}.${extension}`);

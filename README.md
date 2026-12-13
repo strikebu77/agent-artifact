@@ -58,7 +58,9 @@ When updating a Markdown export, the CLI removes obsolete generated media linked
 
 Reusing a removed node ID continues its revision sequence. Always use the revision returned by the CLI. The optional `removedRevisions` map in `artifact.json` retains only the last revision of each removed ID, including descendants. Older manifests remain readable. CLI versions predating this field cannot read a manifest that contains it.
 
-`validate` checks the manifest, document structure, export requirements such as complete image comparisons, internal references, and the availability of every registered original. Inline links to built-in `#node:`, `#code:`, and `#diff:` anchors are checked locally. A valid artifact returns its `revision` and an empty `issues` array. If validation finds problems in a readable manifest, it exits with code `1` and puts the revision and issue list under `error` with code `VALIDATION_FAILED`. Missing or unparseable manifests use the usual structured read or schema errors. Validation runs offline without rendering, decoding media, or creating output files.
+`validate` checks the manifest, document structure, export requirements such as complete image comparisons, internal references, and the size and SHA-256 of every registered original. Inline links to built-in `#node:`, `#code:`, and `#diff:` anchors are checked locally. A valid artifact returns its `revision` and an empty `issues` array. If validation finds problems in a readable manifest, it exits with code `1` and puts the revision and issue list under `error` with code `VALIDATION_FAILED`. Missing or unparseable manifests use the usual structured read or schema errors. Validation runs offline without rendering, decoding media, or creating output files.
+
+Exports verify originals even when a converted copy is cached. Importing the same bytes checks the existing original before deduplicating. On `ASSET_CORRUPT`, the CLI keeps the damaged file intact. Move it aside and restore the correct bytes at the reported path or import a verified copy under a fresh asset ID.
 
 ### Batches
 
