@@ -54,6 +54,8 @@ By default, `export` writes `exports/report.html` or `exports/markdown/index.md`
 
 When updating a Markdown export, the CLI removes obsolete generated media linked by the previous `index.md` after the new index is in place. Unrelated files in the destination are preserved. The byte count and `--max-size` cover the index and its exported assets.
 
+Inline links to `#node:`, `#code:`, and `#diff:` targets must resolve at export time. HTML links to the exact line. Markdown places referenced line anchors at the start of the corresponding block to preserve the fenced source.
+
 `update`, `move` and `remove` take the node revision returned by `get` or `outline`. `move` accepts `--parent` and an optional sibling `--before` or `--after`. `get` and `update` support `--lines START:END` for text fields with 1-based inclusive positions in the stored text. `--value-json` updates arrays, objects, numbers and booleans. Use `--unset` to remove an optional field, such as a cue's end time. `artifact --help` and `artifact add --help` return a JSON command catalog.
 
 Reusing a removed node ID continues its revision sequence. Always use the revision returned by the CLI. The optional `removedRevisions` map in `artifact.json` retains only the last revision of each removed ID, including descendants. Older manifests remain readable. CLI versions predating this field cannot read a manifest that contains it.

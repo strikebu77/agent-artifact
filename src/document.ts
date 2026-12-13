@@ -38,6 +38,7 @@ function inspectContent(cacheInline: boolean) {
   const codeLines = new Map<DocNode, number>();
   const rendered = cacheInline ? new Map<string, string>() : undefined;
   return {
+    lineAnchors: new Map<string, Set<string>>(),
     patch(node: Extract<DocNode, { type: 'diff' }>) {
       let files = patches.get(node);
       if (!files) {
@@ -169,6 +170,7 @@ function checkInlineLink(
   } catch {
     // Keep malformed escapes so reserved links still receive a diagnostic.
   }
+  if (!fragment.includes(':')) return;
   const [kind, id] = fragment.split(':');
   if (kind !== 'node' && kind !== 'code' && kind !== 'diff') return;
   if (!id || !hasFragment(doc, content, fragment, kind, id)) {
@@ -179,6 +181,10 @@ function checkInlineLink(
         href,
       }),
     );
+  } else if (kind !== 'node') {
+    const anchors = content.lineAnchors.get(id) ?? new Set<string>();
+    anchors.add(fragment);
+    content.lineAnchors.set(id, anchors);
   }
 }
 
@@ -289,7 +295,7 @@ export function validateDocument(
       }
     }
     try {
-      validateNode(doc, node, parent, exporting, content, onIssue);
+      validateNode(doc, node, parent, exporting, content, exporting ? report : onIssue);
     } catch (error) {
       if (!(error instanceof ArtifactError)) throw error;
       report(new ArtifactError(error.code, error.message, { id: node.id, ...error.details }));

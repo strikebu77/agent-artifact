@@ -20,6 +20,10 @@ export async function* markdown(
 ): AsyncGenerator<string> {
   const title = ('title' in node.data ? node.data.title : undefined) ?? comparisonSide;
   yield anchor(node.id);
+  // Keep the fenced source verbatim. Inline line links land at the corresponding block.
+  for (const fragment of context.content.lineAnchors.get(node.id) ?? []) {
+    yield `<a id="${fragment}"></a>\n\n`;
+  }
   yield heading(title, depth);
   switch (node.type) {
     case 'section':

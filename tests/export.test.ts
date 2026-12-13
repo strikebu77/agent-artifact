@@ -163,6 +163,52 @@ test('HTML contents follow the section hierarchy and link to stable section IDs'
   expect(html).toContain('<h1><a class="section-permalink" href="#node:root">Report</a></h1>');
 });
 
+test('Markdown exposes referenced line anchors once without modifying code or diff fences', async () => {
+  const { id } = await savedReport(folder);
+  const patch = '--- a/src.ts\n+++ b/src.ts\n@@ -1 +1 @@\n-x\n+y\n';
+  const diff = 'diff:patch:after:c3JjLnRz:1';
+  await client.ok(
+    ['apply', id, '--input', '-'],
+    JSON.stringify([
+      {
+        op: 'update',
+        id: 'root',
+        ifRevision: 4,
+        field: 'description',
+        value: '[code](#code%3Asnippet%3A11)',
+      },
+      { op: 'add', type: 'diff', id: 'patch', data: { patch } },
+      { op: 'add', type: 'text', data: { text: '[line](#code:snippet:11) `[literal](#code:snippet:10)`' } },
+      { op: 'add', type: 'list', id: 'links', data: {} },
+      { op: 'add', type: 'item', parent: 'links', data: { text: `[change](#${diff})` } },
+    ]),
+  );
+  await client.ok(['validate', id]);
+  const { entry } = await client.ok(['export', id, '--format', 'md']);
+  const md = await Bun.file(entry).text();
+  for (const fragment of ['code:snippet:11', diff]) {
+    expect(md).toContain(`](#${fragment})`);
+    expect(md.split(`<a id="${fragment}"></a>`)).toHaveLength(2);
+  }
+  expect(md).not.toContain('id="code:snippet:10"');
+  expect(md).toContain('```ts\nconst port = 8080;\nstart(port);\n```');
+  expect(md).toContain('```diff\n' + patch + '```');
+});
+
+test('built-in link targets must exist at export time but can be added later while editing', async () => {
+  const id = 'links';
+  await client.ok(['create', id]);
+  await client.ok(['add', id, 'text', '--text', '[line](#code:future:1) [viewer](#code)']);
+  for (const format of ['md', 'html']) {
+    expect(await client.cli(['export', id, '--format', format])).toMatchObject({
+      status: 1,
+      body: { error: { code: 'INVALID_LINK_TARGET', href: '#code:future:1' } },
+    });
+  }
+  await client.ok(['add', id, 'code', '--id', 'future', '--input', '-'], 'line');
+  await client.ok(['export', id, '--format', 'html']);
+});
+
 test('exports offline HTML and a Markdown bundle with annotated images', async () => {
   const artifactId = await fixture(folder, true);
   await client.ok(
