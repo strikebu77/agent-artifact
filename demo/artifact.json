@@ -1,17 +1,18 @@
 {
   "schemaVersion": 2,
-  "revision": 7,
+  "revision": 10,
   "root": "root",
   "nodes": {
     "root": {
       "id": "root",
       "type": "artifact",
-      "revision": 9,
+      "revision": 10,
       "children": [
         "interface",
         "measurements",
         "implementation",
-        "review"
+        "review",
+        "reproduce"
       ],
       "data": {
         "title": "Ревью офлайн-экспорта отчётов",
@@ -634,10 +635,10 @@
     "implementation": {
       "id": "implementation",
       "type": "section",
-      "revision": 6,
+      "revision": 8,
       "children": [
         "pipeline",
-        "embedding",
+        "format-notes",
         "limits",
         "export-code",
         "export-diff"
@@ -726,22 +727,27 @@
     "review": {
       "id": "review",
       "type": "section",
-      "revision": 3,
+      "revision": 7,
       "children": [
         "review-notes",
-        "acceptance"
+        "acceptance-row",
+        "verdict"
       ],
       "data": {
-        "title": "Ревью и приёмка"
+        "title": "Ревью и приёмка",
+        "description": "Выберите важность и статус замечаний. Ссылки под каждым пунктом ведут к кадру, строке кода или замеру. Стрелка ↩ возвращает к замечанию."
       }
     },
     "review-notes": {
       "id": "review-notes",
       "type": "findings",
-      "revision": 3,
+      "revision": 6,
       "children": [
+        "review-save",
+        "review-retry",
         "review-progress",
-        "review-bytes"
+        "review-bytes",
+        "review-auto"
       ],
       "data": {
         "title": "Замечания с привязкой к материалам"
@@ -750,12 +756,12 @@
     "review-progress": {
       "id": "review-progress",
       "type": "finding",
-      "revision": 1,
+      "revision": 3,
       "children": [],
       "data": {
         "title": "Уточнить статус долгой подготовки",
         "description": "Когда процент меняется медленно, пользователь может решить, что экспорт завис.",
-        "recommendation": "Сохранить текст текущего этапа рядом с индикатором до появления результата.",
+        "recommendation": "Уточнить, какой файл обрабатывается, и показать его номер в очереди.",
         "status": "open",
         "severity": "medium",
         "references": [
@@ -771,13 +777,13 @@
     "review-bytes": {
       "id": "review-bytes",
       "type": "finding",
-      "revision": 1,
+      "revision": 3,
       "children": [],
       "data": {
         "title": "Рядом с файлом показать размер",
         "description": "Размер уже доступен в результате экспорта. Его можно показать до передачи отчёта.",
         "recommendation": "Показывать число байтов в ответе CLI, а в интерфейсе использовать понятные единицы.",
-        "status": "open",
+        "status": "accepted",
         "severity": "low",
         "references": [
           {
@@ -792,6 +798,9 @@
           },
           {
             "target": "size-pie"
+          },
+          {
+            "target": "encoded-size"
           }
         ]
       }
@@ -799,42 +808,42 @@
     "acceptance": {
       "id": "acceptance",
       "type": "list",
-      "revision": 4,
+      "revision": 6,
       "children": [
         "accept-compare",
         "accept-timeline",
         "accept-links"
       ],
       "data": {
-        "title": "Приёмка",
+        "title": "Что проверить вручную",
         "ordered": true
       }
     },
     "accept-compare": {
       "id": "accept-compare",
       "type": "item",
-      "revision": 1,
+      "revision": 2,
       "children": [],
       "data": {
-        "text": "Перетащите ползунок в [сравнении](#node:compare-export) и проверьте состояния «до» и «после»."
+        "text": "Сравните [прежний](#node:before) и [новый](#node:after) экраны. В режиме **Difference** совпадающие участки чёрные."
       }
     },
     "accept-timeline": {
       "id": "accept-timeline",
       "type": "item",
-      "revision": 1,
+      "revision": 2,
       "children": [],
       "data": {
-        "text": "Перейдите по отметке **00:06.500** и убедитесь, что появляется статус «Готово»."
+        "text": "Сопоставьте [отметку 00:06.500](#node:cue-ready) с [последним кадром](#node:frame-end)."
       }
     },
     "accept-links": {
       "id": "accept-links",
       "type": "item",
-      "revision": 1,
+      "revision": 2,
       "children": [],
       "data": {
-        "text": "Из замечания о размере перейдите к строке кода и соответствующей строке диффа."
+        "text": "Сравните [строку функции](#code:export-code:5) со [строкой в патче](#diff:export-diff:after:c3JjL2V4cG9ydC1yZXBvcnQudHM:5). Переключите патч в **Split view**."
       }
     },
     "stages": {
@@ -1314,9 +1323,10 @@
     "embedding": {
       "id": "embedding",
       "type": "text",
-      "revision": 1,
+      "revision": 3,
       "children": [],
       "data": {
+        "title": "Как встроены вложения",
         "text": "Вместо пути к файлу в атрибут `src` попадает адрес `data:` с содержимым вложения. При кодировании в Base64 каждые три байта превращаются в четыре символа. Поэтому *размер материалов* и **размер готового HTML** различаются.",
         "citations": [
           "data-url",
@@ -1327,29 +1337,18 @@
     "limits": {
       "id": "limits",
       "type": "details",
-      "revision": 3,
+      "revision": 9,
       "children": [
-        "estimate",
-        "measure-file"
+        "estimate"
       ],
       "data": {
         "title": "Сколько места займёт готовый HTML"
       }
     },
-    "estimate": {
-      "id": "estimate",
-      "type": "row",
-      "revision": 3,
-      "children": [
-        "encoded-size",
-        "length-limit"
-      ],
-      "data": {}
-    },
     "encoded-size": {
       "id": "encoded-size",
       "type": "properties",
-      "revision": 1,
+      "revision": 3,
       "children": [],
       "data": {
         "title": "Оценка для тестового набора",
@@ -1376,7 +1375,7 @@
     "length-limit": {
       "id": "length-limit",
       "type": "quote",
-      "revision": 1,
+      "revision": 2,
       "children": [],
       "data": {
         "title": "Ограничение длины адреса",
@@ -1390,7 +1389,7 @@
     "measure-file": {
       "id": "measure-file",
       "type": "callout",
-      "revision": 1,
+      "revision": 2,
       "children": [],
       "data": {
         "title": "Лимит проверяем по готовому файлу",
@@ -1400,6 +1399,313 @@
         "kind": "warning",
         "text": "Расчёт приблизительный. Сравните лимит с [числом байтов в результате экспорта](#code:export-code:5). Итог зависит в том числе от выравнивания последней группы Base64."
       }
+    },
+    "review-save": {
+      "id": "review-save",
+      "type": "finding",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "title": "Сохранить предыдущий отчёт при сбое",
+        "description": "При записи напрямую в целевой файл сбой мог повредить единственную копию отчёта. Теперь экспорт заменяет её после завершения записи.",
+        "status": "fixed",
+        "severity": "critical",
+        "references": [
+          {
+            "target": "export-diff",
+            "side": "before",
+            "path": "src/export-report.ts",
+            "line": 4
+          },
+          {
+            "target": "export-diff",
+            "side": "after",
+            "path": "src/export-report.ts",
+            "line": 4
+          }
+        ]
+      }
+    },
+    "review-retry": {
+      "id": "review-retry",
+      "type": "finding",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "title": "Исключить повторное скачивание",
+        "description": "На отметке 63 % кнопка всё ещё выглядит активной. Повторный клик может запустить вторую сборку.",
+        "recommendation": "Проверить двойной клик и блокировать повторный запуск до завершения экспорта.",
+        "status": "open",
+        "severity": "high",
+        "references": [
+          {
+            "target": "progress-marker"
+          },
+          {
+            "target": "cue-progress"
+          }
+        ]
+      }
+    },
+    "review-auto": {
+      "id": "review-auto",
+      "type": "finding",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "title": "Открывать отчёт автоматически",
+        "description": "Если пользователь сразу передаёт отчёт коллеге, новая вкладка мешает работе. Оставляем открытие по кнопке.",
+        "status": "wontfix",
+        "severity": "info",
+        "references": [
+          {
+            "target": "ready-marker"
+          },
+          {
+            "target": "cue-ready"
+          }
+        ]
+      }
+    },
+    "acceptance-row": {
+      "id": "acceptance-row",
+      "type": "row",
+      "revision": 3,
+      "children": [
+        "acceptance",
+        "checks"
+      ],
+      "data": {}
+    },
+    "checks": {
+      "id": "checks",
+      "type": "checklist",
+      "revision": 5,
+      "children": [
+        "check-offline",
+        "check-repeat",
+        "check-write",
+        "check-double"
+      ],
+      "data": {
+        "title": "Результаты приёмки"
+      }
+    },
+    "check-offline": {
+      "id": "check-offline",
+      "type": "check",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "text": "Изображения и ролик открываются без сети.",
+        "done": true
+      }
+    },
+    "check-repeat": {
+      "id": "check-repeat",
+      "type": "check",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "text": "Все [повторные запуски с кешем](#node:runs) укладываются в 3 с.",
+        "done": true
+      }
+    },
+    "check-write": {
+      "id": "check-write",
+      "type": "check",
+      "revision": 2,
+      "children": [],
+      "data": {
+        "text": "При [сбое записи](#node:review-save) прежняя копия остаётся целой.",
+        "done": true
+      }
+    },
+    "check-double": {
+      "id": "check-double",
+      "type": "check",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "text": "[Двойной клик](#node:review-retry) запускает только одну сборку.",
+        "done": false
+      }
+    },
+    "verdict": {
+      "id": "verdict",
+      "type": "callout",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "title": "До выпуска",
+        "kind": "danger",
+        "text": "Осталось проверить [повторный клик](#node:review-retry). Если откроются две загрузки, выпуск придётся отложить."
+      }
+    },
+    "reproduce": {
+      "id": "reproduce",
+      "type": "section",
+      "revision": 3,
+      "children": [
+        "procedure",
+        "result"
+      ],
+      "data": {
+        "title": "Как повторить проверку",
+        "description": "Понадобятся CLI `artifact` и копия папки `demo` из репозитория в каталоге артефактов. При стандартных настройках путь к манифесту — `.artifacts/demo/artifact.json`."
+      }
+    },
+    "procedure": {
+      "id": "procedure",
+      "type": "steps",
+      "revision": 4,
+      "children": [
+        "verify",
+        "build",
+        "read"
+      ],
+      "data": {}
+    },
+    "verify": {
+      "id": "verify",
+      "type": "step",
+      "revision": 3,
+      "children": [
+        "validate-command"
+      ],
+      "data": {
+        "title": "Проверьте исходники",
+        "description": "Команда проверяет ссылки и контрольные суммы вложений. В ответе должен быть пустой массив `issues`."
+      }
+    },
+    "validate-command": {
+      "id": "validate-command",
+      "type": "code",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "source": "artifact validate demo\n",
+        "language": "sh",
+        "firstLine": 1
+      }
+    },
+    "build": {
+      "id": "build",
+      "type": "step",
+      "revision": 2,
+      "children": [
+        "export-command"
+      ],
+      "data": {
+        "title": "Соберите обе версии",
+        "description": "Скопируйте команды и запустите их в терминале. В ответах CLI найдите пути к результатам и поле `bytes`."
+      }
+    },
+    "export-command": {
+      "id": "export-command",
+      "type": "code",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "source": "artifact export demo --format html\nartifact export demo --format md\n",
+        "language": "sh",
+        "firstLine": 1
+      }
+    },
+    "read": {
+      "id": "read",
+      "type": "step",
+      "revision": 2,
+      "children": [
+        "formats"
+      ],
+      "data": {
+        "title": "Откройте копии без сети",
+        "description": "Перенесите результаты в пустой каталог и отключите сеть."
+      }
+    },
+    "formats": {
+      "id": "formats",
+      "type": "row",
+      "revision": 3,
+      "children": [
+        "offline-files",
+        "offline-tip"
+      ],
+      "data": {}
+    },
+    "offline-files": {
+      "id": "offline-files",
+      "type": "list",
+      "revision": 3,
+      "children": [
+        "file-html",
+        "file-md"
+      ],
+      "data": {
+        "title": "Что перенести",
+        "ordered": false
+      }
+    },
+    "file-html": {
+      "id": "file-html",
+      "type": "item",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "text": "**HTML** — один файл `report.html`."
+      }
+    },
+    "file-md": {
+      "id": "file-md",
+      "type": "item",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "text": "**Markdown** — папку с `index.md` и `assets`."
+      }
+    },
+    "offline-tip": {
+      "id": "offline-tip",
+      "type": "callout",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "title": "Как обнаружить зависимость от кеша",
+        "kind": "tip",
+        "text": "Откройте файл в новом профиле браузера. Перейдите к [галерее](#node:frames) и запустите [видео](#node:export-video)."
+      }
+    },
+    "result": {
+      "id": "result",
+      "type": "callout",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "title": "Признак успешной проверки",
+        "kind": "success",
+        "text": "HTML показывает схемы и воспроизводит ролик без сети. В Markdown на месте все три кадра и ссылки на локальные вложения."
+      }
+    },
+    "format-notes": {
+      "id": "format-notes",
+      "type": "row",
+      "revision": 3,
+      "children": [
+        "embedding",
+        "length-limit"
+      ],
+      "data": {}
+    },
+    "estimate": {
+      "id": "estimate",
+      "type": "row",
+      "revision": 9,
+      "children": [
+        "encoded-size",
+        "measure-file"
+      ],
+      "data": {}
     }
   },
   "assets": {
