@@ -1,12 +1,12 @@
 {
   "schemaVersion": 2,
-  "revision": 6,
+  "revision": 7,
   "root": "root",
   "nodes": {
     "root": {
       "id": "root",
       "type": "artifact",
-      "revision": 8,
+      "revision": 9,
       "children": [
         "interface",
         "measurements",
@@ -15,7 +15,19 @@
       ],
       "data": {
         "title": "Ревью офлайн-экспорта отчётов",
-        "description": "**Предложение** — передавать отчёт одним HTML-файлом. Сравните [старый и новый экраны](#node:compare-export), изучите [замеры](#node:measurements) и проверьте [замечания ревью](#node:review-notes). Интерфейс, ролик и результаты испытаний в этом отчёте демонстрационные."
+        "description": "**Предложение** — передавать отчёт одним HTML-файлом. Сравните [старый и новый экраны](#node:compare-export), изучите [замеры](#node:measurements) и проверьте [замечания ревью](#node:review-notes). Интерфейс, ролик и результаты испытаний в этом отчёте демонстрационные.",
+        "sources": [
+          {
+            "id": "data-url",
+            "title": "RFC 2397, § 2. Схема URL для встроенных данных",
+            "url": "https://www.rfc-editor.org/rfc/rfc2397.html#section-2"
+          },
+          {
+            "id": "base64",
+            "title": "RFC 4648, § 4. Кодирование Base64",
+            "url": "https://www.rfc-editor.org/rfc/rfc4648.html#section-4"
+          }
+        ]
       }
     },
     "interface": {
@@ -622,9 +634,11 @@
     "implementation": {
       "id": "implementation",
       "type": "section",
-      "revision": 4,
+      "revision": 6,
       "children": [
         "pipeline",
+        "embedding",
+        "limits",
         "export-code",
         "export-diff"
       ],
@@ -646,9 +660,25 @@
     "export-code": {
       "id": "export-code",
       "type": "code",
-      "revision": 1,
+      "revision": 3,
       "children": [],
       "data": {
+        "comments": [
+          {
+            "line": 2,
+            "text": "При повторном запуске используем готовые копии из кеша."
+          },
+          {
+            "line": 5,
+            "text": "Для отчёта на русском языке число байтов и длина строки различаются."
+          }
+        ],
+        "highlights": [
+          {
+            "line": 2,
+            "endLine": 3
+          }
+        ],
         "title": "Пример функции экспорта",
         "source": "export async function exportReport(report: Report, output: string) {\n  const optimized = await prepareMedia(report.assets);\n  const html = renderReport(report, optimized);\n  await writeAtomically(output, html);\n  return { path: output, bytes: Buffer.byteLength(html) };\n}\n",
         "language": "ts",
@@ -659,11 +689,38 @@
     "export-diff": {
       "id": "export-diff",
       "type": "diff",
-      "revision": 1,
+      "revision": 4,
       "children": [],
       "data": {
+        "comments": [
+          {
+            "line": 4,
+            "side": "before",
+            "path": "src/export-report.ts",
+            "text": "При сбое записи получатель мог открыть неполный файл."
+          },
+          {
+            "line": 4,
+            "side": "after",
+            "path": "src/export-report.ts",
+            "text": "Сначала пишем во временный файл, затем заменяем прежний отчёт."
+          }
+        ],
+        "highlights": [
+          {
+            "line": 4,
+            "side": "before",
+            "path": "src/export-report.ts"
+          },
+          {
+            "line": 4,
+            "side": "after",
+            "path": "src/export-report.ts",
+            "endLine": 5
+          }
+        ],
         "title": "Изменения в коде и связанных файлах",
-        "patch": "diff --git a/src/export-report.ts b/src/export-report.ts\n--- a/src/export-report.ts\n+++ b/src/export-report.ts\n@@ -1,6 +1,6 @@\n export async function exportReport(report: Report, output: string) {\n-  const references = await copyMedia(report.assets, output);\n-  const html = renderReport(report, references);\n-  await Bun.write(output, html);\n-  return { path: output };\n+  const optimized = await prepareMedia(report.assets);\n+  const html = renderReport(report, optimized);\n+  await writeAtomically(output, html);\n+  return { path: output, bytes: Buffer.byteLength(html) };\n }\ndiff --git a/docs/export-layout.md b/docs/export-formats.md\nsimilarity index 100%\nrename from docs/export-layout.md\nrename to docs/export-formats.md\ndiff --git a/assets/preview.png b/assets/preview.png\nBinary files a/assets/preview.png and b/assets/preview.png differ\n"
+        "patch": "diff --git a/src/export-report.ts b/src/export-report.ts\n--- a/src/export-report.ts\n+++ b/src/export-report.ts\n@@ -1,6 +1,6 @@\n export async function exportReport(report: Report, output: string) {\n-  const references = await copyMedia(report.assets, output);\n-  const html = renderReport(report, references);\n-  await Bun.write(output, html);\n-  return { path: output };\n+  const optimized = await prepareMedia(report.assets);\n+  const html = renderReport(report, optimized);\n+  await writeAtomically(output, html);\n+  return { path: output, bytes: Buffer.byteLength(html) };\n }\ndiff --git a/docs/export-layout.md b/docs/export-formats.md\nsimilarity index 100%\nrename from docs/export-layout.md\nrename to docs/export-formats.md\ndiff --git a/assets/preview.png b/assets/preview.png\nBinary files a/assets/preview.png and b/assets/preview.png differ\ndiff --git a/tests/fixtures/offline.html b/tests/fixtures/offline.html\nnew file mode 100644\n--- /dev/null\n+++ b/tests/fixtures/offline.html\n@@ -0,0 +1,2 @@\n+<!doctype html>\n+<title>Офлайн-отчёт</title>\ndiff --git a/tests/fixtures/assets.txt b/tests/fixtures/assets.txt\ndeleted file mode 100644\n--- a/tests/fixtures/assets.txt\n+++ /dev/null\n@@ -1 +0,0 @@\n-assets/preview.png\n"
       }
     },
     "review": {
@@ -1252,6 +1309,96 @@
             ]
           }
         ]
+      }
+    },
+    "embedding": {
+      "id": "embedding",
+      "type": "text",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "text": "Вместо пути к файлу в атрибут `src` попадает адрес `data:` с содержимым вложения. При кодировании в Base64 каждые три байта превращаются в четыре символа. Поэтому *размер материалов* и **размер готового HTML** различаются.",
+        "citations": [
+          "data-url",
+          "base64"
+        ]
+      }
+    },
+    "limits": {
+      "id": "limits",
+      "type": "details",
+      "revision": 3,
+      "children": [
+        "estimate",
+        "measure-file"
+      ],
+      "data": {
+        "title": "Сколько места займёт готовый HTML"
+      }
+    },
+    "estimate": {
+      "id": "estimate",
+      "type": "row",
+      "revision": 3,
+      "children": [
+        "encoded-size",
+        "length-limit"
+      ],
+      "data": {}
+    },
+    "encoded-size": {
+      "id": "encoded-size",
+      "type": "properties",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "title": "Оценка для тестового набора",
+        "entries": [
+          {
+            "label": "Изображения и видео",
+            "value": "7,5 МБ"
+          },
+          {
+            "label": "После Base64",
+            "value": "10,0 МБ"
+          },
+          {
+            "label": "Остальной HTML",
+            "value": "3,4 МБ"
+          },
+          {
+            "label": "Итого",
+            "value": "≈ 13,4 МБ"
+          }
+        ]
+      }
+    },
+    "length-limit": {
+      "id": "length-limit",
+      "type": "quote",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "title": "Ограничение длины адреса",
+        "text": "«Некоторые приложения, использующие URL, могут ограничивать их длину».",
+        "author": "Ларри Масинтер, RFC 2397, перевод с английского",
+        "citations": [
+          "data-url"
+        ]
+      }
+    },
+    "measure-file": {
+      "id": "measure-file",
+      "type": "callout",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "title": "Лимит проверяем по готовому файлу",
+        "citations": [
+          "base64"
+        ],
+        "kind": "warning",
+        "text": "Расчёт приблизительный. Сравните лимит с [числом байтов в результате экспорта](#code:export-code:5). Итог зависит в том числе от выравнивания последней группы Base64."
       }
     }
   },
