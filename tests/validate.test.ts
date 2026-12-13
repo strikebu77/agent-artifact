@@ -63,6 +63,29 @@ test('validation, cached exports and duplicate imports reject damaged originals'
   await client.ok(['validate', id]);
 });
 
+test('a node and an asset cannot share an ID after a manual edit', async () => {
+  const { id, root } = await savedReport(folder);
+  const manifest = Bun.file(join(root, 'artifact.json'));
+  const doc = await manifest.json();
+  doc.assets.summary = { ...doc.assets['console-file'], id: 'summary' };
+  await Bun.write(manifest, JSON.stringify(doc));
+
+  const conflict = { code: 'DUPLICATE_ID', id: 'summary' };
+  expect(await client.cli(['validate', id])).toMatchObject({
+    status: 1,
+    body: { error: { code: 'VALIDATION_FAILED', revision: doc.revision, issues: [conflict] } },
+  });
+  for (const args of [
+    ['get', id, '--id', 'summary'],
+    ['outline', id, '--id', 'summary'],
+    ['export', id, '--format', 'html'],
+    ['remove', id, '--id', 'summary', '--if-revision', '1'],
+  ]) {
+    expect(await client.cli(args)).toMatchObject({ status: 1, body: { error: conflict } });
+  }
+  expect(await manifest.text()).toBe(JSON.stringify(doc));
+});
+
 test('reports independent export, reference, and original-file issues together', async () => {
   const { id: artifactId, root } = await savedReport(folder);
   const manifest = Bun.file(join(root, 'artifact.json'));

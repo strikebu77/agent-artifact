@@ -4,7 +4,7 @@ import { Command, CommanderError } from 'commander';
 import { z } from 'zod';
 import { version } from '../package.json';
 import { artifactDirectory, setArtifactsDirectory } from './artifact-directory.ts';
-import { assetAt, fieldAt, nodeAt, selectLines } from './document.ts';
+import { assetAt, checkUniqueId, fieldAt, nodeAt, selectLines } from './document.ts';
 import { ArtifactError, parseJson, validated } from './errors.ts';
 import { childrenOf, fields, operationSchema, types } from './schema.ts';
 import type { Document, NodeType } from './schema.ts';
@@ -33,6 +33,7 @@ const pair = (text: string) =>
   text.split(',').map((part) => (part.trim() === '' ? Number.NaN : Number(part)));
 
 function outline(doc: Document, id: string, depth: number): unknown {
+  checkUniqueId(doc, id);
   const node = nodeAt(doc, id);
   const title = 'title' in node.data ? node.data.title : undefined;
   const preview =
@@ -252,6 +253,7 @@ export async function run(args: string[]): Promise<unknown> {
     .option('--lines <range>')
     .action(async (id, options) => {
       const doc = await readDocument(await artifactDirectory(id));
+      checkUniqueId(doc, options.id);
       if (Object.hasOwn(doc.assets, options.id)) {
         const asset = assetAt(doc, options.id);
         result = options.field ? { id: asset.id, value: fieldAt(asset, options.field) } : asset;

@@ -71,6 +71,15 @@ type Finding = Extract<DocNode, { type: 'finding' }>;
 type Reference = Finding['data']['references'][number];
 type PatchFile = ReturnType<Content['patch']>[number];
 
+function fail(issue: ArtifactError): never {
+  throw issue;
+}
+
+export function checkUniqueId(doc: Document, id: string, report: IssueReporter = fail) {
+  if (Object.hasOwn(doc.nodes, id) && Object.hasOwn(doc.assets, id))
+    report(new ArtifactError('DUPLICATE_ID', 'A node and an asset share the same ID.', { id }));
+}
+
 function hasCodeLine(content: Content, node: Extract<DocNode, { type: 'code' }>, line: number) {
   return line >= node.data.firstLine && line < node.data.firstLine + content.lineCount(node);
 }
@@ -254,10 +263,7 @@ export function validateDocument(
   exporting = false,
   { cacheInline = false, onIssue }: { cacheInline?: boolean; onIssue?: IssueReporter } = {},
 ) {
-  const report = (issue: ArtifactError) => {
-    if (onIssue) onIssue(issue);
-    else throw issue;
-  };
+  const report = onIssue ?? fail;
   const root = Object.hasOwn(doc.nodes, doc.root) ? doc.nodes[doc.root] : undefined;
   if (!root) report(new ArtifactError('NODE_NOT_FOUND', 'Node does not exist.', { id: doc.root }));
   else if (root.type !== 'section')
@@ -313,6 +319,7 @@ export function validateDocument(
       ),
     );
   for (const [key, asset] of Object.entries(doc.assets)) {
+    checkUniqueId(doc, key, report);
     if (key !== asset.id || (asset.kind === 'video' && asset.durationMs === undefined)) {
       report(new ArtifactError('INVALID_ASSET', 'Asset ID or video duration is invalid.', { id: key }));
     }
@@ -413,6 +420,7 @@ export function mutate(
     parent.revision++;
     return { id, revision };
   }
+  checkUniqueId(doc, operation.id);
   const node = nodeAt(doc, operation.id);
   if (node.revision !== operation.ifRevision) {
     throw new ArtifactError('REVISION_CONFLICT', 'Read the latest node revision and retry.', {
@@ -466,6 +474,7 @@ export function mutate(
     const pending = [node.id];
     while (pending.length) {
       const child = nodeAt(doc, pending.pop()!);
+      checkUniqueId(doc, child.id);
       pending.push(...child.children);
       removed[child.id] = child.revision;
       delete doc.nodes[child.id];
