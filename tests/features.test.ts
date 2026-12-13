@@ -3,7 +3,7 @@ import type { NodeType, Operation } from '../src/schema.ts';
 import { renderContext } from '../src/render/context.ts';
 import { renderHtml } from '../src/render/html/page.ts';
 import { markdown } from '../src/render/markdown.ts';
-import { formatValue } from '../src/render/values.ts';
+import { formatValue, metricValues } from '../src/render/values.ts';
 import { expect, test } from 'bun:test';
 import { childrenOf, documentSchema, fields } from '../src/schema.ts';
 
@@ -249,4 +249,7 @@ test('chart precision applies to titles and data', async () => {
   });
   expect(html).toContain('T: 1, 5.0 ms');
   expect(md).toContain('5\\.0 ms');
+});
+test('metric deltas do not expose floating point noise', () => {
+  expect(metricValues({ value: 0.3, baseline: 0.1 }).comparison).toBe('0.1 → 0.3 (+0.2)');
 });

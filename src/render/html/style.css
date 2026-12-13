@@ -201,7 +201,7 @@ th {
   font-variant-numeric: tabular-nums;
 }
 
-.row:has(> figure, > artifact-video) {
+.row:has(> figure > .image-content, > artifact-video) {
   --minimum: 26rem;
 }
 .row:has(> figure > .chart-plot) {

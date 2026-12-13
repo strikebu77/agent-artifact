@@ -9,7 +9,9 @@ export function metricValues(data: { value: number; baseline?: number; unit?: st
   const format = (n: number) => formatValue(n, data.unit, data.decimals);
   const value = format(data.value);
   if (data.baseline === undefined) return { value };
-  const delta = data.value - data.baseline;
+  const rawDelta = data.value - data.baseline;
+  const delta =
+    data.decimals === undefined ? Number(rawDelta.toPrecision(14)) : Number(rawDelta.toFixed(data.decimals));
   const change = Number.isFinite(delta) ? ' (' + (delta > 0 ? '+' : '') + format(delta) + ')' : '';
   return { value, comparison: format(data.baseline) + ' → ' + value + change };
 }
