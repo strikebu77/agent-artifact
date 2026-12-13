@@ -1,0 +1,77 @@
+[
+  {
+    "op": "update",
+    "id": "root",
+    "ifRevision": 1,
+    "field": "sources",
+    "value": [
+      {
+        "id": "interview",
+        "title": "Illustrative interview transcript (fictional)",
+        "url": "https://example.org/interview"
+      },
+      {
+        "id": "observation",
+        "title": "Example session notes (fictional)",
+        "url": "https://example.org/notes"
+      }
+    ]
+  },
+  {
+    "op": "add",
+    "type": "section",
+    "id": "question",
+    "data": {
+      "title": "What gets lost during handoff?",
+      "description": "A fictional usability study illustrating citation links."
+    }
+  },
+  {
+    "op": "add",
+    "type": "quote",
+    "id": "response",
+    "parent": "question",
+    "data": {
+      "author": "Participant 2",
+      "text": "I sent the document but forgot the images folder.",
+      "citations": [
+        "interview"
+      ]
+    }
+  },
+  {
+    "op": "add",
+    "type": "section",
+    "id": "results",
+    "data": {
+      "title": "Implications"
+    }
+  },
+  {
+    "op": "add",
+    "type": "text",
+    "id": "summary",
+    "parent": "results",
+    "data": {
+      "text": "The recipient could read the text, but the illustrations were missing.",
+      "citations": [
+        "observation"
+      ]
+    }
+  },
+  {
+    "op": "add",
+    "type": "callout",
+    "id": "proposal",
+    "parent": "results",
+    "data": {
+      "title": "Proposed test",
+      "text": "Ask a new participant to share the same report as **one offline file**.",
+      "kind": "tip",
+      "citations": [
+        "interview",
+        "observation"
+      ]
+    }
+  }
+]
