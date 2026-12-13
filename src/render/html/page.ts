@@ -21,6 +21,7 @@ import tokens from './tokens.css' with { type: 'text' };
 import videoClient from './video/client.js' with { type: 'text' };
 import videoStyle from './video/style.css' with { type: 'text' };
 
+import sectionClient from './section/client.js' with { type: 'text' };
 const styles = [
   tokens,
   style,
@@ -35,7 +36,7 @@ const styles = [
   mermaidStyle,
   findingsStyle,
 ].join('\n');
-const script = inlineScript([videoClient, compareClient, codeClient].join('\n'));
+const script = inlineScript([sectionClient, videoClient, compareClient, codeClient].join('\n'));
 
 const contentSecurityPolicy = [
   "default-src 'none'",

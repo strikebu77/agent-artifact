@@ -109,3 +109,5 @@ The HTML design system shares color, typography, and spacing tokens. At the defa
 - Use native buttons. The default button has a border. Use `data-variant="primary"` or `data-variant="accent"` for emphasis. [Control styles](src/render/html/controls.css).
 
 Each interactive component keeps its `render.ts`, `client.js`, and component styles together. Use `data-*` attributes for JavaScript hooks and register new stylesheets in the HTML page renderer. The Base64 helper streams embedded media. [HTML renderers](src/render/html), [page assembly](src/render/html/page.ts), [media embedding](src/render/html/data-url.ts).
+
+Block headings in the offline HTML link directly to their stable node IDs.
