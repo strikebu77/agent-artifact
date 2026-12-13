@@ -1,5 +1,5 @@
 .compare-frames {
-  --column-count: 2;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: normal;
 }
 
@@ -80,5 +80,11 @@ artifact-compare [data-compare-slider]::-moz-range-thumb {
 @media (forced-colors: active) {
   artifact-compare [data-compare-slider] {
     appearance: auto;
+  }
+}
+
+@media (max-width: 39.999rem) {
+  .compare-images {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

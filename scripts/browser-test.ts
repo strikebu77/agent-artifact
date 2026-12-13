@@ -304,6 +304,14 @@ try {
         pageScrollsHorizontally: false,
       },
     );
+    await page.cdp('Emulation.setDeviceMetricsOverride', {
+      width: 768,
+      height: 1024,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+    assert.equal(await page.evaluate("document.querySelector('.row > figure').clientWidth > 600"), true);
+    await page.cdp('Emulation.clearDeviceMetricsOverride');
     const openingCue = '[id="node:opening-cue"] button';
     const cue = '[id="node:cue"] button';
     const cueDescription = `${cue} span:last-child`;

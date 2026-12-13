@@ -117,8 +117,7 @@ figure {
 }
 
 .row {
-  --column-count: initial;
-  --column-width: calc((100% - var(--block-gap) * (var(--column-count) - 1)) / var(--column-count));
+  --minimum: 12.5rem;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--block-gap);
@@ -127,7 +126,7 @@ figure {
 
 @media (min-width: 40rem) {
   .row {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(12.5rem, var(--column-width, 0px))), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--minimum)), 1fr));
   }
 }
 
@@ -200,4 +199,11 @@ th {
 [data-numeric] {
   text-align: end;
   font-variant-numeric: tabular-nums;
+}
+
+.row:has(> figure, > artifact-video) {
+  --minimum: 26rem;
+}
+.row:has(> figure > .chart-plot) {
+  --minimum: 34rem;
 }
