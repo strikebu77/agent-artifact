@@ -10,7 +10,7 @@ test('a late manifest write failure rolls back new media and leaves the batch re
   try {
     const { id: artifactId, root } = await savedReport(folder);
     // Warm up the store so the before/after comparison includes its lock files.
-    await ok([
+    const updated = await ok([
       'update',
       artifactId,
       '--id',
@@ -44,7 +44,8 @@ test('a late manifest write failure rolls back new media and leaves the batch re
     const failure = Object.assign(new Error('Injected manifest write failure'), { code: 'ENOSPC' });
     const write = Bun.write;
     const writer = spyOn(Bun, 'write').mockImplementation(async (destination, data, options) => {
-      const bytes: number = await Reflect.apply(write, Bun, [destination, data, options]);
+      const bytes: unknown = await Reflect.apply(write, Bun, [destination, data, options]);
+      if (typeof bytes !== 'number') throw new Error('Bun.write did not return a byte count.');
       if (typeof destination === 'string' && dirname(destination) === root) {
         expect(await added.bytes()).toEqual(newImage);
         throw failure;
@@ -66,7 +67,7 @@ test('a late manifest write failure rolls back new media and leaves the batch re
     const payload = join(folder, 'batch.json');
     await Bun.write(payload, JSON.stringify(operations));
     const result = await ok(['apply', artifactId, '--input', payload], newImage);
-    expect(result.revision).toBe(JSON.parse(previous).revision + 1);
+    expect(result.revision).toBe(updated.revision! + 1);
     expect(result.results).toMatchObject([
       { id: 'console-copy' },
       { id: 'thumbnail-file' },
