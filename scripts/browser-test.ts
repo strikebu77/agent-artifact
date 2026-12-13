@@ -515,6 +515,7 @@ try {
       ),
       true,
     );
+    assert.equal(await page.evaluate("!!document.querySelector('.diff-file[open] summary')"), true);
     assert.deepEqual(remote, []);
     assert.deepEqual(errors, []);
     console.log('Chromium offline export passed');

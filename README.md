@@ -177,3 +177,5 @@ The HTML highlighter recognizes common keywords, comments, strings and numbers i
 Code and diff blocks accept `highlights` with line and optional inclusive endLine. Use original line numbers. Diffs require side (before or after) and a path for multi-file patches.
 
 Optional `comments` use the same line, side and path convention and a text field. Source copying and Markdown fences exclude comments.
+
+Each file in an HTML patch can be collapsed independently. Following a line link opens the file again.

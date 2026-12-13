@@ -43,7 +43,7 @@ function renderFile(node: Diff, file: PatchFile) {
   const code = hunks
     ? `<pre class="code-view" tabindex="0" style="--line-number-digits:${digits}"><code>${hunks}</code></pre>`
     : '';
-  return `<article><h4 class="diff-path">${escape(title)} <small>(${file.status})</small></h4>${code}</article>`;
+  return `<details open class="diff-file"><summary class="diff-path">${escape(title)} <small>(${file.status})</small></summary>${code}</details>`;
 }
 
 export function renderDiff(context: RenderContext, node: Diff, depth: number) {
