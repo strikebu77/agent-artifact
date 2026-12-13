@@ -1,3 +1,4 @@
+import { formatValue } from '../values.ts';
 import { escape } from '../../content.ts';
 import type { DocNode } from '../../schema.ts';
 import { chartSvg } from '../chart-svg.ts';
@@ -27,7 +28,7 @@ function dataTable(data: Chart['data']) {
     const name = escape(series.name);
     return series.points.map((point) => {
       const x = escape(String(point.x));
-      const y = point.y === null ? '—' : escape(String(point.y));
+      const y = escape(formatValue(point.y));
       return `<tr><td>${name}</td><td${xAttributes}>${x}</td><td data-numeric>${y}</td></tr>`;
     });
   });

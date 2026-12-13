@@ -1,3 +1,4 @@
+import { formatValue } from './values.ts';
 import { markdownCode, timecode } from '../content.ts';
 import type { DocNode } from '../schema.ts';
 import type { RenderContext } from './context.ts';
@@ -85,7 +86,7 @@ export async function* markdown(
       yield `![${plain(node.data.title)}](${relative})\n\n${paragraph(node.data.description)}`;
       const table = node.data.series.flatMap((series) =>
         series.points.map(
-          (point) => `| ${plain(series.name)} | ${plain(String(point.x))} | ${point.y ?? '—'} |`,
+          (point) => `| ${plain(series.name)} | ${plain(String(point.x))} | ${formatValue(point.y)} |`,
         ),
       );
       if (table.length)
