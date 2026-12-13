@@ -516,6 +516,12 @@ try {
       true,
     );
     assert.equal(await page.evaluate("!!document.querySelector('.diff-file[open] summary')"), true);
+    assert.equal(
+      await page.evaluate(
+        "(()=>{const button=document.querySelector('.diff-file button');button.click();const ok=!!document.querySelector('.split-patch .diff-add')&&document.querySelectorAll('[id^=\"diff:patch:after:\"]').length===1;button.click();return ok})()",
+      ),
+      true,
+    );
     assert.deepEqual(remote, []);
     assert.deepEqual(errors, []);
     console.log('Chromium offline export passed');

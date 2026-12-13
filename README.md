@@ -179,3 +179,5 @@ Code and diff blocks accept `highlights` with line and optional inclusive endLin
 Optional `comments` use the same line, side and path convention and a text field. Source copying and Markdown fences exclude comments.
 
 Each file in an HTML patch can be collapsed independently. Following a line link opens the file again.
+
+Select Split view on a patch file to align deletions and additions. Unified view restores the original hunk order.
