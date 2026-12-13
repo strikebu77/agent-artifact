@@ -1,3 +1,4 @@
+import { includesLine } from './code/notes.ts';
 import { highlightedLines } from './code/highlight.ts';
 import { diffAnchor, escape } from '../../content.ts';
 import type { DocNode } from '../../schema.ts';
@@ -12,7 +13,7 @@ function diffLineNumber(id: string, side: 'before' | 'after', path: string | und
   return `<span class="line-number"${anchor}>${line ?? ''}</span>`;
 }
 
-function renderHunk(id: string, file: PatchFile, hunk: PatchFile['hunks'][number]) {
+function renderHunk(node: Diff, file: PatchFile, hunk: PatchFile['hunks'][number]) {
   let before = hunk.oldStart;
   let after = hunk.newStart;
   const lines = hunk.lines.map((value) => {
@@ -20,20 +21,20 @@ function renderHunk(id: string, file: PatchFile, hunk: PatchFile['hunks'][number
     const source = prefix !== '+' && prefix !== '\\' ? before++ : undefined;
     const target = prefix !== '-' && prefix !== '\\' ? after++ : undefined;
     const style = prefix === '+' ? 'diff-add' : prefix === '-' ? 'diff-remove' : '';
-    const left = diffLineNumber(id, 'before', file.before, source);
-    const right = diffLineNumber(id, 'after', file.after, target);
+    const left = diffLineNumber(node.id, 'before', file.before, source);
+    const right = diffLineNumber(node.id, 'after', file.after, target);
     const lang = (file.after === '/dev/null' ? file.before : file.after)?.split('.').pop();
     const text = highlightedLines(value.slice(1), lang)[0];
-    return `<span class="source-line ${style}">${left}${right}${escape(prefix)}${text}</span>`;
+    return `<span class="source-line ${style}"${node.data.highlights?.some((r) => includesLine(r, target, source, file)) ? ' data-highlight' : ''}>${left}${right}${escape(prefix)}${text}</span>`;
   });
   const range = `@@ -${hunk.oldStart},${hunk.oldLines} +${hunk.newStart},${hunk.newLines} @@`;
   return `<span class="source-line diff-head">${range}</span>${lines.join('')}`;
 }
 
-function renderFile(id: string, file: PatchFile) {
+function renderFile(node: Diff, file: PatchFile) {
   const names = [file.before, file.after].filter((path) => path && path !== '/dev/null');
   const title = [...new Set(names)].join(' → ') || 'Patch';
-  const hunks = file.hunks.map((hunk) => renderHunk(id, file, hunk)).join('');
+  const hunks = file.hunks.map((hunk) => renderHunk(node, file, hunk)).join('');
   const lastLine = file.hunks.reduce(
     (last, hunk) => Math.max(last, hunk.oldStart + hunk.oldLines - 1, hunk.newStart + hunk.newLines - 1),
     1,
@@ -48,7 +49,7 @@ function renderFile(id: string, file: PatchFile) {
 export function renderDiff(context: RenderContext, node: Diff, depth: number) {
   const files = context.content
     .patch(node)
-    .map((file) => renderFile(node.id, file))
+    .map((file) => renderFile(node, file))
     .join('');
   return `<div ${nodeIdAttribute(node)} class="block">${heading(node.data.title, depth)}${files}</div>`;
 }

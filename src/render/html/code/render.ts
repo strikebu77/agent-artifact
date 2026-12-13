@@ -1,3 +1,4 @@
+import { includesLine } from './notes.ts';
 import { highlightedLines } from './highlight.ts';
 import { codeAnchor, escape } from '../../../content.ts';
 import type { DocNode } from '../../../schema.ts';
@@ -14,7 +15,7 @@ export function renderCode(node: Code, depth: number) {
       const number = firstLine + index;
       const anchor = codeAnchor(node.id, number);
       return (
-        `<span id="${anchor}" class="source-line">` +
+        `<span id="${anchor}" class="source-line"${node.data.highlights?.some((r) => includesLine(r, number)) ? ' data-highlight' : ''}>` +
         `<span class="line-number" aria-hidden="true">${number}</span>${line}</span>`
       );
     })

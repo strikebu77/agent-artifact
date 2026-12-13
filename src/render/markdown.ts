@@ -30,6 +30,15 @@ export async function* markdown(
     .citations(node)
     .map((s) => ` [${s.number}](#source:${s.id})`)
     .join('');
+  if (node.type === 'code' || node.type === 'diff') {
+    for (const range of node.data.highlights ?? []) {
+      yield paragraph(
+        ['Highlight', range.path, range.side, range.line + (range.endLine ? '–' + range.endLine : '')]
+          .filter(Boolean)
+          .join(' '),
+      );
+    }
+  }
   switch (node.type) {
     case 'artifact':
     case 'section':

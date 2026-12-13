@@ -92,7 +92,7 @@ function hasDiffLine(file: PatchFile, side: 'before' | 'after', line: number) {
   });
 }
 
-function checkReference(doc: Document, node: Finding, reference: Reference, content: Content) {
+function checkReference(doc: Document, node: DocNode, reference: Reference, content: Content) {
   const target = nodeAt(doc, reference.target);
   const { line, side, path } = reference;
   if (line === undefined) {
@@ -234,6 +234,16 @@ function validateNode(
       invalid('INVALID_REFERENCE', 'Unknown source ID.', 'citations');
   }
   if (node.type === 'diff') content.patch(node);
+  if (node.type === 'diff' || node.type === 'code') {
+    for (const range of node.data.highlights ?? []) {
+      checkReference(doc, node, { ...range, target: node.id }, content);
+      if (range.endLine !== undefined) {
+        if (range.endLine < range.line)
+          invalid('INVALID_RANGE', 'Highlights must end at or after their start.', 'highlights');
+        checkReference(doc, node, { ...range, target: node.id, line: range.endLine }, content);
+      }
+    }
+  }
   if (node.type === 'image' || node.type === 'video') {
     if (assetAt(doc, node.data.asset).kind !== node.type)
       invalid('ASSET_KIND', `Expected an ${node.type} asset.`, 'asset');

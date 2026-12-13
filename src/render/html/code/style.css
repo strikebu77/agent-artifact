@@ -102,3 +102,10 @@
 .diff-remove [class^='syntax-'] {
   color: inherit;
 }
+
+.source-line[data-highlight] {
+  box-shadow: inset 4px 0 var(--accent);
+}
+.source-line[data-highlight]:not(.diff-add, .diff-remove) {
+  background: var(--info-surface);
+}

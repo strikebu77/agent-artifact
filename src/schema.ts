@@ -25,6 +25,14 @@ const geometry = z.discriminatedUnion('shape', [
   }),
 ]);
 
+const linePosition = {
+  line: z.int().positive(),
+  side: z.enum(['before', 'after']).optional(),
+  path: label.optional(),
+};
+const lineNotes = {
+  highlights: z.array(z.strictObject({ ...linePosition, endLine: z.int().positive().optional() })).optional(),
+};
 const citations = z.array(id).optional();
 const source = z.strictObject({
   id,
@@ -78,6 +86,7 @@ export const fields = {
   check: z.strictObject({ text: label, done: z.boolean().default(false) }),
   item: z.strictObject({ text: label }),
   code: z.strictObject({
+    ...lineNotes,
     title,
     source: z.string(),
     language: z
@@ -87,7 +96,7 @@ export const fields = {
     path: label.optional(),
     firstLine: z.int().positive().default(1),
   }),
-  diff: z.strictObject({ title, patch: z.string().min(1) }),
+  diff: z.strictObject({ ...lineNotes, title, patch: z.string().min(1) }),
   image: z.strictObject({ title, asset: id, alt: label, caption: label.optional() }),
   compare: z.strictObject({ title, layout: z.enum(['side-by-side', 'slider']).default('side-by-side') }),
   video: z.strictObject({ title, asset: id, caption: label.optional() }),

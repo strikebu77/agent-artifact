@@ -172,3 +172,12 @@ test('code preserves escaped content and multiline comment anchors', async () =>
   expect(html).toContain('id="code:b:2"');
   expect(md).toContain('*/ const x = 1;');
 });
+test('highlight ranges use original line numbers', async () => {
+  const data = { source: 'a\nb', firstLine: 5, highlights: [{ line: 5, endLine: 6 }] };
+  const { html, md } = await render('code', data);
+  expect(html.match(/class="source-line" data-highlight/g)).toHaveLength(2);
+  expect(md).toContain('5–6');
+  await expect(render('code', { ...data, firstLine: 10 })).rejects.toMatchObject({
+    code: 'INVALID_REFERENCE',
+  });
+});
