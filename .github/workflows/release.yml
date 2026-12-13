@@ -55,13 +55,14 @@ jobs:
         run: |
           docker run --rm -v "$PWD:/project" -w /project alpine:3.23 sh -ec '
             apk add --no-cache libgcc libstdc++
-            bin=$(find dist -name artifact -type f)
-            "$bin" create /tmp/report --title "Release smoke test"
+            bin=$(find "$PWD/dist" -name artifact -type f)
+            cd /tmp
+            "$bin" create report --title "Release smoke test"
             printf "%s\n" "--- a/file.txt" "+++ b/file.txt" "@@ -1 +1 @@" "-before" "+after" |
-              "$bin" add /tmp/report diff --input -
+              "$bin" add report diff --input -
             "$(dirname "$bin")/ffmpeg" -nostdin -v error -f lavfi -i color=blue:s=64x64:d=1 -c:v libvpx-vp9 /tmp/video.webm
-            "$bin" add /tmp/report video --source /tmp/video.webm
-            "$bin" export /tmp/report --format html --out /tmp/report.html
+            "$bin" add report video --source /tmp/video.webm
+            "$bin" export report --format html --out /tmp/report.html
             grep -q "data:video/webm;base64," /tmp/report.html
           '
       - if: matrix.target == 'linux-x64'
