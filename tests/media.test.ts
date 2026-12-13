@@ -58,7 +58,7 @@ test('HTTPS import follows a relative redirect and inspects the downloaded bytes
     const { asset, staging } = await stageAsset(root, 'https://example.test/untyped.bin', unused, 'screen');
     expect(asset).toMatchObject({ id: 'screen', kind: 'image', name: 'untyped.bin', width: 64, height: 64 });
     expect(await Bun.file(staging).bytes()).toEqual(original);
-    expect(fetch.mock.calls.map(([url]) => String(url))).toEqual([
+    expect(fetch.mock.calls.map(([url]) => (url instanceof URL ? url.href : url))).toEqual([
       'https://example.test/untyped.bin',
       'https://example.test/files/console',
     ]);

@@ -56,7 +56,9 @@ function expectBarChart(svg: string) {
   const bars = [...svg.matchAll(/<rect\b([^>]*)>\s*<title>([^<]+)<\/title>\s*<\/rect>/g)].map(
     ([, attributes = '', label]) => {
       const values = Object.fromEntries(
-        [...attributes.matchAll(/\b(x|y|width|height)="([^"]+)"/g)].map(([, name, value]) => [name, value]),
+        [...attributes.matchAll(/\b(x|y|width|height)="([^"]+)"/g)].map(
+          ([, name, value]) => [name!, value!] as const,
+        ),
       );
       return {
         label,
@@ -279,17 +281,18 @@ test('exports offline HTML and a Markdown bundle with annotated images', async (
   for (const asset of assets) expect(await Bun.file(join(out, asset)).exists()).toBe(true);
   const clip = /\[Video\]\((assets\/[^)]+\.webm)\)/.exec(md)?.[1];
   expect(clip).toBeDefined();
-  const probe = JSON.parse(
-    await mediaCommand('ffprobe', [
-      '-v',
-      'error',
-      '-show_entries',
-      'stream=codec_name,width,height,channels:format=duration',
-      '-of',
-      'json',
-      join(out, clip!),
-    ]),
-  );
+  const probeOutput = await mediaCommand('ffprobe', [
+    '-v',
+    'error',
+    '-show_entries',
+    'stream=codec_name,width,height,channels:format=duration',
+    '-of',
+    'json',
+    join(out, clip!),
+  ]);
+  const probe = z
+    .object({ streams: z.array(z.unknown()), format: z.object({ duration: z.string() }) })
+    .parse(JSON.parse(probeOutput));
   expect(probe.streams).toEqual([
     { codec_name: 'vp9', width: 360, height: 200 },
     { codec_name: 'opus', channels: 2 },
