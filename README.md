@@ -35,6 +35,17 @@ container run --rm -it \
 
 Run `bun run check`, `bun test`, or `bun run build` in the shell. Rebuild the image after changing the Bun pin, dependencies, or project configuration. Browser checks require Chromium or Chrome in the environment running Bun.
 
+## Runnable examples
+
+Each example includes an offline preview, a tree, a batch and commands to reproduce both exports. Run them from the repository root.
+
+- [Review of the export size check](examples/review/README.md)
+- [Sharing an offline report](examples/research/README.md)
+- [Export timing with a warm cache](examples/benchmark/README.md)
+- [Checking an offline export](examples/implementation/README.md)
+- [Export progress appears stalled](examples/bug-report/README.md)
+- [Choosing a report format](examples/decision/README.md)
+
 ## CLI for agents
 
 Every command emits one JSON object. Success has `ok: true`. Failure has `ok: false` and an `error` with a stable `code`, a `message`, and details such as an ID, field or operation index when available. Exit code `3` indicates a revision conflict. Exit code `1` indicates another error.
@@ -70,7 +81,9 @@ Inline links to `#node:`, `#code:`, and `#diff:` targets must resolve at export 
 
 `update`, `move` and `remove` take the node revision returned by `get` or `outline`. `move` accepts `--parent` and an optional sibling `--before` or `--after`. `get` and `update` support `--lines START:END` for text fields with 1-based inclusive positions in the stored text. `--value-json` updates arrays, objects, numbers and booleans. Use `--unset` to remove an optional field, such as a cue's end time. `artifact --help` and `artifact add --help` return a JSON command catalog.
 
-Reusing a removed node ID continues its revision sequence. Always use the revision returned by the CLI. The optional `removedRevisions` map in `artifact.json` retains only the last revision of each removed ID, including descendants. Schema version 2 starts with an `artifact` root containing only titled sections. Version 1 manifests are unsupported. Use `create --description` or update the root description. Attach blocks to sections with `--parent`.
+Reusing a removed node ID continues its revision sequence. Always use the revision returned by the CLI. The optional `removedRevisions` map in `artifact.json` retains only the last revision of each removed ID, including descendants.
+
+Schema version 2 starts with an `artifact` root containing only titled sections. Version 1 manifests are unsupported. Use `create --description` or update the root description. Attach blocks to sections with `--parent`.
 
 `validate` checks the manifest, document structure, export requirements such as complete image comparisons, internal references, and the size and SHA-256 of every registered original. Inline links to built-in `#node:`, `#code:`, and `#diff:` anchors are checked locally. A valid artifact returns its `revision` and an empty `issues` array. If validation finds problems in a readable manifest, it exits with code `1` and puts the revision and issue list under `error` with code `VALIDATION_FAILED`. Missing or unparseable manifests use the usual structured read or schema errors. Validation runs offline without rendering, decoding media, or creating output files.
 
@@ -118,9 +131,26 @@ While scrolling, the reader sees reading progress and a return link after the fi
 
 ## Block reference
 
+The agent selects content and document order. The renderer owns the icon, favicon, contents, typography, spacing and column layout. The root title appears in the header and the HTML page title. Only section headings enter the contents.
+
+```text
+artifact
+  section
+    text
+    row
+      metric
+      metric
+    section
+      chart
+```
+
+Create a row like any other node. Address it by ID when adding, reordering or moving its children. Each member is a single block. Allowed types are `text`, `list`, `image`, `video`, `chart`, `metric`, `callout`, `properties`, `quote` and `checklist`. Comparisons occupy a full row. Markdown follows document order.
+
+### Data and summaries
+
 Use `artifact add report <type> --parent <section> --data '{...}'` or pass the same fields as `data` in an apply operation. Every type is available through `artifact schema <type>`.
 
-- `metric` takes a title, numeric value and optional baseline, unit and decimals (0–10). The difference is absolute in the original unit.
+- `metric` takes a title, numeric value and optional baseline, unit and decimals (0–10). The signed change uses the original unit.
 
 - `callout` accepts inline text, an optional title and kind (note, tip, success, warning or danger).
 
@@ -138,21 +168,27 @@ Select a legend entry to hide or restore a series. The axis ranges and underlyin
 
 Use `unit` and `decimals` to format chart values. Cartesian charts accept optional `thresholds`, an array of numeric value and label pairs. The axis includes every threshold.
 
-The `area` chart shades each continuous run to zero. Null values break the fill.
+The `donut` chart uses the same single series of nonnegative values as `pie`. The `area` chart shades each continuous run to zero. Null values break the fill.
+
+### Groups and sequences
 
 - `details` groups blocks under a required title. Following a link to a child reveals its container. Markdown retains the expanded content.
 
 - `tabs` contains titled `tab` nodes with blocks. Arrow keys, Home and End switch panels. The static fallback lists every variant.
 
-- `checklist` contains `check` nodes with inline text and a boolean `done` flag. The exported count reflects the saved state.
+- `checklist` contains `check` nodes with inline text and a boolean `done` flag (or `--done` on the CLI). The exported count reflects the saved state.
 
 - `steps` contains ordered `step` nodes with title, optional inline description and child blocks such as code or images.
 
 - `timeline` keeps `event` nodes in author order. Events take a time or date label in `time`, a title and an optional description.
 
-- Set the root `sources` field to an array of {id, title, url} objects with HTTP(S) links using `update --value-json`. Add `citations` (source IDs) to text and callout blocks. Sources are numbered in the supplied order, with return links to each citing block.
+### Attribution
+
+- Set the root `sources` field to an array of `{id, title, url}` objects with HTTP(S) links using `update --value-json`. Add `citations` (source IDs) to text and callout blocks. Sources are numbered in the supplied order, with return links to each citing block.
 
 - `quote` takes inline text, an optional author, title and source IDs in `citations`.
+
+### Media
 
 Select an image with a pointer, Enter or Space to zoom. Escape closes the viewer.
 
@@ -172,6 +208,8 @@ Zoom enlarges the pair within one scrollable viewport, keeping the images aligne
 
 Difference uses the browser’s difference blend mode on the displayed slider images, with annotations hidden. Black indicates a match. This compares rendered pixels at the current scale.
 
+### Code, patches and findings
+
 The HTML highlighter recognizes common keywords, comments, strings and numbers in JS/TS, JSON, Python, shell and several C-like languages. Unknown languages remain plain text.
 
 Code and diff blocks accept `highlights` with line and optional inclusive endLine. Use original line numbers. Diffs require side (before or after) and a path for multi-file patches.
@@ -187,11 +225,3 @@ Findings have a saved status (open by default, fixed, accepted or wontfix). Read
 The summary counts severity and status. Filters appear when there are multiple values. Following a link to a hidden finding clears the filters.
 
 Evidence includes return links to its findings. Following a reference reveals hidden content, including nested details and tab panels.
-
-## Runnable examples
-- [Review of the export size check](examples/review/README.md)
-- [Sharing an offline report](examples/research/README.md)
-- [Export timing with a warm cache](examples/benchmark/README.md)
-- [Checking an offline export](examples/implementation/README.md)
-- [Export progress appears stalled](examples/bug-report/README.md)
-- [Choosing a report format](examples/decision/README.md)
