@@ -22,12 +22,13 @@ jobs:
       - run: bun test
         env:
           ARTIFACT_TEST_BIN: ./dist/artifact
-      - uses: browser-actions/setup-chrome@v2
-        id: chromium
-        with:
-          chrome-version: stable
-          install-dependencies: true
-      - run: bun run test:browser
+      - name: Test offline reports with the runner's Google Chrome
+        timeout-minutes: 5
         env:
           ARTIFACT_TEST_BIN: ./dist/artifact
-          ARTIFACT_TEST_BROWSER_PATH: ${{ steps.chromium.outputs.chrome-path }}
+        run: |
+          chrome_path=$(command -v google-chrome)
+          "$chrome_path" --version
+          "$chrome_path" --headless --disable-gpu --no-first-run --no-default-browser-check \
+            --user-data-dir="$RUNNER_TEMP/artifact-browser-check" --dump-dom about:blank > /dev/null
+          ARTIFACT_TEST_BROWSER_PATH="$chrome_path" bun run test:browser
