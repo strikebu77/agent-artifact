@@ -3,6 +3,10 @@ import type { NodeType, Operation } from '../src/schema.ts';
 import { renderContext } from '../src/render/context.ts';
 import { renderHtml } from '../src/render/html/page.ts';
 import { markdown } from '../src/render/markdown.ts';
+import { formatValue } from '../src/render/values.ts';
+import { expect, test } from 'bun:test';
+import { childrenOf, documentSchema, fields } from '../src/schema.ts';
+
 async function render(
   type: NodeType,
   data: Record<string, unknown>,
@@ -26,9 +30,6 @@ async function render(
   return { html, md };
 }
 
-import { formatValue } from '../src/render/values.ts';
-import { expect, test } from 'bun:test';
-import { childrenOf, fields } from '../src/schema.ts';
 test('row layout belongs to the renderer', () => {
   expect(fields.row.safeParse({ columns: 2 }).success).toBe(false);
   expect(childrenOf.row).toContain('list');
@@ -208,4 +209,32 @@ test('short consecutive run numbers never show fractional ticks', async () => {
   });
   expect(html.includes('>2.25</text>')).toBe(false);
   expect(html.includes('>5</text>')).toBe(true);
+});
+
+test('moving an explicit row preserves its child references and revisions', () => {
+  const doc = newDocument('Title', 'Description');
+  expect(doc.nodes.root).toMatchObject({ type: 'artifact', data: { description: 'Description' } });
+  expect(new Set(childrenOf.row)).toEqual(
+    new Set([
+      'text',
+      'list',
+      'image',
+      'video',
+      'chart',
+      'metric',
+      'callout',
+      'properties',
+      'quote',
+      'checklist',
+    ]),
+  );
+  for (const id of ['left', 'right']) mutate(doc, { op: 'add', type: 'section', id, data: { title: id } });
+  mutate(doc, { op: 'add', type: 'row', id: 'r', parent: 'left', data: {} });
+  mutate(doc, { op: 'add', type: 'text', id: 't', parent: 'r', data: { text: 'Content' } });
+  mutate(doc, { op: 'move', id: 'r', parent: 'right', ifRevision: 2 });
+  expect(doc.nodes.right!.children).toEqual(['r']);
+  expect(doc.nodes.r).toMatchObject({ children: ['t'], revision: 3 });
+  expect(doc.nodes.t!.revision).toBe(1);
+  expect(() => mutate(doc, { op: 'move', id: 'r', parent: 'left', ifRevision: 2 })).toThrow();
+  expect(documentSchema.safeParse({ ...doc, schemaVersion: 1 }).success).toBe(false);
 });
