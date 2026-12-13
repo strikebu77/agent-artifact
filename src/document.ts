@@ -385,12 +385,18 @@ export function fieldAt(data: unknown, path: string): unknown {
   return current;
 }
 
-export function selectLines(text: string, [from, to]: [number, number]): string[] {
-  const lines = text.split('\n');
-  if (from > to || from < 1 || to > lines.length) {
-    throw new ArtifactError('INVALID_RANGE', 'Range is outside the text.', { from, to, lines: lines.length });
+export function lineOffsets(text: string, [from, to]: [number, number]): [number, number] {
+  const valid = from >= 1 && from <= to;
+  let start = 0;
+  let lines = 1;
+  for (let lf = text.indexOf('\n'); lf >= 0; lf = text.indexOf('\n', lf + 1)) {
+    // Exclude the last line's delimiter while preserving every delimiter inside the range.
+    if (valid && lines === to) return [start, text[lf - 1] === '\r' ? lf - 1 : lf];
+    lines++;
+    if (lines === from) start = lf + 1;
   }
-  return lines;
+  if (valid && lines === to) return [start, text.length];
+  throw new ArtifactError('INVALID_RANGE', 'Range is outside the text.', { from, to, lines });
 }
 
 export function mutate(
@@ -453,9 +459,8 @@ export function mutate(
       const text = fieldAt(data, operation.field);
       if (typeof text !== 'string' || typeof value !== 'string')
         throw new ArtifactError('INVALID_RANGE', 'Line ranges apply to text only.');
-      const [from, to] = operation.lines;
-      const lines = selectLines(text, operation.lines);
-      value = [...lines.slice(0, from - 1), value, ...lines.slice(to)].join('\n');
+      const [start, end] = lineOffsets(text, operation.lines);
+      value = text.slice(0, start) + value + text.slice(end);
     }
     if (operation.unset) {
       if (Array.isArray(target))

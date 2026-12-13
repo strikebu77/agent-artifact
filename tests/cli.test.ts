@@ -420,6 +420,29 @@ test('preserves newlines and allows range edits to source', async () => {
   );
 });
 
+test('line ranges preserve CRLF boundaries, mixed line endings and the final empty line', async () => {
+  const source = 'one\r\ntwo\r\nthree\nfour\r\n';
+  await client.ok(['add', artifactId, 'code', '--id', 'code', '--input', '-'], source);
+  const get = ['get', artifactId, '--id', 'code'];
+  const lines = async (range: string) => (await client.ok([...get, '--lines', range])).value;
+  expect(await lines('2')).toBe('two');
+  expect(await lines('1:4')).toBe('one\r\ntwo\r\nthree\nfour');
+  expect(await lines('5')).toBe('');
+  for (const range of ['0', '3:2', '1:6']) {
+    expect(await client.cli([...get, '--lines', range])).toMatchObject({
+      status: 1,
+      body: { error: { code: 'INVALID_RANGE', lines: 5 } },
+    });
+  }
+  const update = ['update', artifactId, '--id', 'code', '--field', 'source', '--if-revision'];
+  await client.ok([...update, '1', '--lines', '2', '--value', 'next']);
+  expect((await client.ok(get)).data.source).toBe('one\r\nnext\r\nthree\nfour\r\n');
+  await client.ok([...update, '2', '--lines', '3:4', '--value', 'last']);
+  expect((await client.ok(get)).data.source).toBe('one\r\nnext\r\nlast\r\n');
+  await client.ok([...update, '3', '--lines', '4', '--value', 'end']);
+  expect(await lines('1:4')).toBe('one\r\nnext\r\nlast\r\nend');
+});
+
 test('a list item can be edited independently and keeps its place', async () => {
   await client.ok(['add', artifactId, 'list', '--id', 'tasks', '--ordered']);
   await client.ok(['add', artifactId, 'item', '--id', 'one', '--parent', 'tasks', '--text', 'First']);

@@ -4,7 +4,7 @@ import { Command, CommanderError } from 'commander';
 import { z } from 'zod';
 import { version } from '../package.json';
 import { artifactDirectory, setArtifactsDirectory } from './artifact-directory.ts';
-import { assetAt, checkUniqueId, fieldAt, nodeAt, selectLines } from './document.ts';
+import { assetAt, checkUniqueId, fieldAt, lineOffsets, nodeAt } from './document.ts';
 import { ArtifactError, parseJson, validated } from './errors.ts';
 import { childrenOf, fields, operationSchema, types } from './schema.ts';
 import type { Document, NodeType } from './schema.ts';
@@ -269,9 +269,8 @@ export async function run(args: string[]): Promise<unknown> {
       if (lines) {
         if (typeof value !== 'string')
           throw new ArtifactError('INVALID_RANGE', 'Line ranges apply to text only.');
-        value = selectLines(value, lines)
-          .slice(lines[0] - 1, lines[1])
-          .join('\n');
+        const [start, end] = lineOffsets(value, lines);
+        value = value.slice(start, end);
       }
       result = { id: node.id, revision: node.revision, value };
     });
