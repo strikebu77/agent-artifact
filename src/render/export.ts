@@ -58,30 +58,38 @@ export async function exportArtifact(root: string, format: 'html' | 'md', out: s
     );
     const bytes = textBytes + (await directoryBytes([...assets.files].map((file) => join(staging, file))));
     checkSize(bytes, limit);
+    const result = { format, path, entry: join(path, 'index.md'), bytes, revision: doc.revision };
     const existing = await stat(path).catch((error: NodeJS.ErrnoException) => {
       if (error.code !== 'ENOENT') throw error;
       return undefined;
     });
-    if (!existing) await rename(staging, path);
-    else {
-      if (!existing.isDirectory())
-        throw new ArtifactError('INVALID_OUTPUT', 'Markdown output must be a directory.', { path });
-      // Serialize publishers so one export cannot remove files needed by another.
-      await withArtifactLock(root, async () => {
-        const index = join(path, 'index.md');
-        const previous = await previousMarkdownAssets(index);
-        await mkdir(join(path, 'assets'), { recursive: true });
-        for (const file of assets.files) {
-          const destination = join(path, file);
-          await atomicFile(destination, (temporary) => copyFile(join(staging, file), temporary));
-        }
-        await atomicFile(index, (temporary) => copyFile(entry, temporary));
-        for (const file of previous) {
-          if (!assets.files.has(file)) await rm(join(path, file), { force: true });
-        }
-      });
+    if (!existing) {
+      try {
+        await rename(staging, path);
+        return result;
+      } catch (error) {
+        // Another publisher may have installed the first bundle since stat().
+        const { code } = error as NodeJS.ErrnoException;
+        if (code !== 'ENOTEMPTY' && code !== 'EEXIST') throw error;
+        await checkOutputPath(root, path, format);
+      }
+    } else if (!existing.isDirectory()) {
+      throw new ArtifactError('INVALID_OUTPUT', 'Markdown output must be a directory.', { path });
     }
-    return { format, path, entry: join(path, 'index.md'), bytes, revision: doc.revision };
+    // Serialize publishers so one export cannot remove files needed by another.
+    await withArtifactLock(root, async () => {
+      const previous = await previousMarkdownAssets(result.entry);
+      await mkdir(join(path, 'assets'), { recursive: true });
+      for (const file of assets.files) {
+        const destination = join(path, file);
+        await atomicFile(destination, (temporary) => copyFile(join(staging, file), temporary));
+      }
+      await atomicFile(result.entry, (temporary) => copyFile(entry, temporary));
+      for (const file of previous) {
+        if (!assets.files.has(file)) await rm(join(path, file), { force: true });
+      }
+    });
+    return result;
   } finally {
     await rm(staging, { recursive: true, force: true });
   }

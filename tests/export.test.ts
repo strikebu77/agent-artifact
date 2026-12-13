@@ -376,6 +376,21 @@ test('exceeding the size limit during video embedding preserves the previous HTM
   expect(previous.equals(await Bun.file(out).bytes())).toBe(true);
 }, 30000);
 
+test('concurrent first exports can publish the same new Markdown directory', async () => {
+  await client.ok(['create', 'report', '--title', 'First publication']);
+  const root = join(folder, '.artifacts', 'report');
+  const out = join(folder, 'bundle');
+  const publications = await Promise.allSettled(
+    Array.from({ length: 8 }, () => exportArtifact(root, 'md', out)),
+  );
+  const index = Bun.file(join(out, 'index.md'));
+  expect(await index.text()).toContain('# First publication');
+  for (const result of publications) {
+    expect(result).toMatchObject({ status: 'fulfilled', value: { path: out, bytes: index.size } });
+  }
+  expect((await readdir(folder)).sort()).toEqual(['.artifacts', 'bundle']);
+});
+
 test('Markdown republishing drops obsolete generated assets and preserves unrelated files', async () => {
   const id = 'r';
   await client.ok(['create', id]);
