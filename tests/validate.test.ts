@@ -65,10 +65,9 @@ test('validation, cached exports and duplicate imports reject damaged originals'
 });
 
 test('a node and an asset cannot share an ID after a manual edit', async () => {
-  const { id, root } = await savedReport(folder);
+  const { id, root, doc } = await savedReport(folder);
   const manifest = Bun.file(join(root, 'artifact.json'));
-  const doc = await manifest.json();
-  doc.assets.summary = { ...doc.assets['console-file'], id: 'summary' };
+  doc.assets.summary = { ...doc.assets['console-file']!, id: 'summary' };
   await Bun.write(manifest, JSON.stringify(doc));
 
   const conflict = { code: 'DUPLICATE_ID', id: 'summary' };
@@ -88,13 +87,12 @@ test('a node and an asset cannot share an ID after a manual edit', async () => {
 });
 
 test('reports independent export, reference, and original-file issues together', async () => {
-  const { id: artifactId, root } = await savedReport(folder);
+  const { id: artifactId, root, doc } = await savedReport(folder);
   const manifest = Bun.file(join(root, 'artifact.json'));
-  const doc = await manifest.json();
   const patch = 'diff --git a/src.ts b/src.ts\n--- a/src.ts\n+++ b/src.ts\n@@ -1 +1 @@\n-slow\n+fast\n';
   const validDiff = diffAnchor('patch', 'after', 'src.ts', 1);
   const invalidDiff = diffAnchor('patch', 'after', 'src.ts', 2);
-  doc.nodes.root.children.push('comparison', 'patch');
+  doc.nodes.root!.children.push('comparison', 'patch');
   doc.nodes.comparison = { id: 'comparison', type: 'compare', revision: 1, children: ['before'], data: {} };
   doc.nodes.before = {
     id: 'before',
@@ -104,7 +102,7 @@ test('reports independent export, reference, and original-file issues together',
     data: { asset: 'console-file', alt: 'Before' },
   };
   doc.nodes.patch = { id: 'patch', type: 'diff', revision: 1, children: [], data: { patch } };
-  doc.nodes.summary.data.text = [
+  doc.nodes.summary!.data.text = [
     '[missing](#node:missing)',
     '[bad line](#code:snippet:9)',
     `[bad diff](#${invalidDiff})`,
@@ -115,8 +113,8 @@ test('reports independent export, reference, and original-file issues together',
     '[viewer heading](#evidence)',
     '`[literal](#node:ignored)`',
   ].join(' ');
-  doc.nodes.finding.data.references = [{ target: 'missing' }, { target: 'snippet', line: 9 }];
-  const original = doc.assets['console-file'];
+  doc.nodes.finding!.data.references = [{ target: 'missing' }, { target: 'snippet', line: 9 }];
+  const original = doc.assets['console-file']!;
   await rm(join(root, 'assets', original.hash));
   const directoryHash = 'a'.repeat(64);
   await mkdir(join(root, 'assets', directoryHash));
@@ -128,13 +126,16 @@ test('reports independent export, reference, and original-file issues together',
     status: 1,
     body: { ok: false, error: { code: 'VALIDATION_FAILED', revision: doc.revision } },
   });
-  expect(response.body.error?.issues).toHaveLength(8);
-  expect(response.body.error?.issues).toEqual(
+  const issues = response.body.error?.issues;
+  expect(issues).toHaveLength(8);
+  for (const href of ['#node:missing', '#code:snippet:9', `#${invalidDiff}`]) {
+    expect(issues).toContainEqual(
+      expect.objectContaining({ code: 'INVALID_LINK_TARGET', id: 'summary', field: 'text', href }),
+    );
+  }
+  expect(issues).toEqual(
     expect.arrayContaining([
       expect.objectContaining({ code: 'COMPARE_ITEMS', id: 'comparison' }),
-      ...['#node:missing', '#code:snippet:9', `#${invalidDiff}`].map((href) =>
-        expect.objectContaining({ code: 'INVALID_LINK_TARGET', id: 'summary', field: 'text', href }),
-      ),
       expect.objectContaining({
         code: 'NODE_NOT_FOUND',
         id: 'finding',
@@ -157,10 +158,9 @@ test('reports independent export, reference, and original-file issues together',
 });
 
 test('handles broken trees and reports manifest read or schema errors', async () => {
-  const { id: artifactId, root } = await savedReport(folder);
+  const { id: artifactId, root, doc } = await savedReport(folder);
   const path = join(root, 'artifact.json');
-  const doc = await Bun.file(path).json();
-  doc.nodes.evidence.children.push('evidence', 'missing');
+  doc.nodes.evidence!.children.push('evidence', 'missing');
   doc.nodes.detached = {
     id: 'detached',
     type: 'section',

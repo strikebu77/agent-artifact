@@ -137,9 +137,8 @@ test('reads and edits a specific field with structured schema discovery and erro
 test('get applies line ranges to text fields on assets and rejects non-text selections', async () => {
   const saved = await savedReport(folder);
   const manifest = Bun.file(join(saved.root, 'artifact.json'));
-  const doc = await manifest.json();
-  doc.assets['console-file'].name = 'console\noutput.png';
-  await Bun.write(manifest, JSON.stringify(doc));
+  saved.doc.assets['console-file']!.name = 'console\noutput.png';
+  await Bun.write(manifest, JSON.stringify(saved.doc));
   const get = ['get', saved.id, '--id', 'console-file'];
   expect(await client.ok([...get, '--field', 'width'])).toEqual({ ok: true, id: 'console-file', value: 32 });
   expect(await client.ok([...get, '--field', 'name', '--lines', '2'])).toEqual({

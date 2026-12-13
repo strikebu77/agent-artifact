@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { z } from 'zod';
 import { mediaCommand } from '../src/media.ts';
-import { assetSchema } from '../src/schema.ts';
+import { assetSchema, documentSchema } from '../src/schema.ts';
 
 const source = join(import.meta.dir, '../src/cli.ts');
 export const directory = async () => realpath(await mkdtemp(join(tmpdir(), 'agent-artifact-')));
@@ -12,7 +12,11 @@ export async function savedReport(folder: string) {
   const id = 'saved-report';
   const root = join(folder, '.artifacts', id);
   await cp(new URL('./fixtures/report-v1/', import.meta.url), root, { recursive: true });
-  return { id, root };
+  // Tests may edit the input shape to exercise validation of hand-written manifests.
+  const doc: z.input<typeof documentSchema> = documentSchema.parse(
+    await Bun.file(join(root, 'artifact.json')).json(),
+  );
+  return { id, root, doc };
 }
 
 const response = z.discriminatedUnion('ok', [
