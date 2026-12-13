@@ -418,6 +418,7 @@ try {
       await page.evaluate('!!document.querySelector(\'[id="node:screen"] h3 a[href="#node:screen"]\')'),
       true,
     );
+    assert.equal(await page.evaluate("!!document.querySelector('.report-contents a[aria-current]')"), true);
     assert.deepEqual(remote, []);
     assert.deepEqual(errors, []);
     console.log('Chromium offline export passed');

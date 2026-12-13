@@ -7,3 +7,38 @@ for (const block of document.querySelectorAll('main [id^="node:"]')) {
   link.append(...title.childNodes);
   title.append(link);
 }
+
+const contents = document.querySelector('.report-contents');
+if (contents) {
+  const links = [...contents.querySelectorAll('a')];
+  const sections = links.map((link) => document.getElementById(link.hash.slice(1)));
+  if (links.length > 3) {
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.textContent = contents.getAttribute('aria-label');
+    const small = matchMedia('(max-width: 39.999rem)');
+    const expand = (open) => {
+      contents.querySelector('ul').hidden = !open;
+      toggle.setAttribute('aria-expanded', String(open));
+    };
+    const resize = () => {
+      toggle.hidden = !small.matches;
+      expand(!small.matches);
+    };
+    toggle.onclick = () => expand(toggle.getAttribute('aria-expanded') !== 'true');
+    contents.prepend(toggle);
+    small.addEventListener('change', resize);
+    resize();
+  }
+  let active;
+  const track = () => {
+    const index = sections.findLastIndex((section) => section.getBoundingClientRect().top <= innerHeight / 4);
+    if (active === links[index]) return;
+    active?.removeAttribute('aria-current');
+    active = links[index];
+    active?.setAttribute('aria-current', 'location');
+  };
+  document.addEventListener('scroll', track, { passive: true });
+  window.addEventListener('resize', track);
+  track();
+}
