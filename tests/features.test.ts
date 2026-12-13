@@ -105,3 +105,10 @@ test('donut shares pie constraints', async () => {
     render('chart', { ...data, thresholds: [{ label: 'Limit', value: 1 }] }),
   ).rejects.toMatchObject({ code: 'INVALID_CHART' });
 });
+test('details expose content to both exports', async () => {
+  const { html, md } = await render('details', { title: 'Log' }, [
+    { op: 'add', type: 'text', parent: 'b', data: { text: 'Nested' } },
+  ]);
+  expect(html).toContain('<summary>Log</summary>');
+  expect(md).toContain('Nested');
+});

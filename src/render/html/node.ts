@@ -76,6 +76,12 @@ export async function* renderNode(
       yield renderTable(node, depth);
       break;
     }
+    case 'details': {
+      yield `<details ${nodeIdAttribute(node)} class="block"><summary>${escape(node.data.title)}</summary>`;
+      for (const child of context.children(node)) yield* renderNode(context, child, depth + 1);
+      yield '</details>';
+      break;
+    }
     case 'text': {
       const text = context.content.inline(node.data.text);
       yield `<div ${nodeIdAttribute(node)}>${heading(node.data.title, depth)}<p>${text}</p></div>`;

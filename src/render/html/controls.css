@@ -101,3 +101,8 @@ details[open] > summary::before {
   min-height: var(--control-height);
   padding-inline: var(--space-2);
 }
+
+details.block > summary {
+  border: 0;
+  padding-inline: 0;
+}

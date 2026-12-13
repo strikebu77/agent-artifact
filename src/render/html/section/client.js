@@ -63,3 +63,18 @@ new ResizeObserver(updateReadingPosition).observe(document.body);
 window.addEventListener('scroll', updateReadingPosition, { passive: true });
 window.addEventListener('resize', updateReadingPosition);
 updateReadingPosition();
+
+function revealTarget() {
+  const target = document.querySelector(':target');
+  if (!target) return;
+  for (let current = target; current; current = current.parentElement) {
+    if (current.matches('details')) current.open = true;
+  }
+  target.dispatchEvent(new CustomEvent('artifact-reveal', { bubbles: true }));
+  target.scrollIntoView();
+}
+window.addEventListener('hashchange', revealTarget);
+window.addEventListener('load', revealTarget);
+document.addEventListener('click', (event) => {
+  if (location.hash && event.target.closest('a')?.hash === location.hash) requestAnimationFrame(revealTarget);
+});

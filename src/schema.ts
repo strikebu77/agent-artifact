@@ -49,6 +49,7 @@ export const fields = {
       .min(1),
     rows: z.array(z.array(z.union([z.string(), z.number(), z.null()]))),
   }),
+  details: z.strictObject({ title: label }),
   text: z.strictObject({ title, text: label }),
   list: z.strictObject({ title, ordered: z.boolean().default(false) }),
   item: z.strictObject({ text: label }),
@@ -165,13 +166,13 @@ export const documentSchema = z.strictObject({
 });
 export type Document = z.infer<typeof documentSchema>;
 
-const content = [
-  'section',
+const blocks = [
   'row',
   'metric',
   'callout',
   'properties',
   'table',
+  'details',
   'text',
   'list',
   'code',
@@ -185,7 +186,8 @@ const content = [
 ] as const;
 export const childrenOf: Partial<Record<NodeType, readonly NodeType[]>> = {
   artifact: ['section'],
-  section: content,
+  section: ['section', ...blocks],
+  details: blocks,
   row: ['text', 'properties', 'callout', 'metric', 'list', 'image', 'video', 'chart'],
   list: ['item'],
   compare: ['image'],

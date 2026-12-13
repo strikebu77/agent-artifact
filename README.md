@@ -139,3 +139,5 @@ Select a legend entry to hide or restore a series. The axis ranges and underlyin
 Cartesian charts accept optional `thresholds`, an array of numeric value and label pairs. The axis includes every threshold.
 
 The `area` chart shades each continuous run to zero. Null values break the fill.
+
+- `details` groups blocks under a required title. Following a link to a child reveals its container. Markdown retains the expanded content.
