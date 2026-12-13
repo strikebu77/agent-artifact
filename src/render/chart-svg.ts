@@ -13,7 +13,12 @@ const width = 680,
 const color = (theme: typeof defaultTheme, index: number) => theme.series[index % theme.series.length]!;
 const label = (x: number, y: number, text: string, anchor = 'middle') =>
   `<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="12">${escape(text)}</text>`;
-const tick = new Intl.NumberFormat('en', { maximumSignificantDigits: 4 });
+const decimal = new Intl.NumberFormat('en', { maximumSignificantDigits: 4 });
+const scientific = new Intl.NumberFormat('en', { maximumSignificantDigits: 4, notation: 'scientific' });
+function tick(value: number) {
+  const magnitude = Math.abs(value);
+  return (magnitude >= 1e7 || (magnitude > 0 && magnitude < 1e-4) ? scientific : decimal).format(value);
+}
 type Chart = Extract<DocNode, { type: 'chart' }>['data'];
 
 function pie(chart: Chart, theme: typeof defaultTheme): string {
@@ -43,7 +48,20 @@ function extent(values: number[], includeZero = false): [number, number] {
     low = Math.min(low, value);
     high = Math.max(high, value);
   }
-  return low === high ? [low - 1, high + 1] : [low, high];
+  return [low, high];
+}
+
+function fraction(value: number, low: number, high: number) {
+  if (low === high) return 0.5;
+  const span = high - low;
+  // Only halve the inputs if subtraction overflows. Halving tiny values can collapse the range.
+  return Number.isFinite(span) ? (value - low) / span : (value / 2 - low / 2) / (high / 2 - low / 2);
+}
+
+function numericTicks(low: number, high: number) {
+  if (low === high) return [low];
+  const values = [0, 0.25, 0.5, 0.75, 1].map((t) => low * (1 - t) + high * t);
+  return [...new Set(values)];
 }
 
 function cartesian(chart: Chart, theme: typeof defaultTheme): string {
@@ -63,26 +81,21 @@ function cartesian(chart: Chart, theme: typeof defaultTheme): string {
     chart.kind === 'bar',
   );
   const x = (value: string | number) =>
-    left +
-    (categorical
-      ? (slots.get(value)! + 0.5) / keys.length
-      : (Number(value) / 2 - xMin / 2) / (xMax / 2 - xMin / 2)) *
-      w;
-  const y = (value: number) => top + (1 - (value / 2 - yMin / 2) / (yMax / 2 - yMin / 2)) * h;
+    left + (categorical ? (slots.get(value)! + 0.5) / keys.length : fraction(Number(value), xMin, xMax)) * w;
+  const y = (value: number) => top + (1 - fraction(value, yMin, yMax)) * h;
   const line = (x1: number, y1: number, x2: number, y2: number) =>
     `<path d="M ${x1} ${y1} L ${x2} ${y2}" stroke="${theme.grid}" fill="none"/>`;
-  const grid = Array.from({ length: 5 }, (_, i) => {
-    const value = yMin * (1 - i / 4) + (yMax * i) / 4;
-    return (
-      line(left, y(value), left + w, y(value)) + label(left - 8, y(value) + 4, tick.format(value), 'end')
-    );
-  }).join('');
+  const grid = numericTicks(yMin, yMax)
+    .map((value) => {
+      return line(left, y(value), left + w, y(value)) + label(left - 8, y(value) + 4, tick(value), 'end');
+    })
+    .join('');
   const ticks = categorical
     ? keys.filter((_, i) => i % Math.max(1, Math.ceil(keys.length / 7)) === 0)
-    : Array.from({ length: 5 }, (_, i) => xMin * (1 - i / 4) + (xMax * i) / 4);
+    : numericTicks(xMin, xMax);
   const xLabels = ticks
     .map((value) =>
-      label(x(value), top + h + 18, typeof value === 'string' ? value.slice(0, 18) : tick.format(value)),
+      label(x(value), top + h + 18, typeof value === 'string' ? value.slice(0, 18) : tick(value)),
     )
     .join('');
   const series = chart.series
