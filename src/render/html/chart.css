@@ -1,4 +1,6 @@
 .chart-plot {
+  container-type: inline-size;
+  position: relative;
   --series-blue: var(--accent);
   --series-red: light-dark(#b42318, #ff9494);
   --series-green: light-dark(#15704a, #86d9aa);
@@ -16,18 +18,12 @@
   font-size: 1rem;
 }
 
-.chart-plot {
-  container-type: inline-size;
-}
 @container (max-width: 32rem) {
   .chart-plot text {
-    font-size: 24px;
+    font-size: clamp(20px, calc(44px - 5cqw), 28px);
   }
 }
 
-.chart-plot {
-  position: relative;
-}
 .chart-plot output {
   position: absolute;
   inset: 0 auto auto 0;

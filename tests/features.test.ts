@@ -198,3 +198,14 @@ test('findings keep author-assigned status', async () => {
   expect(html).toContain('data-status="fixed"');
   expect(md).toContain('1 fixed');
 });
+test('short consecutive run numbers never show fractional ticks', async () => {
+  const points = Array.from({ length: 6 }, (_, i) => ({ x: i + 1, y: 0 }));
+  const { html } = await render('chart', {
+    title: 'Runs',
+    description: 'Measurements',
+    kind: 'line',
+    series: [{ name: 'Times', points }],
+  });
+  expect(html.includes('>2.25</text>')).toBe(false);
+  expect(html.includes('>5</text>')).toBe(true);
+});

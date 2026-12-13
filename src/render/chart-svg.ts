@@ -93,7 +93,9 @@ function cartesian(chart: Chart, theme: typeof defaultTheme): string {
     .join('');
   const ticks = categorical
     ? keys.filter((_, i) => i % Math.max(1, Math.ceil(keys.length / 7)) === 0)
-    : numericTicks(xMin, xMax);
+    : keys.length <= 7 && keys.every(Number.isSafeInteger) && xMax - xMin === keys.length - 1
+      ? [...keys].sort((a, b) => Number(a) - Number(b))
+      : numericTicks(xMin, xMax);
   const xLabels = ticks
     .map((value) =>
       label(x(value), top + h + 29, typeof value === 'string' ? value.slice(0, 18) : tick(value)),
