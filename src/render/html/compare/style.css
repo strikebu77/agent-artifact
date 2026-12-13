@@ -93,3 +93,23 @@ artifact-compare [data-compare-controls]::after {
   color: var(--link);
   border-color: var(--accent);
 }
+
+artifact-compare.is-slider .compare-images.difference {
+  isolation: isolate;
+  background: white;
+  cursor: auto;
+  touch-action: auto;
+}
+artifact-compare.is-slider .compare-images.difference > .image-content:nth-child(2) {
+  clip-path: none;
+  mix-blend-mode: difference;
+}
+.compare-images.difference .image-content {
+  background: white;
+}
+.compare-images.difference .annotation-overlay {
+  visibility: hidden;
+}
+artifact-compare.is-slider .compare-images.difference::after {
+  display: none;
+}

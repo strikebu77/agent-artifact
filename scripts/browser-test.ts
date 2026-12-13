@@ -509,6 +509,12 @@ try {
       ),
       true,
     );
+    assert.equal(
+      await page.evaluate(
+        "(()=>{document.querySelector('.compare-difference').click();return getComputedStyle(document.querySelector('.difference .image-content:nth-child(2)')).mixBlendMode==='difference'})()",
+      ),
+      true,
+    );
     assert.deepEqual(remote, []);
     assert.deepEqual(errors, []);
     console.log('Chromium offline export passed');

@@ -31,9 +31,23 @@ class ArtifactCompare extends HTMLElement {
       });
     }
 
+    const difference = document.createElement('button');
+    difference.type = 'button';
+    difference.className = 'compare-difference';
+    difference.textContent = 'Difference';
+    difference.setAttribute('aria-pressed', 'false');
+    function setDifference(enabled) {
+      frames.classList.toggle('difference', enabled);
+      difference.setAttribute('aria-pressed', String(enabled));
+      controls.hidden = enabled;
+    }
+    difference.onclick = () => setDifference(!frames.classList.contains('difference'));
+    slider.addEventListener('input', () => setDifference(false));
+    toolbar.append(difference);
     controls.hidden = false;
     frames.addEventListener('pointerdown', (e) => {
-      if (e.button !== 0 || e.target.closest('[data-note]')) return;
+      if (frames.classList.contains('difference') || e.button !== 0 || e.target.closest('[data-note]'))
+        return;
       frames.setPointerCapture(e.pointerId);
       slider.focus({ preventScroll: true });
       move(e);
