@@ -95,7 +95,7 @@ function cartesian(chart: Chart, theme: typeof defaultTheme): string {
     : numericTicks(xMin, xMax);
   const xLabels = ticks
     .map((value) =>
-      label(x(value), top + h + 18, typeof value === 'string' ? value.slice(0, 18) : tick(value)),
+      label(x(value), top + h + 29, typeof value === 'string' ? value.slice(0, 18) : tick(value)),
     )
     .join('');
   const series = chart.series
@@ -142,9 +142,9 @@ function cartesian(chart: Chart, theme: typeof defaultTheme): string {
     grid +
     xLabels +
     series +
-    (chart.xLabel ? label(left + w / 2, height - 19, chart.xLabel) : '') +
+    (chart.xLabel ? label(left + w / 2, height - 7, chart.xLabel) : '') +
     (chart.yLabel
-      ? `<g transform="rotate(-90 15 ${top + h / 2})">${label(15, top + h / 2, chart.yLabel)}</g>`
+      ? `<g transform="translate(-36 0) rotate(-90 15 ${top + h / 2})">${label(15, top + h / 2, chart.yLabel)}</g>`
       : '')
   );
 }
@@ -159,15 +159,15 @@ export function chartSvg(chart: Chart, theme = defaultTheme) {
       ? pie(chart, theme)
       : cartesian(chart, theme);
   const entries = hasData ? chartLegend(chart, theme) : [];
-  const totalHeight = height + Math.ceil(entries.length / 3) * 22;
+  const totalHeight = height + 40 + Math.ceil(entries.length / 2) * 36;
   const legend = entries
     .map((item, index) => {
-      const x = 25 + (index % 3) * 218;
-      const y = height + Math.floor(index / 3) * 22;
+      const x = 25 + (index % 2) * 330;
+      const y = height + 30 + Math.floor(index / 2) * 36;
       return `<rect x="${x}" y="${y}" width="11" height="11" rx="${theme.legendRadius}" fill="${item.color}"/>${label(x + 16, y + 10, item.name.slice(0, 29), 'start')}`;
     })
     .join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" role="img" viewBox="0 0 ${width} ${totalHeight}" font-family="system-ui,sans-serif" fill="${theme.ink}"><title>${escape(chart.title)}</title><desc>${escape(chart.description)}</desc><rect width="100%" height="100%" fill="${theme.surface}"/>${body}${legend}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" role="img" viewBox="-50 -10 ${width + 80} ${totalHeight}" font-family="system-ui,sans-serif" fill="${theme.ink}"><title>${escape(chart.title)}</title><desc>${escape(chart.description)}</desc><rect width="100%" height="100%" fill="${theme.surface}"/>${body}${legend}</svg>`;
 }
 
 function chartLegend(chart: Chart, theme: typeof defaultTheme) {

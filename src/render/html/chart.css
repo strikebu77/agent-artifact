@@ -8,10 +8,19 @@
 }
 
 .chart-plot svg {
-  min-width: 32rem;
+  max-width: 100%;
   font-family: var(--font-sans);
 }
 
 .chart-plot text {
   font-size: 1rem;
+}
+
+.chart-plot {
+  container-type: inline-size;
+}
+@container (max-width: 32rem) {
+  .chart-plot text {
+    font-size: 24px;
+  }
 }

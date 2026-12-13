@@ -300,7 +300,7 @@ try {
         control: '44px',
         motion: '0s',
         chartSurface: 'rgb(23, 23, 23)',
-        chartScrolls: true,
+        chartScrolls: false,
         pageScrollsHorizontally: false,
       },
     );
@@ -311,6 +311,12 @@ try {
       mobile: false,
     });
     assert.equal(await page.evaluate("document.querySelector('.row > figure').clientWidth > 600"), true);
+    assert.equal(
+      await page.evaluate(
+        "[...document.querySelectorAll('.chart-plot')].every(e=>e.scrollWidth<=e.clientWidth)",
+      ),
+      true,
+    );
     await page.cdp('Emulation.clearDeviceMetricsOverride');
     const openingCue = '[id="node:opening-cue"] button';
     const cue = '[id="node:cue"] button';
