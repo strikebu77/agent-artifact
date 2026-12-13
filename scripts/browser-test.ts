@@ -15,10 +15,12 @@ async function waitFor(page: Bun.WebView, condition: string) {
 function stubClipboard() {
   Object.defineProperty(navigator, 'clipboard', {
     value: {
-      async writeText(text: string) {
+      writeText(text: string) {
         const copied = document.documentElement.dataset;
-        if (copied.clipboardText !== undefined) throw new DOMException('Denied', 'NotAllowedError');
+        if (copied.clipboardText !== undefined)
+          return Promise.reject(new DOMException('Denied', 'NotAllowedError'));
         copied.clipboardText = text;
+        return Promise.resolve();
       },
     },
   });
