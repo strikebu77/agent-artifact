@@ -191,3 +191,4 @@ Evidence includes return links to its findings. Following a reference reveals hi
 ## Runnable examples
 - [Review of the export size check](examples/review/README.md)
 - [Sharing an offline report](examples/research/README.md)
+- [Export timing with a warm cache](examples/benchmark/README.md)
