@@ -111,9 +111,11 @@ for (const overlay of document.querySelectorAll('.annotation-overlay')) {
     mark.onclick = () => note.focus();
     note.addEventListener('artifact-reveal', (event) => {
       if (overlay.hasAttribute('hidden')) toggle.click();
-      note.focus({ preventScroll: true });
       event.preventDefault();
-      requestAnimationFrame(() => frame.scrollIntoView({ block: 'center' }));
+      requestAnimationFrame(() => {
+        note.focus({ preventScroll: true });
+        frame.scrollIntoView({ block: 'center' });
+      });
     });
   }
 }

@@ -71,7 +71,7 @@ function revealTarget() {
     if (current.matches('details')) current.open = true;
   }
   if (!target.dispatchEvent(new CustomEvent('artifact-reveal', { bubbles: true, cancelable: true }))) return;
-  target.scrollIntoView();
+  target.scrollIntoView({ block: 'start', inline: 'nearest' });
 }
 window.addEventListener('hashchange', revealTarget);
 window.addEventListener('load', revealTarget);
