@@ -1,4 +1,4 @@
-import { formatValue } from './values.ts';
+import { formatValue, metricValues } from './values.ts';
 import { markdownCode, timecode } from '../content.ts';
 import type { DocNode } from '../schema.ts';
 import type { RenderContext } from './context.ts';
@@ -39,6 +39,11 @@ export async function* markdown(
       for (const [index, image] of context.children(node).entries())
         yield* markdown(context, image, depth + 1, index ? 'After' : 'Before');
       break;
+    case 'metric': {
+      const values = metricValues(node.data);
+      yield paragraph(values.comparison ?? values.value);
+      break;
+    }
     case 'text':
       yield `${node.data.text}\n\n`;
       break;

@@ -10,6 +10,7 @@ const coordinate = z.number().min(0).max(1);
 const point = z.tuple([coordinate, coordinate]);
 const marker = z.enum(['none', 'dot', 'arrow']);
 const timestamp = z.int().nonnegative();
+const numericFormat = { unit: label.optional(), decimals: z.int().min(0).max(10).optional() };
 const title = label.optional();
 
 const geometry = z.discriminatedUnion('shape', [
@@ -29,6 +30,12 @@ export const fields = {
   artifact: z.strictObject({ title: label, description: label.optional() }),
   section: z.strictObject({ title: label, description: label.optional() }),
   row: z.strictObject({}),
+  metric: z.strictObject({
+    title: label,
+    value: z.number(),
+    baseline: z.number().optional(),
+    ...numericFormat,
+  }),
   text: z.strictObject({ title, text: label }),
   list: z.strictObject({ title, ordered: z.boolean().default(false) }),
   item: z.strictObject({ text: label }),
@@ -147,6 +154,7 @@ export type Document = z.infer<typeof documentSchema>;
 const content = [
   'section',
   'row',
+  'metric',
   'text',
   'list',
   'code',
@@ -161,7 +169,7 @@ const content = [
 export const childrenOf: Partial<Record<NodeType, readonly NodeType[]>> = {
   artifact: ['section'],
   section: content,
-  row: ['text', 'list', 'image', 'video', 'chart'],
+  row: ['text', 'metric', 'list', 'image', 'video', 'chart'],
   list: ['item'],
   compare: ['image'],
   image: ['annotation'],

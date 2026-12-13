@@ -1,3 +1,24 @@
+import { mutate, newDocument } from '../src/document.ts';
+import type { NodeType, Operation } from '../src/schema.ts';
+import { renderContext } from '../src/render/context.ts';
+import { renderHtml } from '../src/render/html/page.ts';
+import { markdown } from '../src/render/markdown.ts';
+async function render(
+  type: NodeType,
+  data: Record<string, unknown>,
+  children: Extract<Operation, { op: 'add' }>[] = [],
+) {
+  const doc = newDocument('Report');
+  mutate(doc, { op: 'add', type: 'section', id: 's', data: { title: 'Section' } });
+  mutate(doc, { op: 'add', type, id: 'b', parent: 's', data });
+  for (const child of children) mutate(doc, child);
+  const context = renderContext('.', doc, 'html');
+  const html = (await Array.fromAsync(renderHtml(context))).join('');
+  const assets = { media: () => Promise.resolve('image.webp'), chart: () => Promise.resolve('plot.svg') };
+  const md = (await Array.fromAsync(markdown({ ...context, assets }, doc.nodes.root!, 1))).join('');
+  return { html, md };
+}
+
 import { formatValue } from '../src/render/values.ts';
 import { expect, test } from 'bun:test';
 import { childrenOf, fields } from '../src/schema.ts';
@@ -9,4 +30,10 @@ test('row layout belongs to the renderer', () => {
 test('units and precision preserve zero and missing values', () => {
   expect(formatValue(0, 'ms', 1)).toBe('0.0 ms');
   expect(formatValue(null, 'ms')).toBe('—');
+});
+
+test('metric in HTML and Markdown', async () => {
+  const { html, md } = await render('metric', { title: 'Time', value: 8, unit: 'ms', baseline: 12 });
+  expect(html).toContain('8 ms');
+  expect(md).toContain('8 ms');
 });

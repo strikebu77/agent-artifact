@@ -115,3 +115,9 @@ Block headings in the offline HTML link directly to their stable node IDs.
 The contents track the current section. On small screens, outlines with more than three entries start collapsed.
 
 While scrolling, the reader sees reading progress and a return link after the first screen.
+
+## Block reference
+
+Use `artifact add report <type> --parent <section> --data '{...}'` or pass the same fields as `data` in an apply operation. Every type is available through `artifact schema <type>`.
+
+- `metric` takes a title, numeric value and optional baseline, unit and decimals (0–10). The difference is absolute in the original unit.

@@ -1,3 +1,5 @@
+import { escape } from '../../content.ts';
+import { metricValues } from '../values.ts';
 import type { DocNode } from '../../schema.ts';
 import type { RenderContext } from '../context.ts';
 import { renderChart } from './chart.ts';
@@ -50,6 +52,11 @@ export async function* renderNode(
       yield `<div ${nodeIdAttribute(node)} class="row">`;
       for (const child of context.children(node)) yield* renderNode(context, child, depth);
       yield '</div>';
+      break;
+    }
+    case 'metric': {
+      const { value, comparison } = metricValues(node.data);
+      yield `<figure ${nodeIdAttribute(node)}><figcaption>${escape(node.data.title)}</figcaption>${heading(value, depth)}${comparison ? '<p class="media-caption">' + escape(comparison) + '</p>' : ''}</figure>`;
       break;
     }
     case 'text': {

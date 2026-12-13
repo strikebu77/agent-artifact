@@ -4,3 +4,12 @@ export function formatValue(value: string | number | null, unit?: string, decima
   const text = decimals === undefined ? String(value) : value.toFixed(decimals);
   return unit ? text + ' ' + unit : text;
 }
+
+export function metricValues(data: { value: number; baseline?: number; unit?: string; decimals?: number }) {
+  const format = (n: number) => formatValue(n, data.unit, data.decimals);
+  const value = format(data.value);
+  if (data.baseline === undefined) return { value };
+  const delta = data.value - data.baseline;
+  const change = Number.isFinite(delta) ? ' (' + (delta > 0 ? '+' : '') + format(delta) + ')' : '';
+  return { value, comparison: format(data.baseline) + ' → ' + value + change };
+}
