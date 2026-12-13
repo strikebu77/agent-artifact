@@ -7,6 +7,11 @@ class ArtifactVideo extends HTMLElement {
     const buttons = [...this.querySelectorAll('button[data-start]')];
     for (const button of buttons) {
       button.disabled = false;
+      button.closest('li').addEventListener('artifact-reveal', (event) => {
+        event.preventDefault();
+        video.currentTime = Number(button.dataset.start) / 1000;
+        requestAnimationFrame(() => video.scrollIntoView({ block: 'center' }));
+      });
       button.addEventListener('click', () => {
         video.currentTime = Number(button.dataset.start) / 1000;
       });

@@ -161,3 +161,5 @@ Select an image with a pointer, Enter or Space to zoom. Escape closes the viewer
 The Annotations control toggles image overlays while keeping their descriptions accessible.
 
 Focus an annotation description to isolate its shape. Selecting the shape focuses its description.
+
+Links to cue IDs seek to the recorded start time without starting playback.

@@ -490,6 +490,12 @@ try {
       ),
       true,
     );
+    assert.equal(
+      await page.evaluate(
+        "(()=>{const cue=document.getElementById('node:cue');cue.dispatchEvent(new CustomEvent('artifact-reveal',{bubbles:true}));return document.querySelector('video').currentTime===0.5})()",
+      ),
+      true,
+    );
     assert.deepEqual(remote, []);
     assert.deepEqual(errors, []);
     console.log('Chromium offline export passed');
