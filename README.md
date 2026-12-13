@@ -187,3 +187,6 @@ Findings have a saved status (open by default, fixed, accepted or wontfix). Read
 The summary counts severity and status. Filters appear when there are multiple values. Following a link to a hidden finding clears the filters.
 
 Evidence includes return links to its findings. Following a reference reveals hidden content, including nested details and tab panels.
+
+## Runnable examples
+- [Review of the export size check](examples/review/README.md)
