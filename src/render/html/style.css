@@ -221,3 +221,8 @@ th {
 [data-callout='danger'] {
   border-inline-start-color: var(--danger-ink);
 }
+
+figure > blockquote {
+  margin-inline: 0;
+  margin-block-end: 0;
+}

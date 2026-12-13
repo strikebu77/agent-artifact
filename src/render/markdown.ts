@@ -55,6 +55,10 @@ export async function* markdown(
       yield paragraph(values.comparison ?? values.value);
       break;
     }
+    case 'quote':
+      yield '> ' + node.data.text.replaceAll('\n', '\n> ') + references + '\n\n';
+      if (node.data.author) yield paragraph('— ' + node.data.author);
+      break;
     case 'callout': {
       yield '> **' +
         node.data.kind.toUpperCase() +

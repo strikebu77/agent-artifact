@@ -160,3 +160,9 @@ test('numbered citations return to the referenced block', async () => {
     code: 'INVALID_REFERENCE',
   });
 });
+
+test('quote in HTML and Markdown', async () => {
+  const { html, md } = await render('quote', { text: 'Testing', author: 'Eve', citations: ['src'] });
+  expect(html).toContain('Eve');
+  expect(md).toContain('Eve');
+});

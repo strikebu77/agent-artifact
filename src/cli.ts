@@ -127,6 +127,7 @@ async function addNode(root: string, name: string, options: AddOptions, property
       case 'diff':
         data.patch = value;
         break;
+      case 'quote':
       case 'callout':
       case 'text':
       case 'item':

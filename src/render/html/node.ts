@@ -132,6 +132,11 @@ export async function* renderNode(
       yield `<div ${nodeIdAttribute(node)} class="block">${heading(node.data.title, depth)}${reportList('ol', rows)}</div>`;
       break;
     }
+    case 'quote': {
+      const { title, text, author } = node.data;
+      yield `<figure ${nodeIdAttribute(node)}>${heading(title, depth)}<blockquote><p>${context.content.inline(text)}${citations(context, node)}</p></blockquote>${author ? '<figcaption>— ' + escape(author) + '</figcaption>' : ''}</figure>`;
+      break;
+    }
     case 'text': {
       const text = context.content.inline(node.data.text);
       yield `<div ${nodeIdAttribute(node)}>${heading(node.data.title, depth)}<p>${text}${citations(context, node)}</p></div>`;
