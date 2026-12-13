@@ -159,3 +159,5 @@ Select an image with a pointer, Enter or Space to zoom. Escape closes the viewer
 - `gallery` contains images with their own captions and notes. HTML offers previous and next controls. Markdown preserves the sequence.
 
 The Annotations control toggles image overlays while keeping their descriptions accessible.
+
+Focus an annotation description to isolate its shape. Selecting the shape focuses its description.

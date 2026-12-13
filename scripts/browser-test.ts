@@ -484,6 +484,12 @@ try {
       ),
       true,
     );
+    assert.equal(
+      await page.evaluate(
+        "(()=>{document.querySelector('[data-note]').dispatchEvent(new MouseEvent('click'));return document.activeElement.id==='node:arrow'})()",
+      ),
+      true,
+    );
     assert.deepEqual(remote, []);
     assert.deepEqual(errors, []);
     console.log('Chromium offline export passed');

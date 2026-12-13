@@ -47,7 +47,7 @@ const strokes: Record<string, [XY, XY]> = {
   ],
 };
 
-export function annotationShapes(nodes: Annotation[], width: number, height: number): Shape[] {
+export function annotationShapes(nodes: Annotation[], width: number, height: number, offset = 0): Shape[] {
   const shapes: Shape[] = [];
   const scale = Math.max(0.35, Math.min(width, height) / 550);
   const convert = ([x, y]: XY): XY => [x * width, y * height];
@@ -101,7 +101,7 @@ export function annotationShapes(nodes: Annotation[], width: number, height: num
       anchor = [x, y];
     }
     // Draw the same vector numerals in HTML and raster exports without a font dependency.
-    const text = String(index + 1);
+    const text = String(index + 1 + offset);
     const radius = (8 + 3 * text.length) * scale;
     const center: XY = [
       Math.max(radius, Math.min(width - radius, anchor[0] + radius)),
@@ -130,12 +130,20 @@ export function annotationShapes(nodes: Annotation[], width: number, height: num
   return shapes;
 }
 
-export function overlaySvg(shapes: Shape[], width: number, height: number) {
-  const body = shapes
+function svgShapes(shapes: Shape[]) {
+  return shapes
     .map((shape) =>
       shape.kind === 'dot'
         ? `<circle cx="${shape.center[0]}" cy="${shape.center[1]}" r="${shape.radius}" fill="${shape.color}"/>`
         : `<line x1="${shape.a[0]}" y1="${shape.a[1]}" x2="${shape.b[0]}" y2="${shape.b[1]}" stroke="${shape.color}" stroke-width="${shape.width}"${shape.dash ? ` stroke-dasharray="${shape.dash.join(' ')}"` : ''} stroke-linecap="round"/>`,
+    )
+    .join('');
+}
+export function overlaySvg(notes: Annotation[], width: number, height: number) {
+  const body = notes
+    .map(
+      (note, index) =>
+        `<g data-note="${note.id}">${svgShapes(annotationShapes([note], width, height, index))}</g>`,
     )
     .join('');
   return `<svg class="annotation-overlay" viewBox="0 0 ${width} ${height}" aria-hidden="true">${body}</svg>`;

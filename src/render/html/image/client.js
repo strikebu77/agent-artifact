@@ -84,4 +84,25 @@ for (const overlay of document.querySelectorAll('.annotation-overlay')) {
     toggle.setAttribute('aria-pressed', String(!hidden));
   };
   notes.before(toggle);
+  for (const mark of overlay.querySelectorAll('[data-note]')) {
+    const note = document.getElementById('node:' + mark.dataset.note);
+    note.tabIndex = 0;
+    const highlight = (on) => {
+      mark.classList.toggle('highlight', on);
+      note.classList.toggle('highlight', on);
+    };
+    for (const el of [mark, note]) {
+      el.onpointerenter = () => highlight(true);
+      el.onpointerleave = () => highlight(false);
+    }
+    note.onfocus = () => highlight(true);
+    note.onblur = () => highlight(false);
+    mark.onclick = () => note.focus();
+    note.addEventListener('artifact-reveal', (event) => {
+      if (overlay.hasAttribute('hidden')) toggle.click();
+      note.focus({ preventScroll: true });
+      event.preventDefault();
+      requestAnimationFrame(() => frame.scrollIntoView({ block: 'center' }));
+    });
+  }
 }

@@ -70,7 +70,7 @@ function revealTarget() {
   for (let current = target; current; current = current.parentElement) {
     if (current.matches('details')) current.open = true;
   }
-  target.dispatchEvent(new CustomEvent('artifact-reveal', { bubbles: true }));
+  if (!target.dispatchEvent(new CustomEvent('artifact-reveal', { bubbles: true, cancelable: true }))) return;
   target.scrollIntoView();
 }
 window.addEventListener('hashchange', revealTarget);
