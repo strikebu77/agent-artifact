@@ -238,3 +238,15 @@ test('moving an explicit row preserves its child references and revisions', () =
   expect(() => mutate(doc, { op: 'move', id: 'r', parent: 'left', ifRevision: 2 })).toThrow();
   expect(documentSchema.safeParse({ ...doc, schemaVersion: 1 }).success).toBe(false);
 });
+test('chart precision applies to titles and data', async () => {
+  const { html, md } = await render('chart', {
+    kind: 'line',
+    title: 'Cost',
+    description: 'Time',
+    series: [{ name: 'T', points: [{ x: 1, y: 5 }] }],
+    unit: 'ms',
+    decimals: 1,
+  });
+  expect(html).toContain('T: 1, 5.0 ms');
+  expect(md).toContain('5\\.0 ms');
+});

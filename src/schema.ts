@@ -114,6 +114,7 @@ export const fields = {
       .default({ color: 'amber', thickness: 'normal', pattern: 'solid' }),
   }),
   chart: z.strictObject({
+    ...numericFormat,
     title: label,
     description: label,
     kind: z.enum(['bar', 'line', 'area', 'scatter', 'pie', 'donut']),

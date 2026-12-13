@@ -1,3 +1,4 @@
+import { formatValue } from './values.ts';
 import { escape } from '../content.ts';
 import type { DocNode } from '../schema.ts';
 
@@ -36,7 +37,7 @@ function pie(chart: Chart, theme: typeof defaultTheme): string {
           ? `<circle cx="${width / 2}" cy="${height / 2}" r="125"`
           : `<path d="M ${width / 2} ${height / 2} L ${start} A 125 125 0 ${next - angle > Math.PI ? 1 : 0} 1 ${end} Z"`;
       angle = next;
-      return `${shape} data-series="${index}" fill="${color(theme, index)}" stroke="${theme.surface}" stroke-width="2"><title>${escape(String(point.x))}: ${escape(String(point.y))}</title>${points.length === 1 ? '</circle>' : '</path>'}`;
+      return `${shape} data-series="${index}" fill="${color(theme, index)}" stroke="${theme.surface}" stroke-width="2"><title>${escape(String(point.x))}: ${escape(formatValue(point.y, chart.unit, chart.decimals))}</title>${points.length === 1 ? '</circle>' : '</path>'}`;
     })
     .join('');
 }
@@ -134,7 +135,7 @@ function cartesian(chart: Chart, theme: typeof defaultTheme): string {
             .map((point) =>
               point.y === null
                 ? ''
-                : `<circle cx="${x(point.x)}" cy="${y(point.y)}" r="3" fill="${fill}"><title>${escape(`${series.name}: ${point.x}, ${point.y}`)}</title></circle>`,
+                : `<circle cx="${x(point.x)}" cy="${y(point.y)}" r="3" fill="${fill}"><title>${escape(`${series.name}: ${point.x}, ${formatValue(point.y, chart.unit, chart.decimals)}`)}</title></circle>`,
             )
             .join('')
         );
@@ -142,7 +143,7 @@ function cartesian(chart: Chart, theme: typeof defaultTheme): string {
       return ordered
         .map((point) => {
           if (point.y === null) return '';
-          const title = `<title>${escape(`${series.name}: ${point.x}, ${point.y}`)}</title>`;
+          const title = `<title>${escape(`${series.name}: ${point.x}, ${formatValue(point.y, chart.unit, chart.decimals)}`)}</title>`;
           if (chart.kind === 'scatter')
             return `<circle cx="${x(point.x)}" cy="${y(point.y)}" r="4" fill="${fill}">${title}</circle>`;
           const offset = x(point.x) - groupWidth / 2 + index * barWidth;
@@ -159,7 +160,7 @@ function cartesian(chart: Chart, theme: typeof defaultTheme): string {
     thresholds
       .map(
         (t) =>
-          `<path d="M ${left} ${y(t.value)} h ${w}" stroke="${theme.ink}" stroke-dasharray="6 4"/>${label(left + w, y(t.value) - 5, t.label + ' ' + tick(t.value), 'end')}`,
+          `<path d="M ${left} ${y(t.value)} h ${w}" stroke="${theme.ink}" stroke-dasharray="6 4"/>${label(left + w, y(t.value) - 5, t.label + ' ' + formatValue(t.value, chart.unit, chart.decimals), 'end')}`,
       )
       .join('') +
     (chart.xLabel ? label(left + w / 2, height - 7, chart.xLabel) : '') +

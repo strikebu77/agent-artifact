@@ -28,7 +28,7 @@ function dataTable(data: Chart['data']) {
     const name = escape(series.name);
     return series.points.map((point) => {
       const x = escape(String(point.x));
-      const y = escape(formatValue(point.y));
+      const y = escape(formatValue(point.y, data.unit, data.decimals));
       return `<tr><td>${name}</td><td${xAttributes}>${x}</td><td data-numeric>${y}</td></tr>`;
     });
   });

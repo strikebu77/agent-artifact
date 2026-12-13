@@ -176,10 +176,12 @@ export async function* markdown(
     case 'chart': {
       const relative = await context.assets.chart(node.data);
       yield `![${plain(node.data.title)}](${relative})\n\n${paragraph(node.data.description)}`;
-      for (const t of node.data.thresholds ?? []) yield paragraph(t.label + ' ' + t.value);
+      for (const t of node.data.thresholds ?? [])
+        yield paragraph(t.label + ' ' + formatValue(t.value, node.data.unit, node.data.decimals));
       const table = node.data.series.flatMap((series) =>
         series.points.map(
-          (point) => `| ${plain(series.name)} | ${plain(String(point.x))} | ${formatValue(point.y)} |`,
+          (point) =>
+            `| ${plain(series.name)} | ${plain(String(point.x))} | ${plain(formatValue(point.y, node.data.unit, node.data.decimals))} |`,
         ),
       );
       if (table.length)
