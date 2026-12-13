@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "revision": 10,
+  "revision": 11,
   "root": "root",
   "nodes": {
     "root": {
@@ -371,7 +371,7 @@
     "size-bar": {
       "id": "size-bar",
       "type": "chart",
-      "revision": 6,
+      "revision": 7,
       "children": [],
       "data": {
         "unit": "МБ",
@@ -380,7 +380,7 @@
         "description": "После сжатия видео занимает на 13,4 МБ меньше. Изображения дают ещё 4,1 МБ экономии.",
         "kind": "bar",
         "xLabel": "Материал",
-        "yLabel": "Размер",
+        "yLabel": "Размер, МБ",
         "series": [
           {
             "name": "Оригиналы",
@@ -661,7 +661,7 @@
     "export-code": {
       "id": "export-code",
       "type": "code",
-      "revision": 3,
+      "revision": 4,
       "children": [],
       "data": {
         "comments": [
@@ -681,7 +681,7 @@
           }
         ],
         "title": "Пример функции экспорта",
-        "source": "export async function exportReport(report: Report, output: string) {\n  const optimized = await prepareMedia(report.assets);\n  const html = renderReport(report, optimized);\n  await writeAtomically(output, html);\n  return { path: output, bytes: Buffer.byteLength(html) };\n}\n",
+        "source": "export async function exportReport(report: Report, output: string) {\n  const optimized = await prepareMedia(report.assets);\n  const html = renderReport(report, optimized);\n  await writeAtomically(output, html);\n  return { path: output, bytes: Buffer.byteLength(html) };\n}",
         "language": "ts",
         "path": "src/export-report.ts",
         "firstLine": 1
@@ -690,7 +690,7 @@
     "export-diff": {
       "id": "export-diff",
       "type": "diff",
-      "revision": 4,
+      "revision": 5,
       "children": [],
       "data": {
         "comments": [
@@ -721,7 +721,7 @@
           }
         ],
         "title": "Изменения в коде и связанных файлах",
-        "patch": "diff --git a/src/export-report.ts b/src/export-report.ts\n--- a/src/export-report.ts\n+++ b/src/export-report.ts\n@@ -1,6 +1,6 @@\n export async function exportReport(report: Report, output: string) {\n-  const references = await copyMedia(report.assets, output);\n-  const html = renderReport(report, references);\n-  await Bun.write(output, html);\n-  return { path: output };\n+  const optimized = await prepareMedia(report.assets);\n+  const html = renderReport(report, optimized);\n+  await writeAtomically(output, html);\n+  return { path: output, bytes: Buffer.byteLength(html) };\n }\ndiff --git a/docs/export-layout.md b/docs/export-formats.md\nsimilarity index 100%\nrename from docs/export-layout.md\nrename to docs/export-formats.md\ndiff --git a/assets/preview.png b/assets/preview.png\nBinary files a/assets/preview.png and b/assets/preview.png differ\ndiff --git a/tests/fixtures/offline.html b/tests/fixtures/offline.html\nnew file mode 100644\n--- /dev/null\n+++ b/tests/fixtures/offline.html\n@@ -0,0 +1,2 @@\n+<!doctype html>\n+<title>Офлайн-отчёт</title>\ndiff --git a/tests/fixtures/assets.txt b/tests/fixtures/assets.txt\ndeleted file mode 100644\n--- a/tests/fixtures/assets.txt\n+++ /dev/null\n@@ -1 +0,0 @@\n-assets/preview.png\n"
+        "patch": "diff --git a/src/export-report.ts b/src/export-report.ts\n--- a/src/export-report.ts\n+++ b/src/export-report.ts\n@@ -1,6 +1,6 @@\n export async function exportReport(report: Report, output: string) {\n-  const references = await copyMedia(report.assets, output);\n-  const html = renderReport(report, references);\n-  await Bun.write(output, html);\n-  return { path: output };\n+  const optimized = await prepareMedia(report.assets);\n+  const html = renderReport(report, optimized);\n+  await writeAtomically(output, html);\n+  return { path: output, bytes: Buffer.byteLength(html) };\n }\ndiff --git a/docs/export-layout.md b/docs/export-formats.md\nsimilarity index 100%\nrename from docs/export-layout.md\nrename to docs/export-formats.md\ndiff --git a/assets/preview.png b/assets/preview.png\nBinary files a/assets/preview.png and b/assets/preview.png differ\ndiff --git a/tests/page.html b/tests/page.html\nnew file mode 100644\n--- /dev/null\n+++ b/tests/page.html\n@@ -0,0 +1,2 @@\n+<!doctype html>\n+<title>Офлайн-отчёт</title>\ndiff --git a/tests/files.txt b/tests/files.txt\ndeleted file mode 100644\n--- a/tests/files.txt\n+++ /dev/null\n@@ -1 +0,0 @@\n-assets/preview.png\n"
       }
     },
     "review": {
@@ -822,19 +822,19 @@
     "accept-compare": {
       "id": "accept-compare",
       "type": "item",
-      "revision": 2,
+      "revision": 3,
       "children": [],
       "data": {
-        "text": "Сравните [прежний](#node:before) и [новый](#node:after) экраны. В режиме **Difference** совпадающие участки чёрные."
+        "text": "Проверьте замену кнопки на [новом экране](#node:after). В режиме **Difference** совпадающие с [прежней версией](#node:before) участки чёрные."
       }
     },
     "accept-timeline": {
       "id": "accept-timeline",
       "type": "item",
-      "revision": 2,
+      "revision": 3,
       "children": [],
       "data": {
-        "text": "Сопоставьте [отметку 00:06.500](#node:cue-ready) с [последним кадром](#node:frame-end)."
+        "text": "Сопоставьте [отметку 00:06.500](#node:cue-ready) с [последним кадром](#node:frame-end). Надпись должна смениться с «~~Скачать HTML~~» на «Открыть файл»."
       }
     },
     "accept-links": {
@@ -849,14 +849,14 @@
     "stages": {
       "id": "stages",
       "type": "tabs",
-      "revision": 4,
+      "revision": 5,
       "children": [
         "snapshots",
         "states",
         "timing"
       ],
       "data": {
-        "title": "Что видит пользователь после клика"
+        "title": "От клика до сохранения"
       }
     },
     "snapshots": {
@@ -928,13 +928,13 @@
     "compare-states": {
       "id": "compare-states",
       "type": "compare",
-      "revision": 3,
+      "revision": 4,
       "children": [
         "state-middle",
         "state-end"
       ],
       "data": {
-        "title": "Состояние кнопки и индикатора",
+        "title": "Индикатор и кнопка",
         "layout": "side-by-side"
       }
     },
@@ -1013,12 +1013,12 @@
     "timing": {
       "id": "timing",
       "type": "tab",
-      "revision": 2,
+      "revision": 3,
       "children": [
         "sequence"
       ],
       "data": {
-        "title": "По времени"
+        "title": "Время"
       }
     },
     "sequence": {
@@ -1119,17 +1119,13 @@
     "runs": {
       "id": "runs",
       "type": "table",
-      "revision": 1,
+      "revision": 3,
       "children": [],
       "data": {
         "title": "Результаты шести запусков",
         "columns": [
           {
             "label": "Прогон",
-            "kind": "number"
-          },
-          {
-            "label": "Этап",
             "kind": "text"
           },
           {
@@ -1143,56 +1139,38 @@
             "kind": "number",
             "unit": "с",
             "decimals": 1
-          },
-          {
-            "label": "Выигрыш",
-            "kind": "number",
-            "unit": "с",
-            "decimals": 1
           }
         ],
         "rows": [
           [
-            1,
-            "Первый",
+            "1 · Первый",
             5.7,
-            5.8,
-            -0.1
+            5.8
           ],
           [
-            2,
-            "Повтор",
+            "2 · Повтор",
             5.6,
-            2.4,
-            3.2
+            2.4
           ],
           [
-            3,
-            "Повтор",
+            "3 · Повтор",
             5.9,
-            2.2,
-            3.7
+            2.2
           ],
           [
-            4,
-            "Повтор",
+            "4 · Повтор",
             5.5,
-            2.1,
-            3.4
+            2.1
           ],
           [
-            5,
-            "Повтор",
+            "5 · Повтор",
             null,
-            2.1,
-            null
+            2.1
           ],
           [
-            6,
-            "Повтор",
+            "6 · Повтор",
             5.8,
-            2,
-            3.8
+            2
           ]
         ]
       }
@@ -1200,24 +1178,24 @@
     "missing-run": {
       "id": "missing-run",
       "type": "callout",
-      "revision": 1,
+      "revision": 3,
       "children": [],
       "data": {
         "title": "Как читать таблицу",
         "kind": "note",
-        "text": "Введите «повтор», чтобы оставить запуски с уже заполненным кешем. Нажмите на заголовок «Выигрыш» для сортировки. В пятом прогоне без кеша время не записалось, поэтому пропуск отмечен прочерком."
+        "text": "Введите «повтор» и отсортируйте столбец «С кешем». В шестом прогоне кеш сэкономил 3,8 с. Прочерк в пятой строке исходной таблицы означает, что время без кеша не записалось."
       }
     },
     "profile": {
       "id": "profile",
       "type": "section",
-      "revision": 2,
+      "revision": 3,
       "children": [
         "profile-row"
       ],
       "data": {
         "title": "Первый запуск",
-        "description": "При первом обращении кеш пуст. На этом запуске замерили расход памяти и время каждого этапа."
+        "description": "Пока кеш пуст, экспорт обрабатывает все вложения. Посмотрим, сколько памяти и времени это занимает."
       }
     },
     "profile-row": {
@@ -1233,7 +1211,7 @@
     "memory": {
       "id": "memory",
       "type": "chart",
-      "revision": 1,
+      "revision": 2,
       "children": [],
       "data": {
         "unit": "МБ",
@@ -1248,7 +1226,7 @@
           }
         ],
         "xLabel": "Время, с",
-        "yLabel": "Память",
+        "yLabel": "Память, МБ",
         "series": [
           {
             "name": "Экспорт",
@@ -1545,14 +1523,14 @@
     "reproduce": {
       "id": "reproduce",
       "type": "section",
-      "revision": 3,
+      "revision": 4,
       "children": [
         "procedure",
         "result"
       ],
       "data": {
         "title": "Как повторить проверку",
-        "description": "Понадобятся CLI `artifact` и копия папки `demo` из репозитория в каталоге артефактов. При стандартных настройках путь к манифесту — `.artifacts/demo/artifact.json`."
+        "description": "Установите CLI `artifact` и скопируйте папку `demo` из репозитория в каталог артефактов. По умолчанию это `.artifacts` в корне проекта."
       }
     },
     "procedure": {
@@ -1581,10 +1559,10 @@
     "validate-command": {
       "id": "validate-command",
       "type": "code",
-      "revision": 1,
+      "revision": 2,
       "children": [],
       "data": {
-        "source": "artifact validate demo\n",
+        "source": "artifact validate demo",
         "language": "sh",
         "firstLine": 1
       }
@@ -1604,10 +1582,10 @@
     "export-command": {
       "id": "export-command",
       "type": "code",
-      "revision": 1,
+      "revision": 2,
       "children": [],
       "data": {
-        "source": "artifact export demo --format html\nartifact export demo --format md\n",
+        "source": "artifact export demo --format html\nartifact export demo --format md",
         "language": "sh",
         "firstLine": 1
       }
