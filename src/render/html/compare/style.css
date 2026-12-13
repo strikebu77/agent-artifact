@@ -70,3 +70,9 @@ artifact-compare [data-compare-controls]::after {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.compare-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

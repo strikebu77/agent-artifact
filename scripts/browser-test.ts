@@ -497,6 +497,12 @@ try {
       true,
     );
     assert.equal(await page.evaluate("!!document.querySelector('.compare-images input[type=range]')"), true);
+    assert.equal(
+      await page.evaluate(
+        "(()=>{document.querySelector('.compare-tools button').click();return document.querySelector('[data-compare-slider]').value==='100'})()",
+      ),
+      true,
+    );
     assert.deepEqual(remote, []);
     assert.deepEqual(errors, []);
     console.log('Chromium offline export passed');

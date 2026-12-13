@@ -7,6 +7,30 @@ class ArtifactCompare extends HTMLElement {
     this.classList.add('is-slider');
     const frames = this.querySelector('.compare-images');
     frames.append(controls);
+    const toolbar = document.createElement('div');
+    toolbar.className = 'compare-tools';
+    frames.after(toolbar);
+    for (const [text, position] of [
+      ['Before', 100],
+      ['Split', 50],
+      ['After', 0],
+    ]) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = text;
+      button.onclick = () => {
+        slider.value = String(position);
+        slider.dispatchEvent(new Event('input'));
+      };
+      toolbar.append(button);
+    }
+    for (const [i, caption] of [...this.querySelectorAll('.compare-captions figure')].entries()) {
+      caption.addEventListener('artifact-reveal', () => {
+        slider.value = i ? '0' : '100';
+        slider.dispatchEvent(new Event('input'));
+      });
+    }
+
     controls.hidden = false;
     frames.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 || e.target.closest('[data-note]')) return;
