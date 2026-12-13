@@ -8,6 +8,33 @@ const unused = () => {
   throw new Error('Unexpected stdin read.');
 };
 
+test('media commands deliver the entire frame and handle a closed input pipe', async () => {
+  const frame = new Uint8Array(1024 * 512 * 4).fill(77);
+  frame[frame.length - 1] = 1;
+  const hash = new Bun.CryptoHasher('sha256').update(frame).digest('hex');
+  const input = [
+    '-nostdin',
+    '-v',
+    'error',
+    '-f',
+    'rawvideo',
+    '-pix_fmt',
+    'rgba',
+    '-s',
+    '1024x512',
+    '-i',
+    'pipe:0',
+  ];
+  const output = ['-c', 'copy', '-f', 'hash', '-hash', 'sha256', 'pipe:1'];
+  expect((await mediaCommand('ffmpeg', [...input, ...output], frame)).trim()).toBe(`SHA256=${hash}`);
+
+  // The tool can exit before it reads stdin. Only the structured media error should surface.
+  await expect(mediaCommand('ffmpeg', ['-v', 'error', '-invalid-option'], frame)).rejects.toMatchObject({
+    code: 'MEDIA_ERROR',
+    details: { tool: 'ffmpeg' },
+  });
+});
+
 test('HTTPS import follows a relative redirect and inspects the downloaded bytes', async () => {
   const root = await directory();
   const png = join(root, 'sample.png');

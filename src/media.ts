@@ -58,12 +58,8 @@ export async function mediaCommand(name: 'ffmpeg' | 'ffprobe', args: string[], i
   const child = Bun.spawn([tool(name), ...args], {
     stdout: 'pipe',
     stderr: 'pipe',
-    stdin: input ? 'pipe' : 'ignore',
+    stdin: input ?? 'ignore',
   });
-  if (input) {
-    child.stdin!.write(input);
-    child.stdin!.end();
-  }
   const [output, error, status] = await Promise.all([
     Bun.readableStreamToText(child.stdout),
     Bun.readableStreamToText(child.stderr),
