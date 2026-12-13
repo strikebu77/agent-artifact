@@ -171,3 +171,5 @@ The slider toolbar selects Before, Split or After. Links to the caption reveal t
 Zoom enlarges the pair within one scrollable viewport, keeping the images aligned.
 
 Difference uses the browser’s difference blend mode on the displayed slider images, with annotations hidden. Black indicates a match. This compares rendered pixels at the current scale.
+
+The HTML highlighter recognizes common keywords, comments, strings and numbers in JS/TS, JSON, Python, shell and several C-like languages. Unknown languages remain plain text.

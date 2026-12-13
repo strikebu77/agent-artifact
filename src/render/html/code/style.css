@@ -85,3 +85,20 @@
 .diff-head {
   color: var(--ink-muted);
 }
+
+.syntax-keyword {
+  color: var(--info-ink);
+}
+.syntax-string {
+  color: var(--success-ink);
+}
+.syntax-number {
+  color: var(--warning-ink);
+}
+.syntax-comment {
+  color: var(--ink-muted);
+}
+.diff-add [class^='syntax-'],
+.diff-remove [class^='syntax-'] {
+  color: inherit;
+}

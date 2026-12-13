@@ -1,3 +1,4 @@
+import { highlightedLines } from './highlight.ts';
 import { codeAnchor, escape } from '../../../content.ts';
 import type { DocNode } from '../../../schema.ts';
 import { heading, nodeIdAttribute } from '../elements.ts';
@@ -6,7 +7,7 @@ type Code = Extract<DocNode, { type: 'code' }>;
 
 export function renderCode(node: Code, depth: number) {
   const { source, firstLine, path, title } = node.data;
-  const sourceLines = source.split('\n');
+  const sourceLines = highlightedLines(source, node.data.language);
   const lineNumberDigits = String(firstLine + sourceLines.length - 1).length;
   const lines = sourceLines
     .map((line, index) => {
@@ -14,7 +15,7 @@ export function renderCode(node: Code, depth: number) {
       const anchor = codeAnchor(node.id, number);
       return (
         `<span id="${anchor}" class="source-line">` +
-        `<span class="line-number" aria-hidden="true">${number}</span>${escape(line)}</span>`
+        `<span class="line-number" aria-hidden="true">${number}</span>${line}</span>`
       );
     })
     .join('');

@@ -1,3 +1,4 @@
+import { highlightedLines } from './code/highlight.ts';
 import { diffAnchor, escape } from '../../content.ts';
 import type { DocNode } from '../../schema.ts';
 import type { RenderContext } from '../context.ts';
@@ -21,7 +22,9 @@ function renderHunk(id: string, file: PatchFile, hunk: PatchFile['hunks'][number
     const style = prefix === '+' ? 'diff-add' : prefix === '-' ? 'diff-remove' : '';
     const left = diffLineNumber(id, 'before', file.before, source);
     const right = diffLineNumber(id, 'after', file.after, target);
-    return `<span class="source-line ${style}">${left}${right}${escape(value)}</span>`;
+    const lang = (file.after === '/dev/null' ? file.before : file.after)?.split('.').pop();
+    const text = highlightedLines(value.slice(1), lang)[0];
+    return `<span class="source-line ${style}">${left}${right}${escape(prefix)}${text}</span>`;
   });
   const range = `@@ -${hunk.oldStart},${hunk.oldLines} +${hunk.newStart},${hunk.newLines} @@`;
   return `<span class="source-line diff-head">${range}</span>${lines.join('')}`;

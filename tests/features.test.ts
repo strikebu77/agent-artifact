@@ -166,3 +166,9 @@ test('quote in HTML and Markdown', async () => {
   expect(html).toContain('Eve');
   expect(md).toContain('Eve');
 });
+test('code preserves escaped content and multiline comment anchors', async () => {
+  const { html, md } = await render('code', { language: 'ts', source: '/* <script>\n*/ const x = 1;' });
+  expect(html).toContain('class="syntax-keyword">const');
+  expect(html).toContain('id="code:b:2"');
+  expect(md).toContain('*/ const x = 1;');
+});
