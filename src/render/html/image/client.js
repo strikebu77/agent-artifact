@@ -70,3 +70,18 @@ for (const gallery of document.querySelectorAll('[data-gallery]')) {
   images.forEach((image, i) => image.addEventListener('artifact-reveal', () => show(i)));
   show(0);
 }
+
+for (const overlay of document.querySelectorAll('.annotation-overlay')) {
+  const frame = overlay.parentElement;
+  const figure = document.getElementById('node:' + frame.dataset.frame);
+  const notes = figure.querySelector('.annotation-list');
+  const toggle = document.createElement('button');
+  toggle.type = 'button';
+  toggle.textContent = 'Annotations';
+  toggle.setAttribute('aria-pressed', 'true');
+  toggle.onclick = () => {
+    const hidden = overlay.toggleAttribute('hidden');
+    toggle.setAttribute('aria-pressed', String(!hidden));
+  };
+  notes.before(toggle);
+}

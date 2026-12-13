@@ -478,6 +478,12 @@ try {
       ),
       true,
     );
+    assert.equal(
+      await page.evaluate(
+        "(()=>{const toggle=document.querySelector('figcaption button');toggle.click();const hidden=document.querySelector('.annotation-overlay').hasAttribute('hidden');toggle.click();return hidden})()",
+      ),
+      true,
+    );
     assert.deepEqual(remote, []);
     assert.deepEqual(errors, []);
     console.log('Chromium offline export passed');

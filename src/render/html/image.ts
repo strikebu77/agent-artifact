@@ -22,7 +22,7 @@ export function imageCaption(image: Image, annotations: Annotation[]) {
 export async function* imageFrame(image: Image, asset: PreparedAsset, annotations: Annotation[]) {
   const { width, height } = asset;
   const alt = escape(image.data.alt);
-  yield `<div class="image-content"><img alt="${alt}" width="${width}" height="${height}" src="`;
+  yield `<div class="image-content" data-frame="${image.id}"><img alt="${alt}" width="${width}" height="${height}" src="`;
   yield* streamDataUrl(asset);
   yield '">';
   if (annotations.length) yield overlaySvg(annotationShapes(annotations, width, height), width, height);
