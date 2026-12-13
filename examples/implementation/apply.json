@@ -1,0 +1,126 @@
+[
+  {
+    "op": "add",
+    "type": "section",
+    "id": "workflow",
+    "data": {
+      "title": "Build and verify"
+    }
+  },
+  {
+    "op": "add",
+    "type": "steps",
+    "id": "instructions",
+    "parent": "workflow",
+    "data": {}
+  },
+  {
+    "op": "add",
+    "type": "step",
+    "id": "check",
+    "parent": "instructions",
+    "data": {
+      "title": "Validate the input",
+      "description": "Resolve missing references before export."
+    }
+  },
+  {
+    "op": "add",
+    "type": "code",
+    "id": "validate",
+    "parent": "check",
+    "data": {
+      "language": "sh",
+      "source": "artifact validate review"
+    }
+  },
+  {
+    "op": "add",
+    "type": "step",
+    "id": "publish",
+    "parent": "instructions",
+    "data": {
+      "title": "Choose the output format"
+    }
+  },
+  {
+    "op": "add",
+    "type": "tabs",
+    "id": "format",
+    "parent": "publish",
+    "data": {}
+  },
+  {
+    "op": "add",
+    "type": "tab",
+    "id": "html",
+    "parent": "format",
+    "data": {
+      "title": "HTML"
+    }
+  },
+  {
+    "op": "add",
+    "type": "code",
+    "id": "cmd-html",
+    "parent": "html",
+    "data": {
+      "language": "sh",
+      "source": "artifact export review --format html"
+    }
+  },
+  {
+    "op": "add",
+    "type": "tab",
+    "id": "md",
+    "parent": "format",
+    "data": {
+      "title": "Markdown"
+    }
+  },
+  {
+    "op": "add",
+    "type": "code",
+    "id": "cmd-md",
+    "parent": "md",
+    "data": {
+      "language": "sh",
+      "source": "artifact export review --format md"
+    }
+  },
+  {
+    "op": "add",
+    "type": "section",
+    "id": "acceptance",
+    "data": {
+      "title": "Acceptance"
+    }
+  },
+  {
+    "op": "add",
+    "type": "checklist",
+    "id": "checks",
+    "parent": "acceptance",
+    "data": {}
+  },
+  {
+    "op": "add",
+    "type": "check",
+    "id": "valid",
+    "parent": "checks",
+    "data": {
+      "text": "All internal links resolve.",
+      "done": true
+    }
+  },
+  {
+    "op": "add",
+    "type": "check",
+    "id": "offline",
+    "parent": "checks",
+    "data": {
+      "text": "The report opens on a second device without network access.",
+      "done": false
+    }
+  }
+]
