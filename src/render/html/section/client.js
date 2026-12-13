@@ -47,8 +47,15 @@ const progress = document.createElement('progress');
 progress.className = 'reading-progress';
 progress.setAttribute('aria-label', 'Reading progress');
 document.body.append(progress);
+const back = document.createElement('a');
+back.href = '#' + document.querySelector('main').id;
+back.className = 'back-to-top';
+back.textContent = '↑';
+back.setAttribute('aria-label', 'Back to top');
+document.body.append(back);
 function updateReadingPosition() {
   const length = document.documentElement.scrollHeight - innerHeight;
+  back.hidden = scrollY < innerHeight;
   progress.hidden = length <= 0 || scrollY <= 0;
   if (length > 0) progress.value = scrollY / length;
 }

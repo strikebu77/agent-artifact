@@ -113,3 +113,5 @@ Each interactive component keeps its `render.ts`, `client.js`, and component sty
 Block headings in the offline HTML link directly to their stable node IDs.
 
 The contents track the current section. On small screens, outlines with more than three entries start collapsed.
+
+While scrolling, the reader sees reading progress and a return link after the first screen.

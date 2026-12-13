@@ -420,6 +420,7 @@ try {
     );
     assert.equal(await page.evaluate("!!document.querySelector('.report-contents a[aria-current]')"), true);
     assert.equal(await page.evaluate("document.querySelector('.reading-progress').value>0"), true);
+    assert.equal(await page.evaluate("document.querySelector('.back-to-top').hash==='#node:root'"), true);
     assert.deepEqual(remote, []);
     assert.deepEqual(errors, []);
     console.log('Chromium offline export passed');
