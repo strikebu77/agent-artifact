@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "revision": 5,
+  "revision": 6,
   "root": "root",
   "nodes": {
     "root": {
@@ -322,14 +322,16 @@
     "measurements": {
       "id": "measurements",
       "type": "section",
-      "revision": 3,
+      "revision": 6,
       "children": [
+        "totals",
         "size-group",
-        "speed-group"
+        "speed-group",
+        "profile"
       ],
       "data": {
         "title": "Что показывают замеры",
-        "description": "Четыре способа показать те же характеристики экспорта."
+        "description": "На одном наборе материалов сравнили размер до и после сжатия и время шести запусков. Выберите ряд в легенде, чтобы скрыть его, или точку на графике, чтобы увидеть значение."
       }
     },
     "size-group": {
@@ -356,13 +358,16 @@
     "size-bar": {
       "id": "size-bar",
       "type": "chart",
-      "revision": 1,
+      "revision": 6,
       "children": [],
       "data": {
+        "unit": "МБ",
+        "decimals": 1,
         "title": "Размер материалов",
-        "description": "На демонстрационном наборе оптимизация сильнее всего уменьшает видео.",
+        "description": "После сжатия видео занимает на 13,4 МБ меньше. Изображения дают ещё 4,1 МБ экономии.",
         "kind": "bar",
-        "yLabel": "МБ",
+        "xLabel": "Материал",
+        "yLabel": "Размер",
         "series": [
           {
             "name": "Оригиналы",
@@ -404,12 +409,16 @@
     "size-pie": {
       "id": "size-pie",
       "type": "chart",
-      "revision": 1,
+      "revision": 7,
       "children": [],
       "data": {
-        "title": "Состав оптимизированных данных",
-        "description": "Видео занимает около 59% оптимизированных данных до встраивания в HTML.",
+        "unit": "МБ",
+        "decimals": 1,
+        "title": "Состав после сжатия",
+        "description": "Из 10,9 МБ на видео приходится 6,4 МБ, около 59 %.",
         "kind": "pie",
+        "xLabel": "Материал",
+        "yLabel": "Размер",
         "series": [
           {
             "name": "Для HTML",
@@ -434,9 +443,11 @@
     "speed-group": {
       "id": "speed-group",
       "type": "section",
-      "revision": 2,
+      "revision": 4,
       "children": [
-        "speed-row"
+        "speed-row",
+        "runs",
+        "missing-run"
       ],
       "data": {
         "title": "Время экспорта"
@@ -455,12 +466,20 @@
     "speed-line": {
       "id": "speed-line",
       "type": "chart",
-      "revision": 1,
+      "revision": 5,
       "children": [],
       "data": {
+        "unit": "с",
+        "decimals": 1,
         "title": "Время по прогонам",
-        "description": "После первого запуска кеш сокращает время экспорта. Пятый прогон исходного режима пропущен.",
+        "description": "Цель для повторного экспорта — 3 с. С кешем все пять повторов укладываются в это время.",
         "kind": "line",
+        "thresholds": [
+          {
+            "value": 3,
+            "label": "Цель"
+          }
+        ],
         "xLabel": "Прогон",
         "yLabel": "Секунды",
         "series": [
@@ -528,11 +547,13 @@
     "speed-scatter": {
       "id": "speed-scatter",
       "type": "chart",
-      "revision": 1,
+      "revision": 4,
       "children": [],
       "data": {
+        "unit": "с",
+        "decimals": 1,
         "title": "Размер ролика и время экспорта",
-        "description": "Точки показывают отдельные прогоны с разными роликами.",
+        "description": "Отдельная серия опытов с разными роликами. С ростом размера видео выигрыш от кеша растёт.",
         "kind": "scatter",
         "xLabel": "Размер, МБ",
         "yLabel": "Время, с",
@@ -978,6 +999,259 @@
         "time": "00:06.500",
         "title": "Файл готов",
         "description": "Действие меняется на «Открыть файл»."
+      }
+    },
+    "totals": {
+      "id": "totals",
+      "type": "row",
+      "revision": 4,
+      "children": [
+        "total-size",
+        "last-run",
+        "saved-share"
+      ],
+      "data": {}
+    },
+    "total-size": {
+      "id": "total-size",
+      "type": "metric",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "title": "Материалы до встраивания",
+        "value": 10.9,
+        "baseline": 28.4,
+        "unit": "МБ",
+        "decimals": 1
+      }
+    },
+    "last-run": {
+      "id": "last-run",
+      "type": "metric",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "title": "Шестой запуск с кешем",
+        "value": 2,
+        "baseline": 5.8,
+        "unit": "с",
+        "decimals": 1
+      }
+    },
+    "saved-share": {
+      "id": "saved-share",
+      "type": "metric",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "title": "Экономия места",
+        "value": 61.6,
+        "unit": "%",
+        "decimals": 1
+      }
+    },
+    "runs": {
+      "id": "runs",
+      "type": "table",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "title": "Результаты шести запусков",
+        "columns": [
+          {
+            "label": "Прогон",
+            "kind": "number"
+          },
+          {
+            "label": "Этап",
+            "kind": "text"
+          },
+          {
+            "label": "Без кеша",
+            "kind": "number",
+            "unit": "с",
+            "decimals": 1
+          },
+          {
+            "label": "С кешем",
+            "kind": "number",
+            "unit": "с",
+            "decimals": 1
+          },
+          {
+            "label": "Выигрыш",
+            "kind": "number",
+            "unit": "с",
+            "decimals": 1
+          }
+        ],
+        "rows": [
+          [
+            1,
+            "Первый",
+            5.7,
+            5.8,
+            -0.1
+          ],
+          [
+            2,
+            "Повтор",
+            5.6,
+            2.4,
+            3.2
+          ],
+          [
+            3,
+            "Повтор",
+            5.9,
+            2.2,
+            3.7
+          ],
+          [
+            4,
+            "Повтор",
+            5.5,
+            2.1,
+            3.4
+          ],
+          [
+            5,
+            "Повтор",
+            null,
+            2.1,
+            null
+          ],
+          [
+            6,
+            "Повтор",
+            5.8,
+            2,
+            3.8
+          ]
+        ]
+      }
+    },
+    "missing-run": {
+      "id": "missing-run",
+      "type": "callout",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "title": "Как читать таблицу",
+        "kind": "note",
+        "text": "Введите «повтор», чтобы оставить запуски с уже заполненным кешем. Нажмите на заголовок «Выигрыш» для сортировки. В пятом прогоне без кеша время не записалось, поэтому пропуск отмечен прочерком."
+      }
+    },
+    "profile": {
+      "id": "profile",
+      "type": "section",
+      "revision": 2,
+      "children": [
+        "profile-row"
+      ],
+      "data": {
+        "title": "Первый запуск",
+        "description": "При первом обращении кеш пуст. На этом запуске замерили расход памяти и время каждого этапа."
+      }
+    },
+    "profile-row": {
+      "id": "profile-row",
+      "type": "row",
+      "revision": 3,
+      "children": [
+        "memory",
+        "duration"
+      ],
+      "data": {}
+    },
+    "memory": {
+      "id": "memory",
+      "type": "chart",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "unit": "МБ",
+        "decimals": 0,
+        "title": "Занятая память",
+        "description": "Пик в 218 МБ приходится на третью секунду. До лимита 256 МБ остаётся 38 МБ.",
+        "kind": "area",
+        "thresholds": [
+          {
+            "value": 256,
+            "label": "Лимит"
+          }
+        ],
+        "xLabel": "Время, с",
+        "yLabel": "Память",
+        "series": [
+          {
+            "name": "Экспорт",
+            "points": [
+              {
+                "x": 0,
+                "y": 42
+              },
+              {
+                "x": 1,
+                "y": 96
+              },
+              {
+                "x": 2,
+                "y": 164
+              },
+              {
+                "x": 3,
+                "y": 218
+              },
+              {
+                "x": 4,
+                "y": 191
+              },
+              {
+                "x": 5,
+                "y": 113
+              },
+              {
+                "x": 5.8,
+                "y": 48
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "duration": {
+      "id": "duration",
+      "type": "chart",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "unit": "с",
+        "decimals": 1,
+        "title": "Время по этапам",
+        "description": "Обработка видео занимает 3,6 с из 5,8 с. При повторном запуске готовый ролик берётся из кеша.",
+        "kind": "donut",
+        "xLabel": "Этап",
+        "yLabel": "Время",
+        "series": [
+          {
+            "name": "Первый запуск",
+            "points": [
+              {
+                "x": "Изображения",
+                "y": 0.7
+              },
+              {
+                "x": "Видео",
+                "y": 3.6
+              },
+              {
+                "x": "Сборка",
+                "y": 1.5
+              }
+            ]
+          }
+        ]
       }
     }
   },
