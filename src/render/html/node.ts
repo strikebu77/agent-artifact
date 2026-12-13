@@ -47,9 +47,7 @@ export async function* renderNode(
       break;
     }
     case 'row': {
-      const { columns } = node.data;
-      const columnStyle = columns ? ` style="--column-count:${columns}"` : '';
-      yield `<div ${nodeIdAttribute(node)} class="row"${columnStyle}>`;
+      yield `<div ${nodeIdAttribute(node)} class="row">`;
       for (const child of context.children(node)) yield* renderNode(context, child, depth);
       yield '</div>';
       break;

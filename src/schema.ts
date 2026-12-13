@@ -28,7 +28,7 @@ export const schemaVersion = 2;
 export const fields = {
   artifact: z.strictObject({ title: label, description: label.optional() }),
   section: z.strictObject({ title: label, description: label.optional() }),
-  row: z.strictObject({ columns: z.int().min(2).max(6).optional() }),
+  row: z.strictObject({}),
   text: z.strictObject({ title, text: label }),
   list: z.strictObject({ title, ordered: z.boolean().default(false) }),
   item: z.strictObject({ text: label }),
@@ -161,7 +161,7 @@ const content = [
 export const childrenOf: Partial<Record<NodeType, readonly NodeType[]>> = {
   artifact: ['section'],
   section: content,
-  row: ['text', 'image', 'video', 'chart', 'compare'],
+  row: ['text', 'list', 'image', 'video', 'chart'],
   list: ['item'],
   compare: ['image'],
   image: ['annotation'],

@@ -127,7 +127,7 @@ export async function fixture(folder: string, allCharts = false) {
       type: 'text',
       data: { text: '**Faster** export and clear progress.' },
     },
-    { op: 'add', id: 'row', parent: 'evidence', type: 'row', data: { columns: 2 } },
+    { op: 'add', id: 'row', parent: 'evidence', type: 'row', data: {} },
     {
       op: 'add',
       id: 'screen',

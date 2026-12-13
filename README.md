@@ -48,7 +48,7 @@ artifact create release-review --title 'Export review'
 artifact schema
 artifact schema annotation
 artifact add release-review section --id evidence --title 'Evidence'
-artifact add release-review row --id screenshots --parent evidence --columns 2
+artifact add release-review row --id screenshots --parent evidence
 artifact add release-review image --id screen --parent screenshots --source ./capture.png --alt 'Export settings'
 artifact add release-review arrow --id cue-arrow --parent screen --from 0.2,0.3 --to 0.5,0.6 --pattern dashed --description 'Export button'
 artifact add release-review video --parent evidence --id demo --source ./demo.mov --title 'Export demo'
@@ -104,7 +104,7 @@ The release workflow targets macOS x64 and ARM64, and Linux x64 and ARM64 with g
 
 The HTML design system shares color, typography, and spacing tokens. At the default browser font size, main text uses 20px. Code blocks, diffs, captions, and metadata use 16px. Headings scale with the viewport. Exports follow the reader's light or dark preference and embed Geist and Geist Mono, including Cyrillic, for offline use. [Design tokens](src/render/html/tokens.css), [font license](src/render/html/fonts/OFL.txt).
 
-- Reuse `.block` or a `<figure>` for a panel. Use `.row` for wrapping, equal-height blocks. Set `--column-count` when a row has a requested column count. Comparisons use the same grid. [Layout styles](src/render/html/style.css).
+- Reuse `.block` or a `<figure>` for a panel. Use `.row` for wrapping, equal-height blocks. Rows have stable IDs and revisions. Use `artifact schema row` to discover allowed blocks. Column counts are automatic. Comparisons use the same grid. [Layout styles](src/render/html/style.css).
 - Build lists with `reportList` and `listRow`. Report lists, annotations, findings, and video cues share a label column, spacing, and separators. Video adds its interaction styles. [List markup](src/render/html/elements.ts), [list styles](src/render/html/list.css), [video styles](src/render/html/video/style.css).
 - Use native buttons. The default button has a border. Use `data-variant="primary"` or `data-variant="accent"` for emphasis. [Control styles](src/render/html/controls.css).
 

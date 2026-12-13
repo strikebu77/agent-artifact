@@ -88,7 +88,6 @@ function configureAddOptions(command: Command) {
   property('--asset <id>');
   command.option('--source <path>', 'Local path, HTTPS URL or stdin (-).');
   property('--ordered');
-  property('--columns <count>', 'Preferred columns', integer);
   property('--layout <layout>');
   property('--severity <level>');
   command

@@ -39,9 +39,7 @@
         "annotated-screen",
         "export-video"
       ],
-      "data": {
-        "columns": 2
-      }
+      "data": {}
     },
     "annotated-screen": {
       "id": "annotated-screen",
@@ -352,9 +350,7 @@
         "size-bar",
         "size-pie"
       ],
-      "data": {
-        "columns": 2
-      }
+      "data": {}
     },
     "size-bar": {
       "id": "size-bar",
@@ -453,9 +449,7 @@
         "speed-line",
         "speed-scatter"
       ],
-      "data": {
-        "columns": 2
-      }
+      "data": {}
     },
     "speed-line": {
       "id": "speed-line",
