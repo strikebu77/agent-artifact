@@ -7,7 +7,7 @@ import { artifactDirectory, setArtifactsDirectory } from './artifact-directory.t
 import { assetAt, checkUniqueId, fieldAt, lineOffsets, nodeAt } from './document.ts';
 import { ArtifactError, parseJson, validated } from './errors.ts';
 import { childrenOf, fields, operationSchema, types } from './schema.ts';
-import type { Document, NodeType } from './schema.ts';
+import type { Document, NodeType, Operation } from './schema.ts';
 import { applyOperations, createArtifact, readDocument } from './store.ts';
 import { millis } from './content.ts';
 
@@ -56,6 +56,13 @@ function outline(doc: Document, id: string, depth: number): unknown {
 }
 
 type AddOptions = Record<string, string | number | boolean | undefined>;
+type MoveOptions = Omit<Extract<Operation, { op: 'move' }>, 'op'>;
+type UpdateOptions = Pick<Extract<Operation, { op: 'update' }>, 'id' | 'ifRevision' | 'field' | 'unset'> & {
+  input?: string;
+  value?: string;
+  valueJson?: string;
+  lines?: string;
+};
 
 function configureAddOptions(command: Command) {
   const propertyKeys: string[] = [];
@@ -222,7 +229,7 @@ export async function run(args: string[]): Promise<unknown> {
   config
     .command('set <key> <path>')
     .description('Set artifacts-dir, the artifact directory for all projects.')
-    .action(async (key, path) => {
+    .action(async (key: string, path: string) => {
       if (key !== 'artifacts-dir') {
         throw new ArtifactError('INVALID_ARGUMENT', 'The supported setting is artifacts-dir.', { key });
       }
@@ -232,7 +239,7 @@ export async function run(args: string[]): Promise<unknown> {
     .command('create <artifact-id>')
     .description('Create an artifact with the given ID.')
     .option('--title <title>')
-    .action(async (id, options) => {
+    .action(async (id: string, options: { title?: string }) => {
       const path = await artifactDirectory(id);
       result = { ...(await createArtifact(path, options.title ?? id)), artifactId: id, path };
     });
@@ -241,7 +248,7 @@ export async function run(args: string[]): Promise<unknown> {
     .description('Read a compact tree.')
     .option('--id <id>')
     .option('--depth <depth>', 'Child depth', integer, 3)
-    .action(async (id, options) => {
+    .action(async (id: string, options: { id?: string; depth: number }) => {
       const doc = await readDocument(await artifactDirectory(id));
       result = outline(doc, options.id ?? doc.root, options.depth);
     });
@@ -251,7 +258,7 @@ export async function run(args: string[]): Promise<unknown> {
     .requiredOption('--id <id>')
     .option('--field <field>')
     .option('--lines <range>')
-    .action(async (id, options) => {
+    .action(async (id: string, options: { id: string; field?: string; lines?: string }) => {
       const doc = await readDocument(await artifactDirectory(id));
       checkUniqueId(doc, options.id);
       const item = Object.hasOwn(doc.assets, options.id) ? assetAt(doc, options.id) : nodeAt(doc, options.id);
@@ -293,14 +300,14 @@ export async function run(args: string[]): Promise<unknown> {
     .command('add <artifact-id> <type>')
     .description('Add a node. Use --parent for children.');
   const addPropertyKeys = configureAddOptions(add);
-  add.action(async (id, type, options) => {
+  add.action(async (id: string, type: string, options: AddOptions) => {
     result = await addNode(await artifactDirectory(id), type, options, addPropertyKeys);
   });
   program
     .command('import <artifact-id> <source>')
     .description('Import media from a path, HTTPS or stdin (-).')
     .option('--id <id>')
-    .action(async (id, source, options) => {
+    .action(async (id: string, source: string, options: { id?: string }) => {
       result = await applyOperations(
         await artifactDirectory(id),
         [{ op: 'import', id: options.id, source }],
@@ -318,7 +325,7 @@ export async function run(args: string[]): Promise<unknown> {
     .option('--input <path>')
     .option('--unset', 'Remove an optional field.')
     .option('--lines <range>')
-    .action(async (id, options) => {
+    .action(async (id: string, options: UpdateOptions) => {
       const root = await artifactDirectory(id);
       if (
         [options.value, options.valueJson, options.input, options.unset].filter(
@@ -359,7 +366,7 @@ export async function run(args: string[]): Promise<unknown> {
       .requiredOption('--id <id>')
       .requiredOption('--if-revision <revision>', 'Revision returned by get', integer);
     if (name === 'move') command.option('--parent <id>').option('--before <id>').option('--after <id>');
-    command.action(async (id, options) => {
+    command.action(async (id: string, options: MoveOptions) => {
       result = await applyOperations(await artifactDirectory(id), [{ op: name, ...options }], stdin);
     });
   }
@@ -367,7 +374,7 @@ export async function run(args: string[]): Promise<unknown> {
     .command('apply <artifact-id>')
     .description('Atomically apply a JSON array of operations.')
     .requiredOption('--input <path>')
-    .action(async (id, options) => {
+    .action(async (id: string, options: { input: string }) => {
       const root = await artifactDirectory(id);
       const operations = validated(z.array(z.unknown()), parseJson(await readText(options.input)));
       if (
@@ -392,7 +399,7 @@ export async function run(args: string[]): Promise<unknown> {
   program
     .command('validate <artifact-id>')
     .description('Check an artifact for export readiness without writing files.')
-    .action(async (id) => {
+    .action(async (id: string) => {
       const { validateArtifact } = await import('./validate.ts');
       result = await validateArtifact(await artifactDirectory(id));
     });
@@ -402,7 +409,7 @@ export async function run(args: string[]): Promise<unknown> {
     .requiredOption('--format <format>')
     .option('--out <path>', 'Output path. Defaults to the artifact exports directory.')
     .option('--max-size <bytes>', 'Optional output limit in bytes', integer)
-    .action(async (id, options) => {
+    .action(async (id: string, options: { format: string; out?: string; maxSize?: number }) => {
       const { exportArtifact } = await import('./render/export.ts');
       const root = await artifactDirectory(id);
       const format = validated(z.enum(['html', 'md']), options.format);
