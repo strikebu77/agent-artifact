@@ -4,7 +4,19 @@ A JSON-first CLI for agents to create, edit and export portable reports. An arti
 
 ## Build and test
 
-Development and release builds use the Bun Canary pinned in `.bun-version`. Install it with `bash scripts/install-bun.sh ~/.local/bin` and put `~/.local/bin` on `PATH`. Install dependencies with `bun ci`, put FFmpeg and ffprobe on `PATH`, then run `bun run check`, `bun test`, and `bun run build`. The bundled release places both media tools beside `artifact`. `ARTIFACT_FFMPEG` and `ARTIFACT_FFPROBE` can select other development builds. A build supporting VP9, Opus, and animated WebP is recommended. `scripts/build-media.sh` builds the pinned release tools and collects their source and notices.
+Development and release builds use the Bun Canary pinned in `.bun-version`. Install it with `bash scripts/install-bun.sh ~/.local/bin` and put `~/.local/bin` on `PATH`. Put FFmpeg and ffprobe on `PATH`, then run the same checks as CI.
+
+```sh
+bun ci
+bun fmt --check src tests scripts package.json tsconfig.json
+bun run check
+bun lint --type-aware --max-warnings=0 src tests scripts
+bun test
+bun run build
+ARTIFACT_TEST_BIN=./dist/artifact bun test
+```
+
+The bundled release places both media tools beside `artifact`. `ARTIFACT_FFMPEG` and `ARTIFACT_FFPROBE` can select other development builds. A build supporting VP9, Opus, and animated WebP is recommended. `scripts/build-media.sh` builds the pinned release tools and collects their source and notices.
 
 Install Chromium or Chrome and run `bun run test:browser` for the offline export checks. `Bun.WebView` discovers the browser or uses the executable set in `ARTIFACT_TEST_BROWSER_PATH`. Set `ARTIFACT_TEST_BIN` to run the tests against a compiled executable.
 
