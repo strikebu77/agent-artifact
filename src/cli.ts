@@ -37,11 +37,7 @@ function outline(doc: Document, id: string, depth: number): unknown {
   const node = nodeAt(doc, id);
   const title = 'title' in node.data ? node.data.title : undefined;
   const preview =
-    node.type === 'text' || node.type === 'item'
-      ? node.data.text
-      : 'description' in node.data
-        ? node.data.description
-        : undefined;
+    'text' in node.data ? node.data.text : 'description' in node.data ? node.data.description : undefined;
   return {
     id,
     revision: node.revision,
@@ -88,11 +84,12 @@ function configureAddOptions(command: Command) {
   property('--asset <id>');
   command.option('--source <path>', 'Local path, HTTPS URL or stdin (-).');
   property('--ordered');
+  property('--done');
   property('--layout <layout>');
   property('--status <status>');
   property('--severity <level>');
   command
-    .option('--kind <kind>', 'Chart kind or annotation shape.')
+    .option('--kind <kind>', 'Chart kind, callout kind or annotation shape.')
     .option('--start <time>')
     .option('--end <time>');
   property('--x-label <text>');
@@ -131,6 +128,7 @@ async function addNode(root: string, name: string, options: AddOptions, property
       case 'quote':
       case 'callout':
       case 'text':
+      case 'check':
       case 'item':
         data.text = value;
         break;

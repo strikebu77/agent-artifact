@@ -548,3 +548,14 @@ test('only sections belong to the artifact', async () => {
   );
   expect(await client.ok(['outline', artifactId])).toMatchObject({ type: 'artifact', childCount: 0 });
 });
+
+test('read-only checklist items can be authored with flags and stdin', async () => {
+  await client.ok(['add', artifactId, 'section', '--id', 's', '--title', 'Tasks']);
+  await client.ok(['add', artifactId, 'checklist', '--id', 'list', '--parent', 's']);
+  await client.ok(
+    ['add', artifactId, 'check', '--id', 'check', '--parent', 'list', '--done', '--input', '-'],
+    'Complete',
+  );
+  expect(await client.ok(['outline', artifactId, '--id', 'check'])).toMatchObject({ preview: 'Complete' });
+  expect((await client.ok(['get', artifactId, '--id', 'check', '--field', 'done'])).value).toBe(true);
+});
