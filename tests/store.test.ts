@@ -1,8 +1,31 @@
 import { expect, spyOn, test } from 'bun:test';
+import { Database } from 'bun:sqlite';
 import { readdir, rm } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { applyOperations } from '../src/store.ts';
 import { artifactCli, directory, savedReport } from './helpers.ts';
+
+test('a concurrent reader of the lock cannot turn a saved edit into an error', async () => {
+  const folder = await directory();
+  const { cli, ok } = artifactCli(folder);
+  try {
+    await ok(['create', 'report']);
+    const reader = new Database(join(folder, '.artifacts', 'report', '.artifact-cache', 'lock.sqlite'));
+    try {
+      // Hold the shared lock another process can briefly acquire while trying to become a writer.
+      reader.exec('BEGIN');
+      reader.query('SELECT count(*) FROM sqlite_schema').get();
+      const add = await cli(['add', 'report', 'text', '--id', 'summary', '--text', 'First']);
+      expect(await ok(['get', 'report', '--id', 'summary'])).toMatchObject({ data: { text: 'First' } });
+      expect(add).toMatchObject({ status: 0, body: { ok: true, revision: 2 } });
+      await ok(['add', 'report', 'text', '--id', 'another', '--text', 'Second']);
+    } finally {
+      reader.close();
+    }
+  } finally {
+    await rm(folder, { recursive: true, force: true });
+  }
+});
 
 test('a late manifest write failure rolls back new media and leaves the batch retryable', async () => {
   const folder = await directory();

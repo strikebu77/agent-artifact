@@ -56,10 +56,10 @@ export async function withArtifactLock<T>(root: string, operation: () => Promise
         await Bun.sleep(25);
       }
     }
-    const result = await operation();
-    db.exec('COMMIT');
-    return result;
+    return await operation();
   } finally {
+    // Closing rolls back the empty transaction and releases the writer lock.
+    // COMMIT can require an exclusive lock after the files have already been published.
     db.close();
   }
 }
