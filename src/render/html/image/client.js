@@ -11,9 +11,10 @@ function openImage(frame) {
   viewport.append(preview);
   const controls = document.createElement('div');
   let zoom = 1;
+  const ratio = Number(copy.getAttribute('width')) / Number(copy.getAttribute('height'));
   const change = (level) => {
     zoom = Math.min(8, Math.max(1, level));
-    const fit = Math.min(viewport.clientWidth, (innerHeight * 0.76 * copy.naturalWidth) / copy.naturalHeight);
+    const fit = Math.min(viewport.clientWidth, innerHeight * 0.76 * ratio);
     preview.style.width = Math.round(fit * zoom) + 'px';
     preview.style.marginInline = 'auto';
   };
@@ -38,8 +39,7 @@ function openImage(frame) {
   };
   document.body.append(dialog);
   dialog.showModal();
-  if (copy.naturalWidth) resize();
-  else copy.onload = resize;
+  resize();
 }
 for (const frame of document.querySelectorAll('figure > .image-content')) {
   const image = frame.querySelector('img');
