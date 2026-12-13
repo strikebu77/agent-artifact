@@ -49,3 +49,17 @@ test('properties in HTML and Markdown', async () => {
   expect(html).toContain('macOS');
   expect(md).toContain('macOS');
 });
+
+test('table in HTML and Markdown', async () => {
+  const { html, md } = await render('table', {
+    columns: [{ label: 'Cost', kind: 'number', unit: 'USD' }],
+    rows: [[10], [null]],
+  });
+  expect(html).toContain('10 USD');
+  expect(md).toContain('10 USD');
+});
+test('tables reject incorrect cells', async () => {
+  await expect(render('table', { columns: [{ label: 'Value' }], rows: [[1]] })).rejects.toMatchObject({
+    code: 'INVALID_TABLE',
+  });
+});

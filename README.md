@@ -125,3 +125,5 @@ Use `artifact add report <type> --parent <section> --data '{...}'` or pass the s
 - `callout` accepts inline text, an optional title and kind (note, tip, success, warning or danger).
 
 - `properties` takes an optional title and an array of `entries`, each with a label and a value.
+
+- `table` accepts `columns` with label, kind (text or number), optional unit and decimals. Supply rectangular `rows` of strings, numbers or null for missing cells.

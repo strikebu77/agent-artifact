@@ -53,6 +53,16 @@ export async function* markdown(
       yield '\n';
       break;
     }
+    case 'table': {
+      const { columns, rows } = node.data;
+      const line = (cells: string[]) => '| ' + cells.join(' | ') + ' |\n';
+      yield line(columns.map((c) => plain(c.label)));
+      yield line(columns.map((c) => (c.kind === 'number' ? '---:' : '---')));
+      for (const row of rows)
+        yield line(row.map((v, i) => plain(formatValue(v, columns[i]!.unit, columns[i]!.decimals))));
+      yield '\n';
+      break;
+    }
     case 'text':
       yield `${node.data.text}\n\n`;
       break;

@@ -245,6 +245,18 @@ function validateNode(
     if (g.shape === 'line' && g.from[0] === g.to[0] && g.from[1] === g.to[1])
       invalid('INVALID_GEOMETRY', 'Line endpoints must differ.', 'geometry');
   }
+  if (node.type === 'table') {
+    const { columns, rows } = node.data;
+    for (const [index, row] of rows.entries()) {
+      if (
+        row.length !== columns.length ||
+        row.some(
+          (cell, i) => cell !== null && typeof cell !== (columns[i]!.kind === 'number' ? 'number' : 'string'),
+        )
+      )
+        invalid('INVALID_TABLE', 'Cells must match column types and count.', 'rows.' + index);
+    }
+  }
   if (node.type === 'chart') {
     const { kind, series } = node.data;
     if (

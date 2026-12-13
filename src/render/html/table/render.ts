@@ -1,0 +1,24 @@
+import { escape } from '../../../content.ts';
+import type { DocNode } from '../../../schema.ts';
+import { formatValue } from '../../values.ts';
+import { heading, nodeIdAttribute } from '../elements.ts';
+export function renderTable(node: Extract<DocNode, { type: 'table' }>, depth: number) {
+  const { columns, rows, title } = node.data;
+  const numeric = (i: number) => (columns[i]!.kind === 'number' ? ' data-numeric' : '');
+  const headers = columns.map((col, i) => `<th scope="col"${numeric(i)}>${escape(col.label)}</th>`).join('');
+  const body = rows
+    .map(
+      (row) =>
+        '<tr>' +
+        row
+          .map((v, i) => {
+            const { unit, decimals } = columns[i]!;
+            const attr = v === null ? ' data-missing' : typeof v === 'number' ? ` data-value="${v}"` : '';
+            return `<td${numeric(i)}${attr}>${escape(formatValue(v, unit, decimals))}</td>`;
+          })
+          .join('') +
+        '</tr>',
+    )
+    .join('');
+  return `<div ${nodeIdAttribute(node)} class="block" data-table>${heading(title, depth)}<div class="scroll" tabindex="0"><table><thead><tr>${headers}</tr></thead><tbody>${body}</tbody></table></div></div>`;
+}

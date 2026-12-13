@@ -1,3 +1,4 @@
+import { renderTable } from './table/render.ts';
 import { escape } from '../../content.ts';
 import { metricValues } from '../values.ts';
 import type { DocNode } from '../../schema.ts';
@@ -69,6 +70,10 @@ export async function* renderNode(
         .map((e) => `<dt>${escape(e.label)}</dt><dd>${escape(e.value)}</dd>`)
         .join('');
       yield `<div ${nodeIdAttribute(node)} class="block">${heading(node.data.title, depth)}<dl class="properties">${rows}</dl></div>`;
+      break;
+    }
+    case 'table': {
+      yield renderTable(node, depth);
       break;
     }
     case 'text': {

@@ -42,6 +42,13 @@ export const fields = {
     text: label,
   }),
   properties: z.strictObject({ title, entries: z.array(z.strictObject({ label, value: label })).min(1) }),
+  table: z.strictObject({
+    title,
+    columns: z
+      .array(z.strictObject({ label, kind: z.enum(['text', 'number']).default('text'), ...numericFormat }))
+      .min(1),
+    rows: z.array(z.array(z.union([z.string(), z.number(), z.null()]))),
+  }),
   text: z.strictObject({ title, text: label }),
   list: z.strictObject({ title, ordered: z.boolean().default(false) }),
   item: z.strictObject({ text: label }),
@@ -163,6 +170,7 @@ const content = [
   'metric',
   'callout',
   'properties',
+  'table',
   'text',
   'list',
   'code',

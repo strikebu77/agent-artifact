@@ -44,6 +44,13 @@ try {
     JSON.stringify([
       {
         op: 'add',
+        type: 'table',
+        id: 'sample-table',
+        parent: 'evidence',
+        data: { title: 'Numbers', columns: [{ label: 'Value', kind: 'number' }], rows: [[10], [2], [null]] },
+      },
+      {
+        op: 'add',
         type: 'cue',
         parent: 'movie',
         id: 'opening-cue',
