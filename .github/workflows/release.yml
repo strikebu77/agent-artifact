@@ -36,7 +36,7 @@ jobs:
       - if: endsWith(matrix.target, '-musl')
         run: |
           docker run --rm -v "$PWD:/project" -w /project alpine:3.23 sh -ec '
-            apk add --no-cache bash curl xz build-base pkgconf nasm zlib-dev zlib-static
+            apk add --no-cache bash curl xz build-base pkgconf nasm zlib-dev zlib-static diffutils perl
             bash scripts/build-media.sh .media
           '
       - name: Package target
