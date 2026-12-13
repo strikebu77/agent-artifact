@@ -85,6 +85,14 @@ export async function* markdown(
         for (const entry of context.children(child)) yield* markdown(context, entry, depth + 2);
       }
       break;
+    case 'timeline': {
+      for (const c of context.children(node))
+        if (c.type === 'event')
+          yield anchor(c.id) +
+            heading(c.data.time + ' — ' + c.data.title, depth + 1) +
+            paragraph(c.data.description);
+      break;
+    }
     case 'text':
       yield `${node.data.text}\n\n`;
       break;

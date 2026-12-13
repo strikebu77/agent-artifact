@@ -114,6 +114,23 @@ export async function* renderNode(
       for (const child of context.children(node)) yield* renderNode(context, child, depth + 1);
       yield '</li>';
       break;
+    case 'timeline': {
+      const events = context.children(node).filter((c) => c.type === 'event');
+      const rows = events
+        .map((c) =>
+          listRow(
+            c,
+            '<span class="media-caption">' +
+              escape(c.data.time) +
+              '</span>' +
+              heading(c.data.title, depth + 1) +
+              (c.data.description ? '<p>' + escape(c.data.description) + '</p>' : ''),
+          ),
+        )
+        .join('');
+      yield `<div ${nodeIdAttribute(node)} class="block">${heading(node.data.title, depth)}${reportList('ol', rows)}</div>`;
+      break;
+    }
     case 'text': {
       const text = context.content.inline(node.data.text);
       yield `<div ${nodeIdAttribute(node)}>${heading(node.data.title, depth)}<p>${text}</p></div>`;

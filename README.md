@@ -147,3 +147,5 @@ The `area` chart shades each continuous run to zero. Null values break the fill.
 - `checklist` contains `check` nodes with inline text and a boolean `done` flag. The exported count reflects the saved state.
 
 - `steps` contains ordered `step` nodes with title, optional inline description and child blocks such as code or images.
+
+- `timeline` keeps `event` nodes in author order. Events take a time or date label in `time`, a title and an optional description.

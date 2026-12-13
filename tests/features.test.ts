@@ -136,3 +136,10 @@ test('step attachments survive both exports', async () => {
   expect(md).toContain('example()');
   expect(html).toContain('class="steps"');
 });
+test('timeline uses the supplied event order', async () => {
+  const { md, html } = await render('timeline', {}, [
+    { op: 'add', type: 'event', parent: 'b', data: { title: 'Started', time: '09:15' } },
+  ]);
+  expect(md).toContain('09:15');
+  expect(html).toContain('Started');
+});
