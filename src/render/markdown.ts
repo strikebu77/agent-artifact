@@ -107,14 +107,17 @@ export async function* markdown(
       const items = context.children(node).filter((c) => c.type === 'check');
       yield items.filter((c) => c.data.done).length + ' / ' + items.length + '\n\n';
       for (const item of items)
-        yield `- [${item.data.done ? 'x' : ' '}] <a id="node:${item.id}"></a>${item.data.text}\n`;
+        yield `- [${item.data.done ? 'x' : ' '}] <a id="node:${item.id}"></a>${item.data.text.replaceAll('\n', '\n      ')}${returns(item.id)}\n`;
       yield '\n';
       break;
     }
     case 'steps':
       for (const [index, child] of context.children(node).entries()) {
         if (child.type !== 'step') continue;
-        yield anchor(child.id) + heading(`${index + 1}. ${child.data.title}`, depth + 1);
+        yield anchor(child.id) +
+          returns(child.id) +
+          (context.reviews.has(child.id) ? '\n\n' : '') +
+          heading(`${index + 1}. ${child.data.title}`, depth + 1);
         if (child.data.description) yield child.data.description + '\n\n';
         for (const entry of context.children(child)) yield* markdown(context, entry, depth + 2);
       }
@@ -124,7 +127,8 @@ export async function* markdown(
         if (c.type === 'event')
           yield anchor(c.id) +
             heading(c.data.time + ' — ' + c.data.title, depth + 1) +
-            paragraph(c.data.description);
+            paragraph(c.data.description) +
+            (context.reviews.has(c.id) ? returns(c.id) + '\n\n' : '');
       break;
     }
     case 'gallery': {
@@ -138,7 +142,7 @@ export async function* markdown(
       const items = context.children(node).filter((item) => item.type === 'item');
       for (const [index, item] of items.entries()) {
         const prefix = node.data.ordered ? `${index + 1}. ` : '- ';
-        yield `${prefix}<a id="node:${item.id}"></a>${item.data.text.replaceAll('\n', `\n${' '.repeat(prefix.length)}`)}\n`;
+        yield `${prefix}<a id="node:${item.id}"></a>${item.data.text.replaceAll('\n', `\n${' '.repeat(prefix.length)}`)}${returns(item.id)}\n`;
       }
       yield '\n';
       break;

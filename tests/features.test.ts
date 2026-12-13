@@ -253,3 +253,18 @@ test('chart precision applies to titles and data', async () => {
 test('metric deltas do not expose floating point noise', () => {
   expect(metricValues({ value: 0.3, baseline: 0.1 }).comparison).toBe('0.1 → 0.3 (+0.2)');
 });
+test('links back to findings survive list serialization', async () => {
+  const { md } = await render('details', { title: 'Tasks' }, [
+    { op: 'add', type: 'list', parent: 'b', id: 'tasks', data: {} },
+    { op: 'add', type: 'item', parent: 'tasks', id: 'todo', data: { text: 'Fix' } },
+    { op: 'add', type: 'findings', parent: 'b', id: 'issues', data: {} },
+    {
+      op: 'add',
+      type: 'finding',
+      parent: 'issues',
+      id: 'retry',
+      data: { title: 'Retry', description: 'Recheck', references: [{ target: 'todo' }] },
+    },
+  ]);
+  expect(md).toContain('Fix [↩ retry](#node:retry)');
+});
