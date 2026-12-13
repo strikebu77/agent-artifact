@@ -477,7 +477,7 @@ try {
     );
     assert.equal(
       await page.evaluate(
-        "(()=>{document.querySelector('.image-content img').click();const modal=document.querySelector('dialog[open]');modal.querySelectorAll('button')[1].click();modal.close();return modal.querySelector('.image-content').style.width==='150%'})()",
+        "(()=>{document.querySelector('.image-content img').click();const modal=document.querySelector('dialog[open]');const frame=modal.querySelector('.image-content');const width=frame.clientWidth;modal.querySelectorAll('button')[1].click();const enlarged=frame.clientWidth>width;modal.close();return enlarged})()",
       ),
       true,
     );

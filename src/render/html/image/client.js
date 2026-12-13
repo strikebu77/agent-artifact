@@ -6,12 +6,16 @@ function openImage(frame) {
   viewport.className = 'scroll';
   viewport.tabIndex = 0;
   const preview = frame.cloneNode(true);
+  const copy = preview.querySelector('img');
+  for (const name of ['tabindex', 'aria-label', 'role']) copy.removeAttribute(name);
   viewport.append(preview);
   const controls = document.createElement('div');
   let zoom = 1;
   const change = (level) => {
     zoom = Math.min(8, Math.max(1, level));
-    preview.style.width = zoom * 100 + '%';
+    const fit = Math.min(viewport.clientWidth, (innerHeight * 0.76 * copy.naturalWidth) / copy.naturalHeight);
+    preview.style.width = Math.round(fit * zoom) + 'px';
+    preview.style.marginInline = 'auto';
   };
   for (const [text, action] of [
     ['Close', () => dialog.close()],
@@ -26,9 +30,16 @@ function openImage(frame) {
     controls.append(button);
   }
   dialog.append(controls, viewport);
-  dialog.onclose = () => dialog.remove();
+  const resize = () => change(zoom);
+  window.addEventListener('resize', resize);
+  dialog.onclose = () => {
+    window.removeEventListener('resize', resize);
+    dialog.remove();
+  };
   document.body.append(dialog);
   dialog.showModal();
+  if (copy.naturalWidth) resize();
+  else copy.onload = resize;
 }
 for (const frame of document.querySelectorAll('figure > .image-content')) {
   const image = frame.querySelector('img');
