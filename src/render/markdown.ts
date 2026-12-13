@@ -108,6 +108,7 @@ export async function* markdown(
     case 'chart': {
       const relative = await context.assets.chart(node.data);
       yield `![${plain(node.data.title)}](${relative})\n\n${paragraph(node.data.description)}`;
+      for (const t of node.data.thresholds ?? []) yield paragraph(t.label + ' ' + t.value);
       const table = node.data.series.flatMap((series) =>
         series.points.map(
           (point) => `| ${plain(series.name)} | ${plain(String(point.x))} | ${formatValue(point.y)} |`,

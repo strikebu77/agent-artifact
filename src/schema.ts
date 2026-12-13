@@ -82,6 +82,7 @@ export const fields = {
     title: label,
     description: label,
     kind: z.enum(['bar', 'line', 'scatter', 'pie']),
+    thresholds: z.array(z.strictObject({ value: z.number(), label })).optional(),
     xLabel: label.optional(),
     yLabel: label.optional(),
     series: z.array(

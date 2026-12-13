@@ -76,8 +76,9 @@ function cartesian(chart: Chart, theme: typeof defaultTheme): string {
   const keys = [...new Set(points.map((point) => point.x))];
   const slots = new Map(keys.map((key, index) => [key, index]));
   const [xMin, xMax] = categorical ? [0, 1] : extent(points.map((point) => Number(point.x)));
+  const thresholds = chart.thresholds ?? [];
   const [yMin, yMax] = extent(
-    points.flatMap((point) => (point.y === null ? [] : [point.y])),
+    points.flatMap((point) => (point.y === null ? [] : [point.y])).concat(thresholds.map((t) => t.value)),
     chart.kind === 'bar',
   );
   const x = (value: string | number) =>
@@ -145,6 +146,12 @@ function cartesian(chart: Chart, theme: typeof defaultTheme): string {
     grid +
     xLabels +
     series +
+    thresholds
+      .map(
+        (t) =>
+          `<path d="M ${left} ${y(t.value)} h ${w}" stroke="${theme.ink}" stroke-dasharray="6 4"/>${label(left + w, y(t.value) - 5, t.label + ' ' + tick(t.value), 'end')}`,
+      )
+      .join('') +
     (chart.xLabel ? label(left + w / 2, height - 7, chart.xLabel) : '') +
     (chart.yLabel
       ? `<g transform="translate(-36 0) rotate(-90 15 ${top + h / 2})">${label(15, top + h / 2, chart.yLabel)}</g>`

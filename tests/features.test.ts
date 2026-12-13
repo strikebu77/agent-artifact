@@ -63,3 +63,15 @@ test('tables reject incorrect cells', async () => {
     code: 'INVALID_TABLE',
   });
 });
+
+test('chart in HTML and Markdown', async () => {
+  const { html, md } = await render('chart', {
+    kind: 'line',
+    title: 'Cost',
+    description: 'Time',
+    series: [{ name: 'T', points: [{ x: 1, y: 5 }] }],
+    thresholds: [{ label: 'Limit', value: 10 }],
+  });
+  expect(html).toContain('Limit');
+  expect(md).toContain('Limit');
+});
