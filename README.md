@@ -121,3 +121,5 @@ While scrolling, the reader sees reading progress and a return link after the fi
 Use `artifact add report <type> --parent <section> --data '{...}'` or pass the same fields as `data` in an apply operation. Every type is available through `artifact schema <type>`.
 
 - `metric` takes a title, numeric value and optional baseline, unit and decimals (0–10). The difference is absolute in the original unit.
+
+- `callout` accepts inline text, an optional title and kind (note, tip, success, warning or danger).

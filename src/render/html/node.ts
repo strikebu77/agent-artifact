@@ -59,6 +59,11 @@ export async function* renderNode(
       yield `<figure ${nodeIdAttribute(node)}><figcaption>${escape(node.data.title)}</figcaption>${heading(value, depth)}${comparison ? '<p class="media-caption">' + escape(comparison) + '</p>' : ''}</figure>`;
       break;
     }
+    case 'callout': {
+      const { title, kind, text } = node.data;
+      yield `<aside ${nodeIdAttribute(node)} class="block" data-callout="${kind}">${heading(title ?? kind.toUpperCase(), depth)}<p>${context.content.inline(text)}</p></aside>`;
+      break;
+    }
     case 'text': {
       const text = context.content.inline(node.data.text);
       yield `<div ${nodeIdAttribute(node)}>${heading(node.data.title, depth)}<p>${text}</p></div>`;

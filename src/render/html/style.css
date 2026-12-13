@@ -207,3 +207,17 @@ th {
 .row:has(> figure > .chart-plot) {
   --minimum: 34rem;
 }
+
+[data-callout] {
+  border-inline-start: 3px solid var(--info-ink);
+}
+[data-callout='warning'] {
+  border-inline-start-color: var(--warning-ink);
+}
+[data-callout='success'],
+[data-callout='tip'] {
+  border-inline-start-color: var(--success-ink);
+}
+[data-callout='danger'] {
+  border-inline-start-color: var(--danger-ink);
+}

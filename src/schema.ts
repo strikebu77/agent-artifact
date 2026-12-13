@@ -36,6 +36,11 @@ export const fields = {
     baseline: z.number().optional(),
     ...numericFormat,
   }),
+  callout: z.strictObject({
+    title,
+    kind: z.enum(['note', 'tip', 'success', 'warning', 'danger']).default('note'),
+    text: label,
+  }),
   text: z.strictObject({ title, text: label }),
   list: z.strictObject({ title, ordered: z.boolean().default(false) }),
   item: z.strictObject({ text: label }),
@@ -155,6 +160,7 @@ const content = [
   'section',
   'row',
   'metric',
+  'callout',
   'text',
   'list',
   'code',
@@ -169,7 +175,7 @@ const content = [
 export const childrenOf: Partial<Record<NodeType, readonly NodeType[]>> = {
   artifact: ['section'],
   section: content,
-  row: ['text', 'metric', 'list', 'image', 'video', 'chart'],
+  row: ['text', 'callout', 'metric', 'list', 'image', 'video', 'chart'],
   list: ['item'],
   compare: ['image'],
   image: ['annotation'],

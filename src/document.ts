@@ -211,7 +211,8 @@ function validateNode(
   const checkInline = (text: string, field: string) => {
     content.inline(text, onIssue && ((href) => checkInlineLink(doc, content, href, node, field, onIssue)));
   };
-  if (node.type === 'text' || node.type === 'item') checkInline(node.data.text, 'text');
+  if (node.type === 'callout' || node.type === 'text' || node.type === 'item')
+    checkInline(node.data.text, 'text');
   if ((node.type === 'section' || node.type === 'artifact') && node.data.description)
     checkInline(node.data.description, 'description');
   if (node.type === 'diff') content.patch(node);

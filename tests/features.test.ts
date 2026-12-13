@@ -37,3 +37,9 @@ test('metric in HTML and Markdown', async () => {
   expect(html).toContain('8 ms');
   expect(md).toContain('8 ms');
 });
+
+test('callout in HTML and Markdown', async () => {
+  const { html, md } = await render('callout', { kind: 'warning', text: '**Caution**' });
+  expect(html).toContain('Caution');
+  expect(md).toContain('Caution');
+});

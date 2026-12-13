@@ -127,6 +127,7 @@ async function addNode(root: string, name: string, options: AddOptions, property
       case 'diff':
         data.patch = value;
         break;
+      case 'callout':
       case 'text':
       case 'item':
         data.text = value;
@@ -144,7 +145,7 @@ async function addNode(root: string, name: string, options: AddOptions, property
     if (options.start !== undefined) data.startMs = millis(String(options.start));
     if (options.end !== undefined) data.endMs = millis(String(options.end));
   }
-  if (type === 'chart' && options.kind !== undefined) data.kind = options.kind;
+  if ((type === 'chart' || type === 'callout') && options.kind !== undefined) data.kind = options.kind;
   if (type === 'annotation') {
     if (options.text !== undefined) {
       data.description = options.text;

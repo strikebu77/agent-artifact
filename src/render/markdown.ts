@@ -44,6 +44,10 @@ export async function* markdown(
       yield paragraph(values.comparison ?? values.value);
       break;
     }
+    case 'callout': {
+      yield '> **' + node.data.kind.toUpperCase() + '** ' + node.data.text.replaceAll('\n', '\n> ') + '\n\n';
+      break;
+    }
     case 'text':
       yield `${node.data.text}\n\n`;
       break;
