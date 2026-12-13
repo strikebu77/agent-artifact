@@ -248,7 +248,7 @@ test('chart precision applies to titles and data', async () => {
     decimals: 1,
   });
   expect(html).toContain('T: 1, 5.0 ms');
-  expect(md).toContain('5\\.0 ms');
+  expect(md).toContain('5.0 ms');
 });
 test('metric deltas do not expose floating point noise', () => {
   expect(metricValues({ value: 0.3, baseline: 0.1 }).comparison).toBe('0.1 → 0.3 (+0.2)');

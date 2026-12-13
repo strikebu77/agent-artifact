@@ -7,6 +7,10 @@ import { referenceLink } from './references.ts';
 
 const plain = (value: string) =>
   value.replace(/\s*\r?\n\s*/g, ' ').replace(/[\\`*_{}[\]<>#!|~&=+.-]/g, '\\$&');
+function cell(value: string | number | null, format: { unit?: string; decimals?: number }) {
+  if (typeof value === 'string') return plain(value);
+  return formatValue(value, format.unit ? plain(format.unit) : undefined, format.decimals);
+}
 const heading = (title: string | undefined, depth: number) =>
   title ? `${'#'.repeat(Math.min(6, depth))} ${plain(title)}\n\n` : '';
 const anchor = (id: string) => `<a id="node:${id}"></a>\n\n`;
@@ -92,8 +96,7 @@ export async function* markdown(
       const line = (cells: string[]) => '| ' + cells.join(' | ') + ' |\n';
       yield line(columns.map((c) => plain(c.label)));
       yield line(columns.map((c) => (c.kind === 'number' ? '---:' : '---')));
-      for (const row of rows)
-        yield line(row.map((v, i) => plain(formatValue(v, columns[i]!.unit, columns[i]!.decimals))));
+      for (const row of rows) yield line(row.map((v, i) => cell(v, columns[i]!)));
       yield '\n';
       break;
     }
@@ -184,8 +187,7 @@ export async function* markdown(
         yield paragraph(t.label + ' ' + formatValue(t.value, node.data.unit, node.data.decimals));
       const table = node.data.series.flatMap((series) =>
         series.points.map(
-          (point) =>
-            `| ${plain(series.name)} | ${plain(String(point.x))} | ${plain(formatValue(point.y, node.data.unit, node.data.decimals))} |`,
+          (point) => `| ${plain(series.name)} | ${plain(String(point.x))} | ${cell(point.y, node.data)} |`,
         ),
       );
       if (table.length)
