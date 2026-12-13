@@ -64,6 +64,13 @@ export async function* renderNode(
       yield `<aside ${nodeIdAttribute(node)} class="block" data-callout="${kind}">${heading(title ?? kind.toUpperCase(), depth)}<p>${context.content.inline(text)}</p></aside>`;
       break;
     }
+    case 'properties': {
+      const rows = node.data.entries
+        .map((e) => `<dt>${escape(e.label)}</dt><dd>${escape(e.value)}</dd>`)
+        .join('');
+      yield `<div ${nodeIdAttribute(node)} class="block">${heading(node.data.title, depth)}<dl class="properties">${rows}</dl></div>`;
+      break;
+    }
     case 'text': {
       const text = context.content.inline(node.data.text);
       yield `<div ${nodeIdAttribute(node)}>${heading(node.data.title, depth)}<p>${text}</p></div>`;

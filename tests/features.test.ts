@@ -43,3 +43,9 @@ test('callout in HTML and Markdown', async () => {
   expect(html).toContain('Caution');
   expect(md).toContain('Caution');
 });
+
+test('properties in HTML and Markdown', async () => {
+  const { html, md } = await render('properties', { entries: [{ label: 'OS', value: 'macOS' }] });
+  expect(html).toContain('macOS');
+  expect(md).toContain('macOS');
+});

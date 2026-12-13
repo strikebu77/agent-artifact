@@ -123,3 +123,5 @@ Use `artifact add report <type> --parent <section> --data '{...}'` or pass the s
 - `metric` takes a title, numeric value and optional baseline, unit and decimals (0–10). The difference is absolute in the original unit.
 
 - `callout` accepts inline text, an optional title and kind (note, tip, success, warning or danger).
+
+- `properties` takes an optional title and an array of `entries`, each with a label and a value.

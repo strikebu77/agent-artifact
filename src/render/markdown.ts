@@ -48,6 +48,11 @@ export async function* markdown(
       yield '> **' + node.data.kind.toUpperCase() + '** ' + node.data.text.replaceAll('\n', '\n> ') + '\n\n';
       break;
     }
+    case 'properties': {
+      for (const entry of node.data.entries) yield `- **${plain(entry.label)}** ${plain(entry.value)}\n`;
+      yield '\n';
+      break;
+    }
     case 'text':
       yield `${node.data.text}\n\n`;
       break;
