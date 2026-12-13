@@ -49,15 +49,35 @@ jobs:
             artifact_bun="$RUNNER_TEMP/agent-artifact-bun-musl/bun"
           fi
           scripts/package.sh "$TARGET" .media "$artifact_bun"
+      - name: Unpack and check the release archive
+        run: |
+          mkdir dist/unpacked
+          options=(--strip-components=1 -C dist/unpacked)
+          if [[ "$TARGET" == darwin-* ]]; then
+            # Expose AppleDouble records normally hidden by macOS tar.
+            options+=(--options '!mac-ext')
+          fi
+          tar -xzf dist/agent-artifact-*-"$TARGET".tar.gz "${options[@]}"
+          if [[ -n $(find dist/unpacked -name '._*' -print) ]]; then
+            echo 'Unexpected AppleDouble files in release archive' >&2
+            exit 1
+          fi
+          for tool in artifact ffmpeg ffprobe; do
+            test -x "dist/unpacked/bin/$tool"
+            if [[ "$TARGET" == darwin-* ]]; then codesign --verify --strict "dist/unpacked/bin/$tool"; fi
+          done
       - if: "!endsWith(matrix.target, '-musl')"
         run: |
-          bin=$(find "$PWD/dist" -name artifact -type f)
-          PATH="$(dirname "$bin"):$PATH" ARTIFACT_TEST_BIN="$bin" bun test
+          tools="$PWD/dist/unpacked/bin"
+          "$tools/artifact" --help > /dev/null
+          "$tools/ffmpeg" -version
+          "$tools/ffprobe" -version
+          PATH="$tools:$PATH" ARTIFACT_TEST_BIN="$tools/artifact" bun test
       - if: endsWith(matrix.target, '-musl')
         run: |
           docker run --rm -v "$PWD:/project" -w /project alpine:3.23 sh -ec '
             apk add --no-cache libgcc libstdc++
-            bin=$(find "$PWD/dist" -name artifact -type f)
+            bin="$PWD/dist/unpacked/bin/artifact"
             cd /tmp
             "$bin" create report --title "Release smoke test"
             printf "%s\n" "--- a/file.txt" "+++ b/file.txt" "@@ -1 +1 @@" "-before" "+after" |
