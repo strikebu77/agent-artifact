@@ -193,3 +193,4 @@ Evidence includes return links to its findings. Following a reference reveals hi
 - [Sharing an offline report](examples/research/README.md)
 - [Export timing with a warm cache](examples/benchmark/README.md)
 - [Checking an offline export](examples/implementation/README.md)
+- [Export progress appears stalled](examples/bug-report/README.md)

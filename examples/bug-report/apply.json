@@ -1,0 +1,123 @@
+[
+  {
+    "op": "import",
+    "id": "first",
+    "source": "demo/assets/3d73c0e93305d0fb340ead7078fc1c7ea45ff8a3eaa8b82f6a4da0b343bba0a7"
+  },
+  {
+    "op": "import",
+    "id": "second",
+    "source": "demo/assets/987ab3766b0bc1c670be9c15a207145269e8d101e23ab93461b8c75aa34ff8ee"
+  },
+  {
+    "op": "add",
+    "type": "section",
+    "id": "case",
+    "data": {
+      "title": "Reproduction",
+      "description": "Example based on the simulated export interface in this repository."
+    }
+  },
+  {
+    "op": "add",
+    "type": "timeline",
+    "id": "log",
+    "parent": "case",
+    "data": {}
+  },
+  {
+    "op": "add",
+    "type": "event",
+    "id": "start",
+    "parent": "log",
+    "data": {
+      "time": "00:01.450",
+      "title": "Click Download"
+    }
+  },
+  {
+    "op": "add",
+    "type": "event",
+    "id": "wait",
+    "parent": "log",
+    "data": {
+      "time": "00:03.400",
+      "title": "The percentage changes slowly",
+      "description": "There is no indication of which file is being processed."
+    }
+  },
+  {
+    "op": "add",
+    "type": "event",
+    "id": "finish",
+    "parent": "log",
+    "data": {
+      "time": "00:06.500",
+      "title": "The result becomes available"
+    }
+  },
+  {
+    "op": "add",
+    "type": "gallery",
+    "id": "screens",
+    "parent": "case",
+    "data": {
+      "title": "Export screens"
+    }
+  },
+  {
+    "op": "add",
+    "type": "image",
+    "id": "old",
+    "parent": "screens",
+    "data": {
+      "asset": "first",
+      "alt": "Original export screen",
+      "caption": "Previous workflow"
+    }
+  },
+  {
+    "op": "add",
+    "type": "image",
+    "id": "new",
+    "parent": "screens",
+    "data": {
+      "asset": "second",
+      "alt": "HTML download control",
+      "caption": "Revised workflow"
+    }
+  },
+  {
+    "op": "add",
+    "type": "annotation",
+    "id": "download",
+    "parent": "new",
+    "data": {
+      "description": "Start the export here.",
+      "geometry": {
+        "shape": "point",
+        "at": [
+          0.799,
+          0.884
+        ]
+      }
+    }
+  },
+  {
+    "op": "add",
+    "type": "section",
+    "id": "fix",
+    "data": {
+      "title": "Acceptance criteria"
+    }
+  },
+  {
+    "op": "add",
+    "type": "text",
+    "id": "result",
+    "parent": "fix",
+    "data": {
+      "text": "After selecting [Download](#node:download), the current stage stays visible until export completes."
+    }
+  }
+]
