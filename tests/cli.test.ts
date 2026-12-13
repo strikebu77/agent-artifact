@@ -226,6 +226,45 @@ test.each([
   expect((await client.ok(['outline', artifactId])).childCount).toBe(0);
 });
 
+test('array updates reject properties and gaps without changing the saved revision', async () => {
+  const series = [{ name: 'Values', points: [{ x: 0, y: 1 }] }];
+  const data = { kind: 'line', title: 'Chart', description: 'Data', series };
+  await client.ok(['add', artifactId, 'chart', '--id', 'chart', '--data', JSON.stringify(data)]);
+  const manifest = Bun.file(join(root, 'artifact.json'));
+  const before = await manifest.text();
+  const update = (revision: string, field: string) => [
+    'update',
+    artifactId,
+    '--id',
+    'chart',
+    '--if-revision',
+    revision,
+    '--field',
+    field,
+  ];
+  for (const key of ['name', 'length', '-1', '01', '2', '4294967295']) {
+    const field = `series.0.points.${key}`;
+    expect(await client.cli([...update('1', field), '--value-json', '0'])).toMatchObject({
+      status: 1,
+      body: { error: { code: 'UNKNOWN_FIELD', field } },
+    });
+  }
+  expect((await client.cli([...update('1', 'series.0'), '--unset'])).body.error.code).toBe(
+    'INVALID_ARGUMENT',
+  );
+  expect(await manifest.text()).toBe(before);
+
+  await client.ok([...update('1', 'series.0.points.0.y'), '--value-json', '2']);
+  await client.ok([...update('2', 'series.0.points.1'), '--value-json', '{"x":1,"y":3}']);
+  expect(await client.ok(['get', artifactId, '--id', 'chart', '--field', 'series.0.points'])).toMatchObject({
+    revision: 3,
+    value: [
+      { x: 0, y: 2 },
+      { x: 1, y: 3 },
+    ],
+  });
+});
+
 test('tree rejects cycles and moves retain the addressed child', async () => {
   await client.ok(['add', artifactId, 'section', '--id', 'parent', '--title', 'Parent']);
   await client.ok(['add', artifactId, 'section', '--parent', 'parent', '--id', 'child', '--title', 'Child']);

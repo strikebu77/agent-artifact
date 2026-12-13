@@ -436,6 +436,10 @@ export function mutate(
     const target = keys.length ? fieldAt(data, keys.join('.')) : data;
     if (!target || typeof target !== 'object')
       throw new ArtifactError('UNKNOWN_FIELD', 'Field parent is not an object.');
+    if (Array.isArray(target) && (!/^(0|[1-9]\d*)$/.test(key) || Number(key) > target.length))
+      throw new ArtifactError('UNKNOWN_FIELD', 'Use an existing array index or the next index to append.', {
+        field: operation.field,
+      });
     let value = operation.value;
     if (operation.lines) {
       const text = fieldAt(data, operation.field);
