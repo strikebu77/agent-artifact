@@ -38,9 +38,17 @@ export function renderContext(root: string, doc: Document, format: 'html' | 'md'
     if (!('citations' in node.data)) return [];
     return [...new Set(node.data.citations)].map((id) => lookup.get(id)!);
   }
+  const reviews = new Map<string, Set<string>>();
   const pendingNodes = [artifact];
   while (pendingNodes.length) {
     const current = pendingNodes.pop()!;
+    if (current.type === 'finding') {
+      for (const ref of current.data.references) {
+        const links = reviews.get(ref.target) ?? new Set<string>();
+        links.add(current.id);
+        reviews.set(ref.target, links);
+      }
+    }
     for (const ref of citations(current)) ref.backlinks.push(current.id);
     for (const child of current.children.toReversed()) pendingNodes.push(doc.nodes[child]!);
   }
@@ -52,5 +60,16 @@ export function renderContext(root: string, doc: Document, format: 'html' | 'md'
         counts.set(key, (counts.get(key) ?? 0) + 1);
     return [...counts].map(([key, count]) => count + ' ' + key).join(' · ');
   }
-  return { doc, findingSummary, bibliography, citations, children, annotations, cues, media, content };
+  return {
+    doc,
+    findingSummary,
+    reviews,
+    bibliography,
+    citations,
+    children,
+    annotations,
+    cues,
+    media,
+    content,
+  };
 }

@@ -21,6 +21,9 @@ export async function* markdown(
 ): AsyncGenerator<string> {
   const title = ('title' in node.data ? node.data.title : undefined) ?? comparisonSide;
   yield anchor(node.id);
+  const returns = (id: string) =>
+    [...(context.reviews.get(id) ?? [])].map((key) => ` [↩ ${plain(key)}](#node:${key})`).join('');
+  if (context.reviews.has(node.id)) yield returns(node.id) + '\n\n';
   // Keep the fenced source verbatim. Inline line links land at the corresponding block.
   for (const fragment of context.content.lineAnchors.get(node.id) ?? []) {
     yield `<a id="${fragment}"></a>\n\n`;
@@ -146,7 +149,7 @@ export async function* markdown(
       const relative = await context.assets.media(asset, annotations);
       yield `![${plain(node.data.alt)}](${relative})\n\n${paragraph(node.data.caption)}`;
       for (const [index, entry] of annotations.entries())
-        yield `${index + 1}. <a id="node:${entry.id}"></a>${plain(entry.data.description)}\n`;
+        yield `${index + 1}. <a id="node:${entry.id}"></a>${plain(entry.data.description)}${returns(entry.id)}\n`;
       yield '\n';
       break;
     }
@@ -156,7 +159,7 @@ export async function* markdown(
       yield `[${plain(title ?? 'Video')}](${relative})\n\n${paragraph(node.data.caption)}`;
       for (const entry of context.cues(node)) {
         const { startMs, endMs, description } = entry.data;
-        yield `- <a id="node:${entry.id}"></a>${timecode(startMs)}${endMs === undefined ? '' : `–${timecode(endMs)}`} — ${plain(description)}\n`;
+        yield `- <a id="node:${entry.id}"></a>${timecode(startMs)}${endMs === undefined ? '' : `–${timecode(endMs)}`} — ${plain(description)}${returns(entry.id)}\n`;
       }
       yield '\n';
       break;

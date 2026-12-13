@@ -10,8 +10,11 @@ type Findings = Extract<DocNode, { type: 'findings' }>;
 function findingContent(context: RenderContext, node: Finding, depth: number) {
   const { title, severity, description, recommendation, references } = node.data;
   const links = references
-    .map((reference) => referenceLink(context, reference))
-    .map(({ anchor, label }) => `<li><a href="#${escape(anchor)}">${escape(label)}</a></li>`)
+    .map((reference) => ({ ...referenceLink(context, reference), target: reference.target }))
+    .map(
+      ({ anchor, label, target }) =>
+        `<li><a href="#${escape(anchor)}" data-evidence="node:${target}">${escape(label)}</a></li>`,
+    )
     .join('');
   return [
     heading(title, depth),

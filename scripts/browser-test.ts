@@ -51,11 +51,15 @@ try {
       },
       {
         op: 'add',
-        type: 'gallery',
-        id: 'gallery',
+        type: 'details',
         parent: 'evidence',
-        data: { title: 'Gallery' },
+        id: 'closed',
+        data: { title: 'More' },
       },
+      { op: 'add', type: 'tabs', parent: 'closed', id: 'choices', data: {} },
+      ...['one', 'two'].map((id) => ({ op: 'add', type: 'tab', id, parent: 'choices', data: { title: id } })),
+      { op: 'add', type: 'text', id: 'inside', parent: 'two', data: { text: 'Target' } },
+      { op: 'add', type: 'gallery', id: 'gallery', parent: 'evidence', data: { title: 'Gallery' } },
       ...['first', 'last'].map((id) => ({
         op: 'add',
         type: 'image',
@@ -532,6 +536,15 @@ try {
         "(()=>{const s=document.querySelector('[aria-label=\"Filter by status\"]');s.value='open';s.dispatchEvent(new Event('change',{bubbles:true}));return document.getElementById('node:follow-up').hidden})()",
       ),
       true,
+    );
+    assert.equal(
+      await page.evaluate('!!document.querySelector(\'artifact-video a[href="#node:finding"]\')'),
+      true,
+    );
+    await page.evaluate("location.hash='#node:inside'");
+    await waitFor(
+      page,
+      "document.getElementById('node:closed').open&&!document.getElementById('node:two').hidden",
     );
     assert.deepEqual(remote, []);
     assert.deepEqual(errors, []);
