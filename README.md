@@ -183,3 +183,5 @@ Each file in an HTML patch can be collapsed independently. Following a line link
 Select Split view on a patch file to align deletions and additions. Unified view restores the original hunk order.
 
 Findings have a saved status (open by default, fixed, accepted or wontfix). Readers cannot change it.
+
+The summary counts severity and status. Filters appear when there are multiple values. Following a link to a hidden finding clears the filters.

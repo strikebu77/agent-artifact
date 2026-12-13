@@ -27,6 +27,7 @@ import chartClient from './chart/client.js' with { type: 'text' };
 import tabsClient from './tabs/client.js' with { type: 'text' };
 import imageClient from './image/client.js' with { type: 'text' };
 import diffClient from './diff/client.js' with { type: 'text' };
+import findingsClient from './findings/client.js' with { type: 'text' };
 const styles = [
   tokens,
   style,
@@ -49,6 +50,7 @@ const script = inlineScript(
     tabsClient,
     imageClient,
     diffClient,
+    findingsClient,
     videoClient,
     compareClient,
     codeClient,

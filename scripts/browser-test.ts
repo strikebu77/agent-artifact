@@ -75,7 +75,12 @@ try {
         type: 'finding',
         parent: 'review',
         id: 'follow-up',
-        data: { title: 'Follow-up', description: 'Review the revised export.' },
+        data: {
+          severity: 'low',
+          status: 'fixed',
+          title: 'Follow-up',
+          description: 'Review the revised export.',
+        },
       },
       {
         op: 'add',
@@ -519,6 +524,12 @@ try {
     assert.equal(
       await page.evaluate(
         "(()=>{const button=document.querySelector('.diff-file button');button.click();const ok=!!document.querySelector('.split-patch .diff-add')&&document.querySelectorAll('[id^=\"diff:patch:after:\"]').length===1;button.click();return ok})()",
+      ),
+      true,
+    );
+    assert.equal(
+      await page.evaluate(
+        "(()=>{const s=document.querySelector('[aria-label=\"Filter by status\"]');s.value='open';s.dispatchEvent(new Event('change',{bubbles:true}));return document.getElementById('node:follow-up').hidden})()",
       ),
       true,
     );
