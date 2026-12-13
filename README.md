@@ -133,3 +133,5 @@ Select a table heading to sort. Repeating the selection reverses the order. Miss
 Use the table search field to filter the displayed values locally.
 
 Focus a chart point or touch it to read the exact value.
+
+Select a legend entry to hide or restore a series. The axis ranges and underlying data stay fixed.

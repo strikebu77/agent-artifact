@@ -36,7 +36,7 @@ function pie(chart: Chart, theme: typeof defaultTheme): string {
           ? `<circle cx="${width / 2}" cy="${height / 2}" r="125"`
           : `<path d="M ${width / 2} ${height / 2} L ${start} A 125 125 0 ${next - angle > Math.PI ? 1 : 0} 1 ${end} Z"`;
       angle = next;
-      return `${shape} fill="${color(theme, index)}" stroke="${theme.surface}" stroke-width="2"><title>${escape(String(point.x))}: ${escape(String(point.y))}</title>${points.length === 1 ? '</circle>' : '</path>'}`;
+      return `${shape} data-series="${index}" fill="${color(theme, index)}" stroke="${theme.surface}" stroke-width="2"><title>${escape(String(point.x))}: ${escape(String(point.y))}</title>${points.length === 1 ? '</circle>' : '</path>'}`;
     })
     .join('');
 }
@@ -139,6 +139,7 @@ function cartesian(chart: Chart, theme: typeof defaultTheme): string {
         })
         .join('');
     })
+    .map((body, index) => `<g data-series="${index}">${body}</g>`)
     .join('');
   return (
     grid +
@@ -166,7 +167,7 @@ export function chartSvg(chart: Chart, theme = defaultTheme) {
     .map((item, index) => {
       const x = 25 + (index % 2) * 330;
       const y = height + 30 + Math.floor(index / 2) * 36;
-      return `<rect x="${x}" y="${y}" width="11" height="11" rx="${theme.legendRadius}" fill="${item.color}"/>${label(x + 16, y + 10, item.name.slice(0, 29), 'start')}`;
+      return `<g data-legend="${index}" aria-label="${escape(item.name)}"><rect x="${x}" y="${y}" width="11" height="11" rx="${theme.legendRadius}" fill="${item.color}"/>${label(x + 16, y + 10, item.name.slice(0, 21), 'start')}</g>`;
     })
     .join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" role="img" viewBox="-50 -10 ${width + 80} ${totalHeight}" font-family="system-ui,sans-serif" fill="${theme.ink}"><title>${escape(chart.title)}</title><desc>${escape(chart.description)}</desc><rect x="-50" y="-10" width="100%" height="100%" fill="${theme.surface}"/>${body}${legend}</svg>`;

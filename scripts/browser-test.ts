@@ -446,6 +446,12 @@ try {
       ),
       true,
     );
+    assert.equal(
+      await page.evaluate(
+        "(()=>{const entry=document.querySelector('[data-legend]');entry.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}));return entry.getAttribute('aria-pressed')==='false'&&!!document.querySelector('[data-series][hidden]')})()",
+      ),
+      true,
+    );
     assert.deepEqual(remote, []);
     assert.deepEqual(errors, []);
     console.log('Chromium offline export passed');

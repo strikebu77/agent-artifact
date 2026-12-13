@@ -38,3 +38,10 @@
   pointer-events: none;
   overflow-wrap: anywhere;
 }
+
+[data-legend] {
+  cursor: pointer;
+}
+[data-legend][aria-pressed='false'] {
+  opacity: 0.55;
+}

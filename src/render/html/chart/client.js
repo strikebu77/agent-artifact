@@ -20,3 +20,20 @@ for (const plot of document.querySelectorAll('.chart-plot')) {
     mark.addEventListener('blur', hide);
   }
 }
+
+for (const entry of document.querySelectorAll('.chart-plot [data-legend]')) {
+  const series = entry.closest('svg').querySelector('[data-series="' + entry.dataset.legend + '"]');
+  entry.setAttribute('role', 'button');
+  entry.setAttribute('tabindex', '0');
+  entry.setAttribute('aria-pressed', 'true');
+  entry.onclick = () => {
+    const hidden = series.toggleAttribute('hidden');
+    entry.setAttribute('aria-pressed', String(!hidden));
+  };
+  entry.onkeydown = (event) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      entry.onclick();
+    }
+  };
+}
