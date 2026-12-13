@@ -121,3 +121,10 @@ test('tabs retain every panel in Markdown', async () => {
   expect(md).toContain('One');
   expect(md).toContain('Two');
 });
+test('check status belongs to the report', async () => {
+  const { md, html } = await render('checklist', {}, [
+    { op: 'add', type: 'check', parent: 'b', data: { text: 'Tested', done: true } },
+  ]);
+  expect(md).toContain('- [x]');
+  expect(html).toContain('1 / 1');
+});

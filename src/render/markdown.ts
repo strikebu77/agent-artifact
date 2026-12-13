@@ -69,6 +69,14 @@ export async function* markdown(
       for (const child of context.children(node)) yield* markdown(context, child, depth + 1);
       break;
     }
+    case 'checklist': {
+      const items = context.children(node).filter((c) => c.type === 'check');
+      yield items.filter((c) => c.data.done).length + ' / ' + items.length + '\n\n';
+      for (const item of items)
+        yield `- [${item.data.done ? 'x' : ' '}] <a id="node:${item.id}"></a>${item.data.text}\n`;
+      yield '\n';
+      break;
+    }
     case 'text':
       yield `${node.data.text}\n\n`;
       break;

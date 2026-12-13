@@ -143,3 +143,5 @@ The `area` chart shades each continuous run to zero. Null values break the fill.
 - `details` groups blocks under a required title. Following a link to a child reveals its container. Markdown retains the expanded content.
 
 - `tabs` contains titled `tab` nodes with blocks. Arrow keys, Home and End switch panels. The static fallback lists every variant.
+
+- `checklist` contains `check` nodes with inline text and a boolean `done` flag. The exported count reflects the saved state.

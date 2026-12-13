@@ -46,3 +46,10 @@
 .properties dd {
   margin: 0;
 }
+
+.checklist {
+  grid-template-columns: minmax(0, 1fr);
+}
+.checklist .report-list-label {
+  display: none;
+}

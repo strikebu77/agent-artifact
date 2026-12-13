@@ -89,6 +89,20 @@ export async function* renderNode(
       yield '</div>';
       break;
     }
+    case 'checklist': {
+      const items = context.children(node).filter((c) => c.type === 'check');
+      const progress = items.filter((c) => c.data.done).length + ' / ' + items.length;
+      const rows = items
+        .map((c) =>
+          listRow(
+            c,
+            `<span aria-label="${c.data.done ? 'Complete' : 'Pending'}" role="img">${c.data.done ? '☑' : '☐'}</span> ${context.content.inline(c.data.text)}`,
+          ),
+        )
+        .join('');
+      yield `<div ${nodeIdAttribute(node)} class="block">${heading(node.data.title, depth)}<p class="media-caption">${progress}</p>${reportList('ul', rows, 'checklist')}</div>`;
+      break;
+    }
     case 'text': {
       const text = context.content.inline(node.data.text);
       yield `<div ${nodeIdAttribute(node)}>${heading(node.data.title, depth)}<p>${text}</p></div>`;
