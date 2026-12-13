@@ -17,7 +17,10 @@ cp "$media/notices/"* "$folder/notices/"
 cp LICENSE README.md "$folder/"
 bun scripts/notices.ts "$folder/notices"
 cp src/render/html/fonts/OFL.txt "$folder/notices/Geist-1.9.2-OFL.txt"
+archive=(-C dist -czf "dist/$name.tar.gz")
 if [[ "$target" = darwin-* ]]; then
   for executable in "$folder/bin/"*; do codesign --force --sign - "$executable"; done
+  # Keep AppleDouble sidecars and local extended attributes out of the release.
+  archive+=(--no-mac-metadata --no-xattrs)
 fi
-tar -C dist -czf "dist/$name.tar.gz" "$name"
+tar "${archive[@]}" "$name"
