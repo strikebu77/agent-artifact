@@ -42,3 +42,17 @@ if (contents) {
   window.addEventListener('resize', track);
   track();
 }
+
+const progress = document.createElement('progress');
+progress.className = 'reading-progress';
+progress.setAttribute('aria-label', 'Reading progress');
+document.body.append(progress);
+function updateReadingPosition() {
+  const length = document.documentElement.scrollHeight - innerHeight;
+  progress.hidden = length <= 0 || scrollY <= 0;
+  if (length > 0) progress.value = scrollY / length;
+}
+new ResizeObserver(updateReadingPosition).observe(document.body);
+window.addEventListener('scroll', updateReadingPosition, { passive: true });
+window.addEventListener('resize', updateReadingPosition);
+updateReadingPosition();
