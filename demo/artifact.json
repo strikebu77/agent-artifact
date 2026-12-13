@@ -1,12 +1,12 @@
 {
   "schemaVersion": 2,
-  "revision": 3,
+  "revision": 5,
   "root": "root",
   "nodes": {
     "root": {
       "id": "root",
       "type": "artifact",
-      "revision": 7,
+      "revision": 8,
       "children": [
         "interface",
         "measurements",
@@ -15,20 +15,21 @@
       ],
       "data": {
         "title": "Ревью офлайн-экспорта отчётов",
-        "description": "**Предложение** — добавить экспорт отчёта в один HTML-файл. Проверьте [визуальное сравнение](#node:compare-export), [результаты замеров](#node:measurements) и [замечания ревью](#node:review-notes). Интерфейс, ролик и численные данные в этом отчёте демонстрационные."
+        "description": "**Предложение** — передавать отчёт одним HTML-файлом. Сравните [старый и новый экраны](#node:compare-export), изучите [замеры](#node:measurements) и проверьте [замечания ревью](#node:review-notes). Интерфейс, ролик и результаты испытаний в этом отчёте демонстрационные."
       }
     },
     "interface": {
       "id": "interface",
       "type": "section",
-      "revision": 3,
+      "revision": 5,
       "children": [
         "visual-row",
-        "compare-export"
+        "compare-export",
+        "stages"
       ],
       "data": {
         "title": "Интерфейс и сценарий",
-        "description": "Как выбор формата и ход экспорта выглядят в новой версии."
+        "description": "Нажмите на метку, чтобы прочитать пояснение. Перетащите разделитель на [сравнении](#node:compare-export) или откройте [момент завершения](#node:cue-ready) в ролике."
       }
     },
     "visual-row": {
@@ -44,7 +45,7 @@
     "annotated-screen": {
       "id": "annotated-screen",
       "type": "image",
-      "revision": 7,
+      "revision": 8,
       "children": [
         "format-outline",
         "download-arrow",
@@ -57,7 +58,7 @@
         "title": "Что изменилось на экране",
         "asset": "screen-after-file",
         "alt": "Экран экспорта с двумя форматами и кнопкой «Скачать HTML»",
-        "caption": "Метки на экране соответствуют списку под изображением."
+        "caption": "Увеличьте экран для просмотра деталей. Кнопка Annotations скрывает и возвращает метки."
       }
     },
     "format-outline": {
@@ -215,7 +216,7 @@
     "export-video": {
       "id": "export-video",
       "type": "video",
-      "revision": 6,
+      "revision": 10,
       "children": [
         "cue-select",
         "cue-click",
@@ -224,9 +225,9 @@
         "cue-ready"
       ],
       "data": {
-        "title": "Девять секунд от клика до файла",
+        "title": "От выбора формата до готового файла",
         "asset": "clip-file",
-        "caption": "Нажмите на таймкод, чтобы открыть соответствующий момент в ролике."
+        "caption": "Нажмите на таймкод, чтобы перейти к нужному кадру девятисекундной записи."
       }
     },
     "cue-select": {
@@ -284,7 +285,7 @@
     "compare-export": {
       "id": "compare-export",
       "type": "compare",
-      "revision": 3,
+      "revision": 4,
       "children": [
         "before",
         "after"
@@ -677,6 +678,7 @@
         "title": "Уточнить статус долгой подготовки",
         "description": "Когда процент меняется медленно, пользователь может решить, что экспорт завис.",
         "recommendation": "Сохранить текст текущего этапа рядом с индикатором до появления результата.",
+        "status": "open",
         "severity": "medium",
         "references": [
           {
@@ -697,6 +699,7 @@
         "title": "Рядом с файлом показать размер",
         "description": "Размер уже доступен в результате экспорта. Его можно показать до передачи отчёта.",
         "recommendation": "Показывать число байтов в ответе CLI, а в интерфейсе использовать понятные единицы.",
+        "status": "open",
         "severity": "low",
         "references": [
           {
@@ -755,6 +758,227 @@
       "data": {
         "text": "Из замечания о размере перейдите к строке кода и соответствующей строке диффа."
       }
+    },
+    "stages": {
+      "id": "stages",
+      "type": "tabs",
+      "revision": 4,
+      "children": [
+        "snapshots",
+        "states",
+        "timing"
+      ],
+      "data": {
+        "title": "Что видит пользователь после клика"
+      }
+    },
+    "snapshots": {
+      "id": "snapshots",
+      "type": "tab",
+      "revision": 2,
+      "children": [
+        "frames"
+      ],
+      "data": {
+        "title": "Кадры"
+      }
+    },
+    "frames": {
+      "id": "frames",
+      "type": "gallery",
+      "revision": 4,
+      "children": [
+        "frame-start",
+        "frame-middle",
+        "frame-end"
+      ],
+      "data": {}
+    },
+    "frame-start": {
+      "id": "frame-start",
+      "type": "image",
+      "revision": 2,
+      "children": [],
+      "data": {
+        "asset": "frame-start-file",
+        "alt": "Подготовка вложений, 19 %",
+        "caption": "00:02.400 · Индикатор под списком вложений показывает 19 %."
+      }
+    },
+    "frame-middle": {
+      "id": "frame-middle",
+      "type": "image",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "asset": "frame-middle-file",
+        "alt": "Подготовка вложений, 63 %",
+        "caption": "00:04.500 · Готово 63 %. Кнопка «Скачать HTML» по-прежнему видна."
+      }
+    },
+    "frame-end": {
+      "id": "frame-end",
+      "type": "image",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "asset": "frame-end-file",
+        "alt": "Отчёт сохранён, доступна кнопка «Открыть файл»",
+        "caption": "00:07.500 · Вместо индикатора виден статус «Готово», справа можно открыть файл."
+      }
+    },
+    "states": {
+      "id": "states",
+      "type": "tab",
+      "revision": 2,
+      "children": [
+        "compare-states"
+      ],
+      "data": {
+        "title": "Рядом"
+      }
+    },
+    "compare-states": {
+      "id": "compare-states",
+      "type": "compare",
+      "revision": 3,
+      "children": [
+        "state-middle",
+        "state-end"
+      ],
+      "data": {
+        "title": "Состояние кнопки и индикатора",
+        "layout": "side-by-side"
+      }
+    },
+    "state-middle": {
+      "id": "state-middle",
+      "type": "image",
+      "revision": 2,
+      "children": [
+        "progress-marker"
+      ],
+      "data": {
+        "title": "Во время подготовки",
+        "asset": "frame-middle-file",
+        "alt": "Подготовка вложений, 63 %"
+      }
+    },
+    "state-end": {
+      "id": "state-end",
+      "type": "image",
+      "revision": 2,
+      "children": [
+        "ready-marker"
+      ],
+      "data": {
+        "title": "После сохранения",
+        "asset": "frame-end-file",
+        "alt": "Отчёт сохранён, доступна кнопка «Открыть файл»"
+      }
+    },
+    "progress-marker": {
+      "id": "progress-marker",
+      "type": "annotation",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "description": "Индикатор и процент обновляются вместе.",
+        "geometry": {
+          "shape": "rectangle",
+          "at": [
+            0.248,
+            0.83
+          ],
+          "width": 0.48,
+          "height": 0.1
+        },
+        "style": {
+          "color": "blue",
+          "thickness": "normal",
+          "pattern": "solid"
+        }
+      }
+    },
+    "ready-marker": {
+      "id": "ready-marker",
+      "type": "annotation",
+      "revision": 4,
+      "children": [],
+      "data": {
+        "description": "Можно открыть сохранённый отчёт.",
+        "geometry": {
+          "shape": "rectangle",
+          "at": [
+            0.767,
+            0.857
+          ],
+          "width": 0.16,
+          "height": 0.063
+        },
+        "style": {
+          "color": "white",
+          "thickness": "thin",
+          "pattern": "dashed"
+        }
+      }
+    },
+    "timing": {
+      "id": "timing",
+      "type": "tab",
+      "revision": 2,
+      "children": [
+        "sequence"
+      ],
+      "data": {
+        "title": "По времени"
+      }
+    },
+    "sequence": {
+      "id": "sequence",
+      "type": "timeline",
+      "revision": 4,
+      "children": [
+        "event-click",
+        "event-prepare",
+        "event-saved"
+      ],
+      "data": {
+        "title": "События на записи"
+      }
+    },
+    "event-click": {
+      "id": "event-click",
+      "type": "event",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "time": "00:01.450",
+        "title": "Нажатие на «Скачать HTML»",
+        "description": "Пользователь подтвердил выбранный формат."
+      }
+    },
+    "event-prepare": {
+      "id": "event-prepare",
+      "type": "event",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "time": "00:01.700 – 00:06.200",
+        "title": "Подготовка вложений",
+        "description": "Вместо исходных путей в отчёт попадут копии изображений и видео."
+      }
+    },
+    "event-saved": {
+      "id": "event-saved",
+      "type": "event",
+      "revision": 1,
+      "children": [],
+      "data": {
+        "time": "00:06.500",
+        "title": "Файл готов",
+        "description": "Действие меняется на «Открыть файл»."
+      }
     }
   },
   "assets": {
@@ -785,6 +1009,33 @@
       "width": 960,
       "height": 560,
       "durationMs": 9000
+    },
+    "frame-start-file": {
+      "id": "frame-start-file",
+      "kind": "image",
+      "hash": "6cc5bd384d3ab2236045adfbe49005675cda95698d1434b23c84ea962cbcf7db",
+      "name": "frame-2.4.png",
+      "bytes": 119448,
+      "width": 960,
+      "height": 560
+    },
+    "frame-middle-file": {
+      "id": "frame-middle-file",
+      "kind": "image",
+      "hash": "ce2ca45394533e5cd213f4aac7dbbcaac75b76ff80c4c67938b2721a40f315eb",
+      "name": "frame-4.5.png",
+      "bytes": 119771,
+      "width": 960,
+      "height": 560
+    },
+    "frame-end-file": {
+      "id": "frame-end-file",
+      "kind": "image",
+      "hash": "ca98b72ed91567c7b7d40ad42b49c281c58d9b3e11b06dc0fd78702bc0410fe6",
+      "name": "frame-7.5.png",
+      "bytes": 120125,
+      "width": 960,
+      "height": 560
     }
   }
 }
