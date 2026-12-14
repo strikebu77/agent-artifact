@@ -1,4 +1,4 @@
-/* global ui */
+/* global ui, checkboxControl, imageViewport */
 // Keep the numbered circles readable without scaling the underlying lines and points.
 const annotationSizes = new ResizeObserver((entries) => {
   for (const { target, contentRect } of entries) {
@@ -33,14 +33,8 @@ function imageAnnotations(frame) {
   function bind(container, list, controls) {
     const overlay = container.querySelector('.annotation-overlay');
     annotationSizes.observe(overlay);
-    const label = document.createElement('label');
-    label.className = 'checkbox';
-    const checkbox = document.createElement('input');
-    checkbox.type = 'checkbox';
-    checkbox.checked = !overlay.hasAttribute('hidden');
-    checkbox.onchange = () => show(checkbox.checked);
+    const { label, checkbox } = checkboxControl(ui.annotations, !overlay.hasAttribute('hidden'), show);
     views.set(overlay, checkbox);
-    label.append(checkbox, ui.annotations);
     if (controls) controls.prepend(label);
     else list.before(label);
 
@@ -88,85 +82,6 @@ function imageAnnotations(frame) {
   };
 }
 
-function imageViewport(viewport, preview) {
-  const image = preview.querySelector('img');
-  const ratio = Number(image.getAttribute('width')) / Number(image.getAttribute('height'));
-  let zoom = 1;
-
-  function change(level, clientX, clientY) {
-    const before = preview.getBoundingClientRect();
-    const bounds = viewport.getBoundingClientRect();
-    const x = clientX ?? bounds.left + bounds.width / 2;
-    const y = clientY ?? bounds.top + bounds.height / 2;
-    zoom = Math.min(8, Math.max(1, level));
-    const fit = Math.min(bounds.width, bounds.height * ratio);
-    preview.style.width = fit * zoom + 'px';
-    viewport.classList.toggle('enlarged', zoom > 1);
-    if (!before.width || !before.height) return;
-    const after = preview.getBoundingClientRect();
-    viewport.scrollBy(
-      after.left + ((x - before.left) * after.width) / before.width - x,
-      after.top + ((y - before.top) * after.height) / before.height - y,
-    );
-  }
-
-  const resize = new ResizeObserver(() => change(zoom));
-  resize.observe(viewport);
-  change(1);
-
-  let lastPan = -Infinity;
-  viewport.addEventListener(
-    'wheel',
-    (event) => {
-      const { deltaMode, deltaX, deltaY, ctrlKey, clientX, clientY } = event;
-      // A pinch sends Ctrl+wheel. Keep a fine scroll gesture panning even as it accelerates.
-      if (!ctrlKey && !deltaMode && (deltaX || Math.abs(deltaY) < 40 || event.timeStamp - lastPan < 100)) {
-        lastPan = event.timeStamp;
-        return;
-      }
-      event.preventDefault();
-      const delta = deltaMode ? Math.sign(deltaY) * 100 : deltaY;
-      change(zoom * Math.exp(-delta * (ctrlKey ? 0.01 : 0.002)), clientX, clientY);
-    },
-    { passive: false },
-  );
-
-  // Safari uses gesture events for trackpad pinch.
-  let startZoom;
-  viewport.addEventListener('gesturestart', (event) => {
-    event.preventDefault();
-    startZoom = zoom;
-  });
-  viewport.addEventListener('gesturechange', (event) => {
-    event.preventDefault();
-    change(startZoom * event.scale, event.clientX, event.clientY);
-  });
-
-  viewport.onkeydown = (event) => {
-    if (event.ctrlKey || event.metaKey || event.altKey) return;
-    const levels = { '+': zoom * 1.5, '=': zoom * 1.5, '-': zoom / 1.5, 0: 1 };
-    if (!Object.hasOwn(levels, event.key)) return;
-    event.preventDefault();
-    change(levels[event.key]);
-  };
-
-  image.draggable = false;
-  viewport.onpointerdown = (event) => {
-    if (zoom === 1 || event.button || event.pointerType === 'touch' || event.target.closest('[data-note]'))
-      return;
-    viewport.setPointerCapture(event.pointerId);
-    const x = viewport.scrollLeft + event.clientX;
-    const y = viewport.scrollTop + event.clientY;
-    viewport.onpointermove = (move) => {
-      if (viewport.hasPointerCapture(move.pointerId)) viewport.scrollTo(x - move.clientX, y - move.clientY);
-    };
-  };
-  viewport.onlostpointercapture = () => {
-    viewport.onpointermove = null;
-  };
-  return () => resize.disconnect();
-}
-
 function openImage(frame, addAnnotations) {
   const dialog = document.createElement('dialog');
   dialog.className = 'image-viewer';
@@ -182,7 +97,7 @@ function openImage(frame, addAnnotations) {
   close.onclick = () => dialog.close();
   controls.append(close);
   const viewport = document.createElement('div');
-  viewport.className = 'image-viewport scroll';
+  viewport.className = 'image-viewport';
   viewport.tabIndex = 0;
   viewport.autofocus = true;
   const preview = frame.cloneNode(true);
@@ -211,7 +126,7 @@ function openImage(frame, addAnnotations) {
   };
   document.body.append(dialog);
   dialog.showModal();
-  const disconnect = imageViewport(viewport, preview);
+  const disconnect = imageViewport(viewport, { fit: true });
   dialog.onclose = () => {
     disconnect();
     removeAnnotations?.();

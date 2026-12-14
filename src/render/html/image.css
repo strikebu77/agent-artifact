@@ -62,11 +62,13 @@ html:has(.image-viewer[open]) {
   margin: auto;
 }
 
-.image-viewport.enlarged {
+.zoom-viewport.enlarged .image-content,
+.zoom-viewport.enlarged img[role='button'] {
   cursor: grab;
 }
 
-.image-viewport.enlarged:active {
+.zoom-viewport.enlarged:active .image-content,
+.zoom-viewport.enlarged:active img[role='button'] {
   cursor: grabbing;
 }
 

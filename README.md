@@ -222,13 +222,11 @@ Focus an annotation description to isolate its shape. Selecting the shape focuse
 
 Links to cue IDs seek to the recorded start time without starting playback.
 
-Drag across a slider comparison or focus the divider and use arrow keys.
+Drag across a slider comparison or focus the divider and use the arrow keys. Links to either caption reveal the corresponding side.
 
-The slider toolbar selects Before, Split or After. Links to the caption reveal the corresponding side.
+Use the mouse wheel or pinch on a trackpad to zoom both images together in either comparison layout. Drag a zoomed image or scroll with two fingers to pan. Drag the divider itself to adjust the split while zoomed. With the comparison focused, use `+`, `-` and `0` to zoom in, zoom out and reset.
 
-Zoom enlarges the pair within one scrollable viewport, keeping the images aligned.
-
-Difference uses the browser’s difference blend mode on the displayed slider images, with annotations hidden. Black indicates a match. This compares rendered pixels at the current scale.
+Check Difference to hide annotations and apply the browser’s difference blend mode to the slider images. Black indicates a match at the current scale. The percentage beside the checkbox counts pixels whose colors differ anywhere in the two images, independent of zoom, divider position and annotations. The browser compares the images on white at the smaller resolution and uses the first frame for animations. If canvas readback is unavailable, the checkbox still works without the percentage.
 
 ### Code, patches and findings
 

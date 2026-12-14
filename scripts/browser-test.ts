@@ -35,6 +35,32 @@ function stubClipboard() {
   };
 }
 
+async function checkZoom(page: Bun.WebView, selector: string) {
+  assert.deepEqual(
+    await page.evaluate(`(() => {
+      const viewport = document.querySelector(${JSON.stringify(selector)});
+      const frame = viewport.firstElementChild;
+      const start = frame.getBoundingClientRect();
+      const clientX = Math.round(start.left + start.width * 0.3);
+      const clientY = Math.round(start.top + start.height / 2);
+      const wheel = (deltaY, ctrlKey = false) => viewport.dispatchEvent(
+        new WheelEvent('wheel', { clientX, clientY, deltaY, ctrlKey, cancelable: true })
+      );
+      wheel(-120);
+      const zoom = frame.getBoundingClientRect();
+      wheel(-60, true);
+      const pinch = frame.getBoundingClientRect();
+      const scroll = wheel(5) && frame.clientWidth === Math.round(pinch.width);
+      return {
+        larger: zoom.width > start.width && pinch.width > zoom.width,
+        anchored: Math.abs(pinch.left + pinch.width * 0.3 - clientX) < 2,
+        scroll,
+      };
+    })()`),
+    { larger: true, anchored: true, scroll: true },
+  );
+}
+
 async function checkImageViewer(page: Bun.WebView) {
   assert.deepEqual(
     await page.evaluate(`(() => {
@@ -84,29 +110,7 @@ async function checkImageViewer(page: Bun.WebView) {
       buttons: [{ label: 'Close', text: '', square: true, centered: true }],
     },
   );
-  assert.deepEqual(
-    await page.evaluate(`(() => {
-      const viewport = document.querySelector('dialog .image-viewport');
-      const frame = viewport.querySelector('.image-content');
-      const start = frame.getBoundingClientRect();
-      const clientX = Math.round(start.left + start.width * 0.3);
-      const clientY = Math.round(start.top + start.height / 2);
-      const wheel = (deltaY, ctrlKey = false) => viewport.dispatchEvent(
-        new WheelEvent('wheel', { clientX, clientY, deltaY, ctrlKey, cancelable: true })
-      );
-      wheel(-120);
-      const zoom = frame.getBoundingClientRect();
-      wheel(-60, true);
-      const pinch = frame.getBoundingClientRect();
-      const scroll = wheel(5) && frame.clientWidth === Math.round(pinch.width);
-      return {
-        larger: zoom.width > start.width && pinch.width > zoom.width,
-        anchored: Math.abs(pinch.left + pinch.width * 0.3 - clientX) < 2,
-        scroll,
-      };
-    })()`),
-    { larger: true, anchored: true, scroll: true },
-  );
+  await checkZoom(page, 'dialog .image-viewport');
   const left = "document.querySelector('dialog .image-viewport').scrollLeft";
   const before = await page.evaluate<number>(left);
   const mouse = (type: string, x: number, y: number) =>
@@ -120,9 +124,86 @@ async function checkImageViewer(page: Bun.WebView) {
   await waitFor(page, "!document.querySelector('dialog')");
 }
 
+async function checkComparison(page: Bun.WebView) {
+  const selector = 'artifact-compare .compare-viewport';
+  const position = "document.querySelector('[data-compare-slider]').valueAsNumber";
+  const scroll = "document.querySelector('.compare-viewport').scrollLeft";
+  const { left, width, y } = await page.evaluate<{ left: number; width: number; y: number }>(`(() => {
+    const viewport = document.querySelector('.compare-viewport');
+    viewport.scrollIntoView({block: 'center'});
+    const { left, width, top, height } = viewport.getBoundingClientRect();
+    return { left, width, y: top + height / 2 };
+  })()`);
+  const drag = async (from: number, to: number) => {
+    const mouse = (type: string, fraction: number) =>
+      page.cdp('Input.dispatchMouseEvent', {
+        type,
+        x: left + width * fraction,
+        y,
+        button: 'left',
+        clickCount: 1,
+      });
+    await mouse('mousePressed', from);
+    await mouse('mouseMoved', to);
+    await mouse('mouseReleased', to);
+  };
+  await drag(0.25, 0.5);
+  assert.equal(await page.evaluate(position), 50);
+  await checkZoom(page, selector);
+  const initial = await page.evaluate<number>(scroll);
+  await drag(0.8, 0.7);
+  const panned = await page.evaluate<number>(scroll);
+  assert.ok(panned > initial);
+  assert.equal(await page.evaluate(position), 50);
+  await drag(0.5, 0.35);
+  assert.equal(await page.evaluate(position), 35);
+  assert.equal(await page.evaluate(scroll), panned);
+  await page.press('ArrowRight');
+  assert.equal(await page.evaluate(position), 36);
+  assert.deepEqual(
+    await page.evaluate(`(() => {
+      const compare = document.querySelector('artifact-compare');
+      const toggle = compare.querySelector(':scope > .checkbox input[type=checkbox]');
+      const slider = compare.querySelector('[data-compare-slider]');
+      const images = compare.querySelectorAll('img');
+      toggle.click();
+      const hidden = !slider.getClientRects().length;
+      const blend = getComputedStyle(images[1].parentElement).mixBlendMode;
+      const width = images[0].clientWidth;
+      const viewport = compare.querySelector('.compare-viewport');
+      viewport.dispatchEvent(new KeyboardEvent('keydown', { key: '+' }));
+      const synced = images[0].clientWidth > width && images[0].clientWidth === images[1].clientWidth;
+      toggle.click();
+      const restored = slider.value === '36' && !!slider.getClientRects().length && images[0].clientWidth > width;
+      toggle.click();
+      compare.querySelector('.compare-captions figure').dispatchEvent(new CustomEvent('artifact-reveal'));
+      viewport.dispatchEvent(new KeyboardEvent('keydown', { key: '0' }));
+      return {
+        label: toggle.labels[0].textContent,
+        buttons: compare.querySelectorAll('button').length,
+        hidden, blend, synced, restored,
+        revealed: !toggle.checked && slider.value === '100' && !!slider.getClientRects().length,
+        reset: images[0].clientWidth === viewport.clientWidth && !viewport.scrollLeft,
+      };
+    })()`),
+    {
+      label: 'Difference (0%)',
+      buttons: 0,
+      hidden: true,
+      blend: 'difference',
+      synced: true,
+      restored: true,
+      revealed: true,
+      reset: true,
+    },
+  );
+}
+
 async function checkRussianDemo(page: Bun.WebView) {
   await page.cdp('Emulation.clearDeviceMetricsOverride');
   await page.navigate(new URL('../demo/artifact.html', import.meta.url).href);
+  await page.evaluate("document.querySelector('artifact-compare').scrollIntoView()");
+  await waitFor(page, `document.querySelector('artifact-compare > .checkbox').textContent.includes('%')`);
   assert.deepEqual(
     await page.evaluate(`(() => {
       const get = selector => document.querySelector(selector);
@@ -140,7 +221,7 @@ async function checkRussianDemo(page: Bun.WebView) {
         lang: document.documentElement.lang,
         contents: get('.report-contents button').textContent,
         progress: get('.reading-progress').getAttribute('aria-label'),
-        comparison: get('.compare-difference').textContent,
+        comparison: get('artifact-compare > .checkbox input[type=checkbox]').labels[0].textContent,
         annotations: get('figcaption input[type=checkbox]').labels[0].textContent,
         diff: [split, diff.textContent],
         status: status.selectedOptions[0].textContent,
@@ -154,7 +235,7 @@ async function checkRussianDemo(page: Bun.WebView) {
       lang: 'ru',
       contents: 'Содержание',
       progress: 'Прогресс чтения',
-      comparison: 'Разница',
+      comparison: 'Разница (15,82\u00a0%)',
       annotations: 'Аннотации',
       diff: ['В две колонки', 'В одну колонку'],
       status: 'Исправлено',
@@ -163,6 +244,24 @@ async function checkRussianDemo(page: Bun.WebView) {
       matching: 2,
       fits: true,
     },
+  );
+  await page.evaluate(`document.querySelector('[aria-controls="node:states"]').click()`);
+  await checkZoom(page, '[id="node:compare-states"] .compare-viewport');
+  assert.equal(
+    await page.evaluate(`(() => {
+      const pair = document.getElementById('node:compare-states');
+      const [first, second] = pair.querySelectorAll('.compare-viewport');
+      const synced = first.scrollWidth === second.scrollWidth && first.scrollWidth > first.clientWidth &&
+        first.scrollLeft > 0 && first.scrollLeft === second.scrollLeft;
+      second.scrollTo(0, 0);
+      return synced && !pair.querySelector('[data-compare-slider], :scope > .checkbox, .compare-viewport figcaption');
+    })()`),
+    true,
+  );
+  await waitFor(
+    page,
+    `[...document.querySelectorAll('[id="node:compare-states"] .compare-viewport')]
+    .every(view => !view.scrollLeft && !view.scrollTop)`,
   );
   await page.evaluate("document.querySelector('[data-copy-code]').click()");
   await waitFor(page, "document.querySelector('[data-copy-code]').textContent === 'Скопировано'");
@@ -654,25 +753,7 @@ try {
       ),
       true,
     );
-    assert.equal(await page.evaluate("!!document.querySelector('.compare-images input[type=range]')"), true);
-    assert.equal(
-      await page.evaluate(
-        "(()=>{document.querySelector('.compare-tools button').click();return document.querySelector('[data-compare-slider]').value==='100'})()",
-      ),
-      true,
-    );
-    assert.equal(
-      await page.evaluate(
-        "(()=>{const zoom=document.querySelector('[aria-pressed].compare-zoom');zoom.click();return document.querySelector('.compare-viewport').classList.contains('enlarged')})()",
-      ),
-      true,
-    );
-    assert.equal(
-      await page.evaluate(
-        "(()=>{document.querySelector('.compare-difference').click();return getComputedStyle(document.querySelector('.difference .image-content:nth-child(2)')).mixBlendMode==='difference'})()",
-      ),
-      true,
-    );
+    await checkComparison(page);
     assert.equal(await page.evaluate("!!document.querySelector('.diff-file[open] summary')"), true);
     assert.equal(
       await page.evaluate(

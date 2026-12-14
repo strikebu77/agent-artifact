@@ -9,96 +9,96 @@
   background: transparent;
 }
 
-artifact-compare.is-slider .compare-images {
-  position: relative;
-  display: block;
-}
-
-artifact-compare.is-slider .compare-images > .image-content:nth-child(2) {
-  position: absolute;
-  inset: 0;
-  clip-path: inset(0 0 0 var(--split, 50%));
-}
-
-artifact-compare.is-slider .compare-images::after {
-  content: '';
-  position: absolute;
-  inset-block: 0;
-  left: var(--split, 50%);
-  border-inline-start: 1px solid white;
-  box-shadow: -1px 0 #0a0a0a;
-  pointer-events: none;
-}
-
-artifact-compare .compare-captions {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-artifact-compare.is-slider .compare-images {
-  cursor: ew-resize;
-  touch-action: pan-y;
-  user-select: none;
-}
-artifact-compare [data-compare-controls] {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  font-size: 0;
-}
-artifact-compare [data-compare-slider] {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-}
-artifact-compare .compare-images:focus-within {
-  outline: var(--focus-ring);
-}
-artifact-compare [data-compare-controls]::after {
-  content: '↔';
-  position: absolute;
-  z-index: 1;
-  top: 50%;
-  left: clamp(1rem, var(--split, 50%), 100% - 1rem);
-  transform: translate(-50%, -50%);
-  font: 400 var(--ui) var(--font-sans);
-  background: var(--surface);
-  border: 1px solid var(--control-border);
-  padding-inline: var(--space-1);
-}
 @media (max-width: 39.999rem) {
   .compare-images {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
-.compare-tools {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
+/* Position the divider relative to the stage, outside the scrolling content. */
+.compare-stage {
+  position: relative;
 }
 
 .compare-viewport {
-  padding: 2px;
+  width: 100%;
 }
+
 .compare-viewport.enlarged {
   max-height: 80dvh;
+  user-select: none;
 }
-.compare-viewport.enlarged .compare-images {
-  width: 200%;
+
+artifact-compare.is-slider .compare-images {
+  position: relative;
+  display: block;
+  user-select: none;
 }
-.compare-viewport.enlarged .compare-images:not(:has([data-compare-controls])) {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+
+artifact-compare.is-slider .compare-viewport:not(.enlarged) .compare-images:not(.difference) {
+  cursor: ew-resize;
+  touch-action: pan-y;
 }
-.compare-tools [aria-pressed='true'] {
-  color: var(--link);
-  border-color: var(--accent);
+
+artifact-compare.is-slider .compare-images > .image-content:nth-child(2) {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(0 0 0 var(--clip, 50%));
+}
+
+artifact-compare [data-compare-controls] {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  font-size: 0;
+}
+
+artifact-compare [data-compare-slider] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+artifact-compare [data-compare-controls]:focus-within {
+  outline: var(--focus-ring);
+}
+
+artifact-compare [data-compare-controls]::before,
+artifact-compare [data-compare-controls]::after {
+  position: absolute;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+
+artifact-compare [data-compare-controls]::before {
+  content: '';
+  inset-block: 0;
+  left: var(--split);
+  transform: translateX(-50%);
+  width: 2rem;
+  background: linear-gradient(to right, #0a0a0a 50%, white 50%) no-repeat center / 2px 100%;
+}
+
+artifact-compare [data-compare-controls]::after {
+  content: '↔';
+  top: 50%;
+  left: clamp(1rem, var(--split), 100% - 1rem);
+  transform: translate(-50%, -50%);
+  font: 400 var(--ui) var(--font-sans);
+  background: var(--surface);
+  border: 1px solid var(--control-border);
+  padding-inline: var(--space-1);
+}
+
+.compare-viewport.enlarged [data-compare-controls]::before,
+.compare-viewport.enlarged [data-compare-controls]::after {
+  pointer-events: auto;
 }
 
 artifact-compare.is-slider .compare-images.difference {
   isolation: isolate;
   background: white;
-  cursor: auto;
-  touch-action: auto;
 }
 artifact-compare.is-slider .compare-images.difference > .image-content:nth-child(2) {
   clip-path: none;
@@ -109,7 +109,4 @@ artifact-compare.is-slider .compare-images.difference > .image-content:nth-child
 }
 .compare-images.difference .annotation-overlay {
   visibility: hidden;
-}
-artifact-compare.is-slider .compare-images.difference::after {
-  display: none;
 }

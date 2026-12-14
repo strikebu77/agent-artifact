@@ -5,10 +5,12 @@ import codeClient from './code/client.js' with { type: 'text' };
 import codeStyle from './code/style.css' with { type: 'text' };
 import compareClient from './compare/client.js' with { type: 'text' };
 import compareStyle from './compare/style.css' with { type: 'text' };
+import controlsClient from './controls.client.js' with { type: 'text' };
 import controlsStyle from './controls.css' with { type: 'text' };
 import { renderReportIcon } from './favicon.ts';
 import findingsStyle from './findings/style.css' with { type: 'text' };
 import { fontStyles } from './fonts/styles.ts';
+import viewportClient from './image/viewport.client.js' with { type: 'text' };
 import imageStyle from './image.css' with { type: 'text' };
 import listStyle from './list.css' with { type: 'text' };
 import mermaidStyle from './mermaid/style.css' with { type: 'text' };
@@ -47,6 +49,8 @@ const clients = [
   tableClient,
   sectionClient,
   tabsClient,
+  controlsClient,
+  viewportClient,
   imageClient,
   diffClient,
   findingsClient,
@@ -58,10 +62,8 @@ const clients = [
 export async function* renderHtml(context: RenderContext) {
   await using diagrams = new MermaidRenderer();
   const { lang, labels } = context.locale;
-  const { controls, before, after, finding } = labels;
-  const script = inlineScript(
-    `const ui = ${JSON.stringify({ ...controls, before, after, finding })};\n${clients}`,
-  );
+  const { controls, finding } = labels;
+  const script = inlineScript(`const ui = ${JSON.stringify({ ...controls, finding })};\n${clients}`);
   const contentSecurityPolicy = [
     "default-src 'none'",
     'img-src data:',

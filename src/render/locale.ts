@@ -38,9 +38,8 @@ const en = {
   controls: {
     copied: 'Copied',
     copyUnavailable: 'Copy unavailable',
-    split: 'Split',
     difference: 'Difference',
-    zoomTwice: 'Zoom ×2',
+    differenceHint: 'Percentage of pixels that differ in color across the full image',
     splitView: 'Split view',
     unifiedView: 'Unified view',
     filterSeverity: 'Filter by severity',
@@ -105,9 +104,8 @@ const ru: Labels = {
   controls: {
     copied: 'Скопировано',
     copyUnavailable: 'Не удалось скопировать',
-    split: 'Пополам',
     difference: 'Разница',
-    zoomTwice: 'Масштаб ×2',
+    differenceHint: 'Доля пикселей, которые отличаются по цвету на всём изображении',
     splitView: 'В две колонки',
     unifiedView: 'В одну колонку',
     filterSeverity: 'Фильтр по важности',

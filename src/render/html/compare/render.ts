@@ -21,24 +21,25 @@ export async function* renderComparison(context: RenderContext, node: Compare, d
   const aspectRatio = (asset: PreparedAsset) => asset.width / asset.height;
   const slider =
     node.data.layout === 'slider' && Math.abs(aspectRatio(before!) / aspectRatio(after!) - 1) < 0.01;
-  const tag = slider ? 'artifact-compare' : 'div';
 
-  yield `<${tag} ${nodeIdAttribute(node)} class="block">${heading(node.data.title, depth)}<div class="row compare-frames compare-images">`;
+  yield `<artifact-compare ${nodeIdAttribute(node)} class="block">${heading(node.data.title, depth)}`;
   if (slider) {
+    yield '<div class="compare-stage"><div class="compare-viewport"><div class="row compare-frames compare-images">';
     for (const { image, asset, annotations } of frames) yield* imageFrame(image, asset, annotations);
     yield [
       '</div>',
       `<label data-compare-controls hidden>${escape(labels.comparisonPosition)} `,
       '<input data-compare-slider type="range" min="0" max="100" value="50"></label>',
-      '<div class="row compare-frames compare-captions">',
+      '</div></div><div class="row compare-frames compare-captions">',
     ].join('');
     for (const { image, title, annotations } of frames) {
       yield `<figure ${nodeIdAttribute(image)}>${heading(title, depth + 1)}${imageCaption(image, annotations)}</figure>`;
     }
   } else {
+    yield '<div class="row compare-frames compare-images">';
     for (const { image, asset, annotations, title } of frames) {
       yield* renderImage(image, asset, annotations, depth + 1, title);
     }
   }
-  yield `</div></${tag}>`;
+  yield '</div></artifact-compare>';
 }

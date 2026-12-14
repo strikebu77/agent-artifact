@@ -587,7 +587,8 @@ test('a comparison can be edited in stages and exports only with exactly two ima
   const out = join(folder, 'comparison.html');
   await client.ok(['export', artifactId, '--format', 'html', '--out', out]);
   const html = await Bun.file(out).text();
-  expect(html).toContain('<div id="node:comparison" class="block">');
+  expect(html).toContain('<artifact-compare id="node:comparison" class="block">');
+  expect(html).not.toContain('<input data-compare-slider');
   expect(html).toContain('alt="before"');
   expect(html).toContain('alt="after"');
 });
