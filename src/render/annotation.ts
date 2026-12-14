@@ -47,87 +47,92 @@ const strokes: Record<string, [XY, XY]> = {
   ],
 };
 
-export function annotationShapes(nodes: Annotation[], width: number, height: number, offset = 0): Shape[] {
+function annotationDrawing({ data }: Annotation, width: number, height: number, number: number) {
   const shapes: Shape[] = [];
   const scale = Math.max(0.35, Math.min(width, height) / 550);
   const convert = ([x, y]: XY): XY => [x * width, y * height];
-  nodes.forEach(({ data }, index) => {
-    const { geometry, style } = data;
-    const paint = colors[style.color];
-    const weight = weights[style.thickness] * scale;
-    const halo = style.color === 'black' ? '#ffffff' : '#111827';
-    const dashed = style.pattern === 'dashed';
-    function segment(a: XY, b: XY, pattern = false) {
-      const dash: [number, number] | undefined = pattern ? [weight * 3, weight * 2] : undefined;
-      shapes.push(
-        { kind: 'segment', a, b, width: weight + 2.4 * scale, color: halo, dash },
-        { kind: 'segment', a, b, width: weight, color: paint, dash },
-      );
-    }
-    function dot(center: XY) {
-      shapes.push(
-        { kind: 'dot', center, radius: weight + 2 * scale, color: halo },
-        { kind: 'dot', center, radius: weight, color: paint },
-      );
-    }
-    function end(kind: 'none' | 'arrow' | 'dot', at: XY, other: XY) {
-      if (kind === 'dot') dot(at);
-      if (kind !== 'arrow') return;
-      const angle = Math.atan2(at[1] - other[1], at[0] - other[0]);
-      const length = Math.min(weight * 4, Math.hypot(at[0] - other[0], at[1] - other[1]) / 2);
-      for (const offset of [-0.5, 0.5]) {
-        segment(at, [at[0] - length * Math.cos(angle + offset), at[1] - length * Math.sin(angle + offset)]);
-      }
-    }
-    let anchor: XY;
-    if (geometry.shape === 'line') {
-      const a = convert(geometry.from);
-      const b = convert(geometry.to);
-      segment(a, b, dashed);
-      end(geometry.startMarker, a, b);
-      end(geometry.endMarker, b, a);
-      anchor = b;
-    } else {
-      const [x, y] = convert(geometry.at);
-      if (geometry.shape === 'point') dot([x, y]);
-      else {
-        const right = x + geometry.width * width;
-        const bottom = y + geometry.height * height;
-        segment([x, y], [right, y], dashed);
-        segment([right, y], [right, bottom], dashed);
-        segment([right, bottom], [x, bottom], dashed);
-        segment([x, bottom], [x, y], dashed);
-      }
-      anchor = [x, y];
-    }
-    // Draw the same vector numerals in HTML and raster exports without a font dependency.
-    const text = String(index + 1 + offset);
-    const radius = (8 + 3 * text.length) * scale;
-    const center: XY = [
-      Math.max(radius, Math.min(width - radius, anchor[0] + radius)),
-      Math.max(radius, Math.min(height - radius, anchor[1] - radius)),
-    ];
+  const { geometry, style } = data;
+  const paint = colors[style.color];
+  const weight = weights[style.thickness] * scale;
+  const halo = style.color === 'black' ? '#ffffff' : '#111827';
+  const dashed = style.pattern === 'dashed';
+  function segment(a: XY, b: XY, pattern = false) {
+    const dash: [number, number] | undefined = pattern ? [weight * 3, weight * 2] : undefined;
     shapes.push(
-      { kind: 'dot', center, radius: radius + scale, color: '#ffffff' },
-      { kind: 'dot', center, radius, color: '#111827' },
+      { kind: 'segment', a, b, width: weight + 2.4 * scale, color: halo, dash },
+      { kind: 'segment', a, b, width: weight, color: paint, dash },
     );
-    const step = 3.8 * scale;
-    [...text].forEach((digit, position) => {
-      const x = center[0] + (position * 1.7 - (text.length * 1.7 - 0.7) / 2) * step;
-      const y = center[1] - step;
-      for (const key of digits[Number(digit)]!) {
-        const [a, b] = strokes[key]!;
-        shapes.push({
-          kind: 'segment',
-          a: [x + a[0] * step, y + a[1] * step],
-          b: [x + b[0] * step, y + b[1] * step],
-          width: 1.4 * scale,
-          color: '#ffffff',
-        });
-      }
-    });
+  }
+  function dot(center: XY) {
+    shapes.push(
+      { kind: 'dot', center, radius: weight + 2 * scale, color: halo },
+      { kind: 'dot', center, radius: weight, color: paint },
+    );
+  }
+  function end(kind: 'none' | 'arrow' | 'dot', at: XY, other: XY) {
+    if (kind === 'dot') dot(at);
+    if (kind !== 'arrow') return;
+    const angle = Math.atan2(at[1] - other[1], at[0] - other[0]);
+    const length = Math.min(weight * 4, Math.hypot(at[0] - other[0], at[1] - other[1]) / 2);
+    for (const offset of [-0.5, 0.5]) {
+      segment(at, [at[0] - length * Math.cos(angle + offset), at[1] - length * Math.sin(angle + offset)]);
+    }
+  }
+  let anchor: XY;
+  if (geometry.shape === 'line') {
+    const a = convert(geometry.from);
+    const b = convert(geometry.to);
+    segment(a, b, dashed);
+    end(geometry.startMarker, a, b);
+    end(geometry.endMarker, b, a);
+    anchor = b;
+  } else {
+    const [x, y] = convert(geometry.at);
+    if (geometry.shape === 'point') dot([x, y]);
+    else {
+      const right = x + geometry.width * width;
+      const bottom = y + geometry.height * height;
+      segment([x, y], [right, y], dashed);
+      segment([right, y], [right, bottom], dashed);
+      segment([right, bottom], [x, bottom], dashed);
+      segment([x, bottom], [x, y], dashed);
+    }
+    anchor = [x, y];
+  }
+  // Draw the same vector numerals in HTML and raster exports without a font dependency.
+  const text = String(number);
+  const radius = (8 + 3 * text.length) * scale;
+  const center: XY = [
+    Math.max(radius, Math.min(width - radius, anchor[0] + radius)),
+    Math.max(radius, Math.min(height - radius, anchor[1] - radius)),
+  ];
+  const badge: Shape[] = [
+    { kind: 'dot', center, radius: radius + scale, color: '#ffffff' },
+    { kind: 'dot', center, radius, color: '#111827' },
+  ];
+  const step = 3.8 * scale;
+  [...text].forEach((digit, position) => {
+    const x = center[0] + (position * 1.7 - (text.length * 1.7 - 0.7) / 2) * step;
+    const y = center[1] - step;
+    for (const key of digits[Number(digit)]!) {
+      const [a, b] = strokes[key]!;
+      badge.push({
+        kind: 'segment',
+        a: [x + a[0] * step, y + a[1] * step],
+        b: [x + b[0] * step, y + b[1] * step],
+        width: 1.4 * scale,
+        color: '#ffffff',
+      });
+    }
   });
-  return shapes;
+  return { shapes, badge, anchor, center, radius: radius + scale };
+}
+
+export function annotationShapes(nodes: Annotation[], width: number, height: number): Shape[] {
+  return nodes.flatMap((note, index) => {
+    const { shapes, badge } = annotationDrawing(note, width, height, index + 1);
+    return [...shapes, ...badge];
+  });
 }
 
 function svgShapes(shapes: Shape[]) {
@@ -141,10 +146,10 @@ function svgShapes(shapes: Shape[]) {
 }
 export function overlaySvg(notes: Annotation[], width: number, height: number) {
   const body = notes
-    .map(
-      (note, index) =>
-        `<g data-note="${note.id}">${svgShapes(annotationShapes([note], width, height, index))}</g>`,
-    )
+    .map((note, index) => {
+      const { shapes, badge, anchor, center, radius } = annotationDrawing(note, width, height, index + 1);
+      return `<g data-note="${note.id}">${svgShapes(shapes)}<g data-badge="${[...anchor, ...center, radius].join(' ')}">${svgShapes(badge)}</g></g>`;
+    })
     .join('');
   return `<svg class="annotation-overlay" viewBox="0 0 ${width} ${height}" aria-hidden="true">${body}</svg>`;
 }

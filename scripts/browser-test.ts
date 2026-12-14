@@ -35,6 +35,91 @@ function stubClipboard() {
   };
 }
 
+async function checkImageViewer(page: Bun.WebView) {
+  assert.deepEqual(
+    await page.evaluate(`(() => {
+      const figure = document.getElementById('node:screen');
+      const toggle = figure.querySelector('input[type=checkbox]');
+      toggle.click();
+      figure.querySelector('img').click();
+      const dialog = document.querySelector('dialog[open]');
+      const checkbox = dialog.querySelector('input[type=checkbox]');
+      const overlay = dialog.querySelector('.annotation-overlay');
+      const hidden = !checkbox.checked && overlay.hasAttribute('hidden');
+      checkbox.click();
+      const mark = overlay.querySelector('[data-note]');
+      mark.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      const row = dialog.querySelector('.annotation-list li');
+      const image = dialog.querySelector('.image-viewport').getBoundingClientRect();
+      const list = dialog.querySelector('.annotation-list').getBoundingClientRect();
+      const toggleBox = checkbox.getBoundingClientRect();
+      const close = dialog.querySelector('button').getBoundingClientRect();
+      return {
+        hidden,
+        synced: toggle.checked && !document.querySelector('.annotation-overlay[hidden]'),
+        focus: document.activeElement === row && mark.classList.contains('highlight'),
+        unique: document.querySelectorAll('[id="node:arrow"]').length,
+        sidebar: image.right <= list.left && image.width > list.width * 2,
+        aligned: toggleBox.left === list.left && close.right === list.right &&
+          toggleBox.top + toggleBox.bottom === close.top + close.bottom,
+        buttons: [...dialog.querySelectorAll('button')].map(button => {
+          const icon = button.querySelector('svg[aria-hidden="true"]').getBoundingClientRect();
+          const box = button.getBoundingClientRect();
+          return {
+            label: button.getAttribute('aria-label'),
+            text: button.textContent,
+            square: box.width === box.height && box.width === 44,
+            centered: icon.left + icon.right === box.left + box.right && icon.top + icon.bottom === box.top + box.bottom,
+          };
+        }),
+      };
+    })()`),
+    {
+      hidden: true,
+      synced: true,
+      focus: true,
+      unique: 1,
+      sidebar: true,
+      aligned: true,
+      buttons: [{ label: 'Close', text: '', square: true, centered: true }],
+    },
+  );
+  assert.deepEqual(
+    await page.evaluate(`(() => {
+      const viewport = document.querySelector('dialog .image-viewport');
+      const frame = viewport.querySelector('.image-content');
+      const start = frame.getBoundingClientRect();
+      const clientX = Math.round(start.left + start.width * 0.3);
+      const clientY = Math.round(start.top + start.height / 2);
+      const wheel = (deltaY, ctrlKey = false) => viewport.dispatchEvent(
+        new WheelEvent('wheel', { clientX, clientY, deltaY, ctrlKey, cancelable: true })
+      );
+      wheel(-120);
+      const zoom = frame.getBoundingClientRect();
+      wheel(-60, true);
+      const pinch = frame.getBoundingClientRect();
+      const scroll = wheel(5) && frame.clientWidth === Math.round(pinch.width);
+      return {
+        larger: zoom.width > start.width && pinch.width > zoom.width,
+        anchored: Math.abs(pinch.left + pinch.width * 0.3 - clientX) < 2,
+        scroll,
+      };
+    })()`),
+    { larger: true, anchored: true, scroll: true },
+  );
+  const left = "document.querySelector('dialog .image-viewport').scrollLeft";
+  const before = await page.evaluate<number>(left);
+  const mouse = (type: string, x: number, y: number) =>
+    page.cdp('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
+  await mouse('mousePressed', 450, 320);
+  await mouse('mouseMoved', 390, 320);
+  await mouse('mouseReleased', 390, 320);
+  assert.ok((await page.evaluate<number>(left)) > before);
+  await mouse('mousePressed', 2, 2);
+  await mouse('mouseReleased', 2, 2);
+  await waitFor(page, "!document.querySelector('dialog')");
+}
+
 async function checkRussianDemo(page: Bun.WebView) {
   await page.cdp('Emulation.clearDeviceMetricsOverride');
   await page.navigate(new URL('../demo/artifact.html', import.meta.url).href);
@@ -56,7 +141,7 @@ async function checkRussianDemo(page: Bun.WebView) {
         contents: get('.report-contents button').textContent,
         progress: get('.reading-progress').getAttribute('aria-label'),
         comparison: get('.compare-difference').textContent,
-        annotations: get('figcaption button').textContent,
+        annotations: get('figcaption input[type=checkbox]').labels[0].textContent,
         diff: [split, diff.textContent],
         status: status.selectedOptions[0].textContent,
         findings: get('.finding-filters output').textContent,
@@ -70,7 +155,7 @@ async function checkRussianDemo(page: Bun.WebView) {
       contents: 'Содержание',
       progress: 'Прогресс чтения',
       comparison: 'Разница',
-      annotations: 'Метки',
+      annotations: 'Аннотации',
       diff: ['В две колонки', 'В одну колонку'],
       status: 'Исправлено',
       findings: '1 / 5',
@@ -382,6 +467,23 @@ try {
         pageScrollsHorizontally: false,
       },
     );
+    await waitFor(page, "document.querySelector('[data-badge]').getBoundingClientRect().width >= 27.9");
+    assert.equal(
+      await page.evaluate(`(() => {
+        document.querySelector('[data-frame="screen"] img').click();
+        const dialog = document.querySelector('dialog');
+        const image = dialog.querySelector('.image-viewport').getBoundingClientRect();
+        const notes = dialog.querySelector('.annotation-list').getBoundingClientRect();
+        const toggle = dialog.querySelector('input[type=checkbox]').getBoundingClientRect();
+        const close = dialog.querySelector('button').getBoundingClientRect();
+        dialog.querySelector('button').click();
+        return toggle.left === image.left && close.right === image.right && close.bottom <= image.top &&
+          toggle.top + toggle.bottom === close.top + close.bottom &&
+          image.bottom <= notes.top && notes.width > 0 && !dialog.open;
+      })()`),
+      true,
+    );
+    await waitFor(page, "!document.querySelector('dialog')");
     await page.cdp('Emulation.setDeviceMetricsOverride', {
       width: 768,
       height: 1024,
@@ -523,12 +625,7 @@ try {
       ),
       true,
     );
-    assert.equal(
-      await page.evaluate(
-        "(()=>{document.querySelector('.image-content img').click();const modal=document.querySelector('dialog[open]');const frame=modal.querySelector('.image-content');const width=frame.clientWidth;modal.querySelectorAll('button')[1].click();const enlarged=frame.clientWidth>width;modal.close();return enlarged})()",
-      ),
-      true,
-    );
+    await checkImageViewer(page);
     assert.equal(
       await page.evaluate(
         "(()=>{document.querySelectorAll('[data-gallery] button')[1].click();return !document.getElementById('node:last').hidden})()",
@@ -536,9 +633,13 @@ try {
       true,
     );
     assert.equal(
-      await page.evaluate(
-        "(()=>{const toggle=document.querySelector('figcaption button');toggle.click();const hidden=document.querySelector('.annotation-overlay').hasAttribute('hidden');toggle.click();return hidden})()",
-      ),
+      await page.evaluate(`(() => {
+        document.querySelector('[data-frame="last"] img').click();
+        const dialog = document.querySelector('dialog[open]');
+        const plain = !dialog.querySelector('aside, input[type=checkbox]');
+        dialog.close();
+        return plain;
+      })()`),
       true,
     );
     assert.equal(

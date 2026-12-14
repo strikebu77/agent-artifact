@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "revision": 13,
+  "revision": 14,
   "root": "root",
   "nodes": {
     "root": {
@@ -59,7 +59,7 @@
     "annotated-screen": {
       "id": "annotated-screen",
       "type": "image",
-      "revision": 9,
+      "revision": 10,
       "children": [
         "format-outline",
         "download-arrow",
@@ -72,7 +72,7 @@
         "title": "Что изменилось на экране",
         "asset": "screen-after-file",
         "alt": "Экран экспорта с двумя форматами и кнопкой «Скачать HTML»",
-        "caption": "Увеличьте экран, чтобы рассмотреть детали. Кнопка «Метки» скрывает и показывает пометки на изображении."
+        "caption": "Нажмите на изображение, чтобы рассмотреть детали. Снимите флажок «Аннотации», чтобы скрыть метки."
       }
     },
     "format-outline": {

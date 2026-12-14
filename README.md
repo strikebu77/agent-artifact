@@ -141,7 +141,7 @@ The HTML design system shares color, typography, and spacing tokens. At the defa
 
 - Reuse `.block` or a `<figure>` for a panel. Use `.row` for wrapping, equal-height blocks. Rows have stable IDs and revisions. Use `artifact schema row` to discover allowed blocks. Column counts are automatic. Comparisons use the same grid. [Layout styles](src/render/html/style.css).
 - Build lists with `reportList` and `listRow`. Report lists, annotations, findings, and video cues share a label column, spacing, and separators. Video adds its interaction styles. [List markup](src/render/html/elements.ts), [list styles](src/render/html/list.css), [video styles](src/render/html/video/style.css).
-- Use native buttons. The default button has a border. Use `data-variant="primary"` or `data-variant="accent"` for emphasis. [Control styles](src/render/html/controls.css).
+- Use native buttons. The default button has a border. Use `data-variant="primary"` or `data-variant="accent"` for emphasis. For icon-only controls, use `.icon-button` for a square target and provide a localized `aria-label`. [Control styles](src/render/html/controls.css).
 
 Each interactive component keeps its `render.ts`, `client.js`, and component styles together. Use `data-*` attributes for JavaScript hooks and register new stylesheets in the HTML page renderer. The Base64 helper streams embedded media. [HTML renderers](src/render/html), [page assembly](src/render/html/page.ts), [media embedding](src/render/html/data-url.ts).
 
@@ -212,11 +212,11 @@ The `donut` chart uses the same single series of nonnegative values as `pie`. Th
 
 ### Media
 
-Select an image with a pointer, Enter or Space to zoom. Escape closes the viewer.
+Select an image with a pointer, Enter or Space to open the viewer. Use the mouse wheel or pinch on a trackpad to zoom around the pointer. Drag or scroll with two fingers to pan. With the image area focused, use `+` and `-` to zoom and `0` to fit. Click outside the viewer, select the × icon or press Escape to return.
 
 - `gallery` contains images with their own captions and notes. HTML offers previous and next controls. Markdown preserves the sequence.
 
-The Annotations control toggles image overlays while keeping their descriptions accessible.
+The Annotations checkbox toggles the image overlay and stays in sync with the viewer. Descriptions remain accessible beside the enlarged image or below it on narrow screens.
 
 Focus an annotation description to isolate its shape. Selecting the shape focuses its description.
 

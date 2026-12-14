@@ -109,10 +109,6 @@ section > section {
 .back-to-top {
   position: fixed;
   inset: auto var(--space-3) var(--space-3) auto;
-  width: var(--control-height);
-  height: var(--control-height);
-  display: grid;
-  place-items: center;
   color: var(--ink);
   background: var(--surface);
   border: 1px solid var(--control-border);

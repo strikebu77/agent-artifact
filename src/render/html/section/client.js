@@ -50,7 +50,7 @@ progress.setAttribute('aria-label', ui.readingProgress);
 document.body.append(progress);
 const back = document.createElement('a');
 back.href = '#' + document.querySelector('main').id;
-back.className = 'back-to-top';
+back.className = 'back-to-top icon-button';
 back.textContent = '↑';
 back.setAttribute('aria-label', ui.backToTop);
 document.body.append(back);
