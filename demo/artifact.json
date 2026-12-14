@@ -1,12 +1,12 @@
 {
   "schemaVersion": 2,
-  "revision": 11,
+  "revision": 13,
   "root": "root",
   "nodes": {
     "root": {
       "id": "root",
       "type": "artifact",
-      "revision": 10,
+      "revision": 11,
       "children": [
         "interface",
         "measurements",
@@ -17,6 +17,7 @@
       "data": {
         "title": "Ревью офлайн-экспорта отчётов",
         "description": "**Предложение** — передавать отчёт одним HTML-файлом. Сравните [старый и новый экраны](#node:compare-export), изучите [замеры](#node:measurements) и проверьте [замечания ревью](#node:review-notes). Интерфейс, ролик и результаты испытаний в этом отчёте демонстрационные.",
+        "lang": "ru",
         "sources": [
           {
             "id": "data-url",
@@ -58,7 +59,7 @@
     "annotated-screen": {
       "id": "annotated-screen",
       "type": "image",
-      "revision": 8,
+      "revision": 9,
       "children": [
         "format-outline",
         "download-arrow",
@@ -71,7 +72,7 @@
         "title": "Что изменилось на экране",
         "asset": "screen-after-file",
         "alt": "Экран экспорта с двумя форматами и кнопкой «Скачать HTML»",
-        "caption": "Увеличьте экран для просмотра деталей. Кнопка Annotations скрывает и возвращает метки."
+        "caption": "Увеличьте экран, чтобы рассмотреть детали. Кнопка «Метки» скрывает и показывает пометки на изображении."
       }
     },
     "format-outline": {
@@ -822,10 +823,10 @@
     "accept-compare": {
       "id": "accept-compare",
       "type": "item",
-      "revision": 3,
+      "revision": 4,
       "children": [],
       "data": {
-        "text": "Проверьте замену кнопки на [новом экране](#node:after). В режиме **Difference** совпадающие с [прежней версией](#node:before) участки чёрные."
+        "text": "Проверьте замену кнопки на [новом экране](#node:after). В режиме «**Разница**» совпадающие с [прежней версией](#node:before) участки чёрные."
       }
     },
     "accept-timeline": {
@@ -840,10 +841,10 @@
     "accept-links": {
       "id": "accept-links",
       "type": "item",
-      "revision": 2,
+      "revision": 3,
       "children": [],
       "data": {
-        "text": "Сравните [строку функции](#code:export-code:5) со [строкой в патче](#diff:export-diff:after:c3JjL2V4cG9ydC1yZXBvcnQudHM:5). Переключите патч в **Split view**."
+        "text": "Сравните [строку функции](#code:export-code:5) со [строкой в патче](#diff:export-diff:after:c3JjL2V4cG9ydC1yZXBvcnQudHM:5). Нажмите «**В две колонки**», чтобы сравнить изменения."
       }
     },
     "stages": {
@@ -1523,14 +1524,14 @@
     "reproduce": {
       "id": "reproduce",
       "type": "section",
-      "revision": 4,
+      "revision": 5,
       "children": [
         "procedure",
         "result"
       ],
       "data": {
         "title": "Как повторить проверку",
-        "description": "Установите CLI `artifact` и скопируйте папку `demo` из репозитория в каталог артефактов. По умолчанию это `.artifacts` в корне проекта."
+        "description": "Установите CLI `artifact`. Из папки `demo` в репозитории скопируйте `artifact.json` и папку `assets` в каталог артефакта. По умолчанию это `.artifacts/demo/` в корне проекта."
       }
     },
     "procedure": {
@@ -1628,19 +1629,19 @@
     "file-html": {
       "id": "file-html",
       "type": "item",
-      "revision": 1,
+      "revision": 2,
       "children": [],
       "data": {
-        "text": "**HTML** — один файл `report.html`."
+        "text": "**HTML** — один файл `exports/artifact.html`."
       }
     },
     "file-md": {
       "id": "file-md",
       "type": "item",
-      "revision": 1,
+      "revision": 2,
       "children": [],
       "data": {
-        "text": "**Markdown** — папку с `index.md` и `assets`."
+        "text": "**Markdown** — папку `exports/markdown/` вместе с `index.md` и `assets/`."
       }
     },
     "offline-tip": {

@@ -39,11 +39,15 @@ export function citations(context: RenderContext, node: DocNode) {
 }
 export function sources(context: RenderContext) {
   if (!context.bibliography.length) return '';
+  const { labels } = context.locale;
   const entries = context.bibliography.map((s) => {
     const links = s.backlinks
-      .map((id, i) => ` <a href="#node:${id}" aria-label="Return to citation ${i + 1}">↩${i + 1}</a>`)
+      .map(
+        (id, i) =>
+          ` <a href="#node:${id}" aria-label="${escape(labels.returnToCitation)} ${i + 1}">↩${i + 1}</a>`,
+      )
       .join('');
     return `<li id="source:${s.id}"><a href="${escape(s.url)}">${escape(s.title)}</a>${links}</li>`;
   });
-  return '<footer><h2>Sources</h2><ol>' + entries.join('') + '</ol></footer>';
+  return `<footer><h2>${escape(labels.sources)}</h2><ol>${entries.join('')}</ol></footer>`;
 }

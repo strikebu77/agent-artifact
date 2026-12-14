@@ -1,4 +1,3 @@
-import { formatValue, metricValues } from './values.ts';
 import { markdownCode, timecode } from '../content.ts';
 import type { DocNode } from '../schema.ts';
 import type { RenderContext } from './context.ts';
@@ -7,10 +6,6 @@ import { referenceLink } from './references.ts';
 
 const plain = (value: string) =>
   value.replace(/\s*\r?\n\s*/g, ' ').replace(/[\\`*_{}[\]<>#!|~&=+.-]/g, '\\$&');
-function cell(value: string | number | null, format: { unit?: string; decimals?: number }) {
-  if (typeof value === 'string') return plain(value);
-  return formatValue(value, format.unit ? plain(format.unit) : undefined, format.decimals);
-}
 const heading = (title: string | undefined, depth: number) =>
   title ? `${'#'.repeat(Math.min(6, depth))} ${plain(title)}\n\n` : '';
 const anchor = (id: string) => `<a id="node:${id}"></a>\n\n`;
@@ -23,6 +18,11 @@ export async function* markdown(
   depth: number,
   comparisonSide?: string,
 ): AsyncGenerator<string> {
+  const { labels, formatValue, metricValues } = context.locale;
+  const cell = (value: string | number | null, format: { unit?: string; decimals?: number }) =>
+    typeof value === 'string'
+      ? plain(value)
+      : formatValue(value, format.unit ? plain(format.unit) : undefined, format.decimals);
   const title = ('title' in node.data ? node.data.title : undefined) ?? comparisonSide;
   yield anchor(node.id);
   const returns = (id: string) =>
@@ -38,14 +38,14 @@ export async function* markdown(
     .map((s) => ` [${s.number}](#source:${s.id})`)
     .join('');
   if (node.type === 'code' || node.type === 'diff') {
-    for (const c of node.data.comments ?? [])
-      yield paragraph(['Line', c.path, c.side, c.line, '—', c.text].filter(Boolean).join(' '));
+    const position = (note: { line: number; endLine?: number; path?: string; side?: 'before' | 'after' }) => {
+      const range = note.endLine ? `${note.line}–${note.endLine}` : String(note.line);
+      const side = note.side ? ` (${labels.diffSide[note.side]})` : '';
+      return range + side + (note.path ? ' · ' + note.path : '');
+    };
+    for (const c of node.data.comments ?? []) yield paragraph(`${labels.line} ${position(c)} — ${c.text}`);
     for (const range of node.data.highlights ?? []) {
-      yield paragraph(
-        ['Highlight', range.path, range.side, range.line + (range.endLine ? '–' + range.endLine : '')]
-          .filter(Boolean)
-          .join(' '),
-      );
+      yield paragraph(`${labels.highlight} ${position(range)}`);
     }
   }
   switch (node.type) {
@@ -54,7 +54,7 @@ export async function* markdown(
       if (node.data.description) yield `${node.data.description}\n\n`;
       for (const child of context.children(node)) yield* markdown(context, child, depth + 1);
       if (node.type === 'artifact' && context.bibliography.length) {
-        yield heading('Sources', 2);
+        yield heading(labels.sources, 2);
         for (const s of context.bibliography) {
           const back = s.backlinks.map((id, i) => ` [↩${i + 1}](#node:${id})`).join('');
           yield `${s.number}. <a id="source:${s.id}"></a>[${plain(s.title)}](<${s.url}>)${back}\n`;
@@ -66,7 +66,7 @@ export async function* markdown(
       break;
     case 'compare':
       for (const [index, image] of context.children(node).entries())
-        yield* markdown(context, image, depth + 1, index ? 'After' : 'Before');
+        yield* markdown(context, image, depth + 1, index ? labels.after : labels.before);
       break;
     case 'metric': {
       const values = metricValues(node.data);
@@ -79,7 +79,7 @@ export async function* markdown(
       break;
     case 'callout': {
       yield '> **' +
-        node.data.kind.toUpperCase() +
+        labels.callout[node.data.kind] +
         '** ' +
         node.data.text.replaceAll('\n', '\n> ') +
         references +
@@ -108,7 +108,7 @@ export async function* markdown(
     }
     case 'checklist': {
       const items = context.children(node).filter((c) => c.type === 'check');
-      yield items.filter((c) => c.data.done).length + ' / ' + items.length + '\n\n';
+      yield context.locale.progress(items.filter((c) => c.data.done).length, items.length) + '\n\n';
       for (const item of items)
         yield `- [${item.data.done ? 'x' : ' '}] <a id="node:${item.id}"></a>${item.data.text.replaceAll('\n', '\n      ')}${returns(item.id)}\n`;
       yield '\n';
@@ -163,7 +163,7 @@ export async function* markdown(
     case 'video': {
       const asset = await context.media(node);
       const relative = await context.assets.media(asset);
-      yield `[${plain(title ?? 'Video')}](${relative})\n\n${paragraph(node.data.caption)}`;
+      yield `[${plain(title ?? labels.video)}](${relative})\n\n${paragraph(node.data.caption)}`;
       for (const entry of context.cues(node)) {
         const { startMs, endMs, description } = entry.data;
         yield `- <a id="node:${entry.id}"></a>${timecode(startMs)}${endMs === undefined ? '' : `–${timecode(endMs)}`} — ${plain(description)}${returns(entry.id)}\n`;
@@ -187,20 +187,26 @@ export async function* markdown(
         yield paragraph(t.label + ' ' + formatValue(t.value, node.data.unit, node.data.decimals));
       const table = node.data.series.flatMap((series) =>
         series.points.map(
-          (point) => `| ${plain(series.name)} | ${plain(String(point.x))} | ${cell(point.y, node.data)} |`,
+          (point) =>
+            `| ${plain(series.name)} | ${plain(formatValue(point.x))} | ${cell(point.y, node.data)} |`,
         ),
       );
       if (table.length)
-        yield `| Series | ${plain(node.data.xLabel ?? 'X')} | ${plain(node.data.yLabel ?? 'Y')} |\n| --- | --- | --- |\n${table.join('\n')}\n\n`;
+        yield `| ${labels.series} | ${plain(node.data.xLabel ?? 'X')} | ${plain(node.data.yLabel ?? 'Y')} |\n| --- | --- | --- |\n${table.join('\n')}\n\n`;
       break;
     }
     case 'findings':
-      if (node.children.length) yield paragraph(context.findingSummary(node));
-      if (!node.children.length) yield 'No findings.\n\n';
+      if (!node.children.length) {
+        yield labels.noFindings + '\n\n';
+        break;
+      }
+      for (const group of context.findingSummary(node)) yield paragraph(group.join(' · '));
       for (const child of context.children(node)) yield* markdown(context, child, depth + 1);
       break;
     case 'finding': {
-      yield `${paragraph(node.data.status)}${paragraph(node.data.severity)}${paragraph(node.data.description)}${paragraph(node.data.recommendation)}`;
+      yield paragraph(labels.finding[node.data.status]);
+      if (node.data.severity) yield paragraph(labels.finding[node.data.severity]);
+      yield paragraph(node.data.description) + paragraph(node.data.recommendation);
       for (const reference of node.data.references) {
         const link = referenceLink(context, reference);
         // Markdown viewers vary in anchor support; keep the path and line readable.

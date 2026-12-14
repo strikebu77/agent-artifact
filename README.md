@@ -1,6 +1,6 @@
 # agent-artifact
 
-A JSON-first CLI for agents to create, edit and export portable reports. An artifact directory contains `artifact.json` and immutable originals in `assets/`. It can be tracked in Git. Ignore `.artifact-cache/` if the directory sits outside this repository.
+A JSON-first CLI for agents to create, edit and export portable artifacts. An artifact directory contains `artifact.json` and immutable originals in `assets/`. It can be tracked in Git. Ignore `.artifact-cache/` if the directory sits outside this repository.
 
 ## Build and test
 
@@ -37,7 +37,9 @@ Run `bun run check`, `bun test`, or `bun run build` in the shell. Rebuild the im
 
 ## Runnable examples
 
-Download the [complete offline demo](demo/report.html) and open it in a browser to explore every block in one Russian-language review. The [manifest](demo/artifact.json) shows how the blocks, media and references fit together.
+Download the [complete offline demo](demo/artifact.html) and open it in a browser to explore every block in one Russian-language review. The [manifest](demo/artifact.json) shows how the blocks, media and references fit together.
+
+To rebuild the demo, copy `demo/artifact.json` and `demo/assets/` into a fresh `demo/` directory in your artifact storage (by default, `.artifacts/demo/`). Run `artifact export demo --format html` to write `exports/artifact.html` inside that directory.
 
 Each example includes an offline preview, a tree, a batch and commands to reproduce both exports. Run them from the repository root.
 
@@ -75,7 +77,7 @@ artifact export release-review --format html
 artifact export release-review --format md
 ```
 
-By default, `export` writes `exports/report.html` or `exports/markdown/index.md` within the artifact. Use `--out` to set the HTML file path or Markdown directory. Export returns the absolute output path in JSON, including the entry file path for Markdown.
+By default, `export` writes `exports/artifact.html` or `exports/markdown/index.md` within the artifact. Use `--out` to set the HTML file path or Markdown directory. Relative `--out` paths start in the working directory. Export returns the absolute output path in JSON, including the entry file path for Markdown.
 
 When updating a Markdown export, the CLI removes obsolete generated media linked by the previous `index.md` after the new index is in place. Unrelated files in the destination are preserved. The byte count and `--max-size` cover the index and its exported assets.
 
@@ -90,6 +92,24 @@ Schema version 2 starts with an `artifact` root containing only titled sections.
 `validate` checks the manifest, document structure, export requirements such as complete image comparisons, internal references, and the size and SHA-256 of every registered original. Inline links to built-in `#node:`, `#code:`, and `#diff:` anchors are checked locally. A valid artifact returns its `revision` and an empty `issues` array. If validation finds problems in a readable manifest, it exits with code `1` and puts the revision and issue list under `error` with code `VALIDATION_FAILED`. Missing or unparseable manifests use the usual structured read or schema errors. Validation runs offline without rendering, decoding media, or creating output files.
 
 Exports verify originals even when a converted copy is cached. Importing the same bytes checks the existing original before deduplicating. On `ASSET_CORRUPT`, the CLI keeps the damaged file intact. Move it aside and restore the correct bytes at the reported path or import a verified copy under a fresh asset ID.
+
+### Document language
+
+Set the language once with `create --lang`. The CLI stores the canonical tag in the root node's optional `data.lang` field. Use the root revision from `get` or `outline` to change it. For a newly created artifact the root revision is 1.
+
+```sh
+artifact create guide --title 'Руководство' --lang ru
+artifact get guide --id root --field lang
+artifact update guide --id root --if-revision 1 --field lang --value ru-RU
+artifact export guide --format html
+artifact export guide --format md
+```
+
+Language tags follow `Intl.getCanonicalLocales`. For example, `pt-br` becomes `pt-BR` and `ru_RU` is rejected. Without `lang`, both exports use `en`. Use `update` with `--field lang --unset` and the current root revision to restore that default. Existing v2 files need no migration. Older CLI builds with a strict schema may reject a manifest that includes `lang`.
+
+HTML sets `<html lang>` to the full tag. Russian tags such as `ru` and `ru-RU` select Russian controls, accessibility labels and generated text in HTML and Markdown. Other languages use English labels. Metrics, numeric table cells and charts use the requested locale for number formatting. For example, `de-DE` uses English labels and displays `1234.5` as `1.234,5`. Table search and sorting use the document language.
+
+The CLI preserves author text, units, code, identifiers and timecodes. Use `add … code --language` to select syntax highlighting independently.
 
 ### Batches
 
@@ -150,7 +170,7 @@ Create a row like any other node. Address it by ID when adding, reordering or mo
 
 ### Data and summaries
 
-Use `artifact add report <type> --parent <section> --data '{...}'` or pass the same fields as `data` in an apply operation. Every type is available through `artifact schema <type>`.
+Use `artifact add <artifact-id> <type> --parent <section> --data '{...}'` or pass the same fields as `data` in an apply operation. Every type is available through `artifact schema <type>`.
 
 - `metric` takes a title, numeric value and optional baseline, unit and decimals (0–10). The signed change uses the original unit.
 

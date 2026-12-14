@@ -35,7 +35,7 @@ test('export protects originals and the manifest through filesystem aliases', as
   await blocked(manifest);
   await blocked(join(alias, 'artifact.json'));
   await blocked(join(folder, 'hardlink'));
-  await blocked(join(alias, 'assets', 'new', 'report.html'));
+  await blocked(join(alias, 'assets', 'new', 'artifact.html'));
   await blocked(join(folder, 'cache', 'nested'), 'md');
   await blocked(alias, 'md');
   const otherCase = join(root, 'Artifact.json');
@@ -131,7 +131,7 @@ test('HTML embeds a deterministic favicon for the exported report version', asyn
     return svg;
   }
 
-  const original = await exportIcon('report.html');
+  const original = await exportIcon('artifact.html');
   expect(original).toMatch(/^<svg\b[^>]*viewBox="0 0 9 9"[^>]*>.*<\/svg>$/);
   expect([...original.matchAll(/<g transform="translate\(([^)]+)\)"/g)].map(([, offset]) => offset)).toEqual([
     '0 0',
@@ -148,12 +148,12 @@ test('HTML embeds a deterministic favicon for the exported report version', asyn
   expect(original.match(/<(?:rect|circle)\b[^>]* class="report-icon-shape"\/><\/g>/g)).toHaveLength(9);
   expect(await exportIcon('copy.html')).toBe(original);
   await client.ok(['add', artifactId, 'section', '--id', 'notes', '--title', 'New notes']);
-  expect(await exportIcon('report.html')).not.toBe(original);
+  expect(await exportIcon('artifact.html')).not.toBe(original);
 });
 
 test('HTML contents follow the section hierarchy and link to stable section IDs', async () => {
   const artifactId = 'source';
-  const out = join(folder, 'report.html');
+  const out = join(folder, 'artifact.html');
   await client.ok(['create', artifactId, '--title', 'Report']);
   await client.ok(['export', artifactId, '--format', 'html', '--out', out]);
   expect(await Bun.file(out).text()).not.toContain('<nav');

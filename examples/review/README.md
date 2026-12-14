@@ -1,6 +1,6 @@
 # Review of the export size check
 
-[Offline preview](report.html) · [Batch operations](apply.json)
+[Offline preview](artifact.html) · [Batch operations](apply.json)
 
 ```text
 section  Review findings

@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "type": "module",
   "license": "MIT",
-  "description": "Build and edit portable reports through a JSON-first CLI for agents",
+  "description": "Create, edit and export portable artifacts through a JSON-first CLI for agents",
   "bin": {
     "artifact": "./src/cli.ts"
   },

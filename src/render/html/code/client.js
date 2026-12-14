@@ -1,3 +1,4 @@
+/* global ui */
 class ArtifactCode extends HTMLElement {
   connectedCallback() {
     const button = this.querySelector('[data-copy-code]');
@@ -8,7 +9,7 @@ class ArtifactCode extends HTMLElement {
       const text = JSON.parse(source.textContent);
       try {
         await navigator.clipboard.writeText(text);
-        button.textContent = 'Copied';
+        button.textContent = ui.copied;
       } catch {
         // Some offline contexts restrict the clipboard API.
         const selection = document.createElement('textarea');
@@ -17,7 +18,7 @@ class ArtifactCode extends HTMLElement {
         selection.select();
         const copied = document.execCommand('copy');
         selection.remove();
-        button.textContent = copied ? 'Copied' : 'Copy unavailable';
+        button.textContent = copied ? ui.copied : ui.copyUnavailable;
       }
     });
   }

@@ -42,38 +42,40 @@ const styles = [
   mermaidStyle,
   findingsStyle,
 ].join('\n');
-const script = inlineScript(
-  [
-    chartClient,
-    tableClient,
-    sectionClient,
-    tabsClient,
-    imageClient,
-    diffClient,
-    findingsClient,
-    videoClient,
-    compareClient,
-    codeClient,
-  ].join('\n'),
-);
-
-const contentSecurityPolicy = [
-  "default-src 'none'",
-  'img-src data:',
-  'media-src data:',
-  'font-src data:',
-  script.directive,
-  "style-src 'unsafe-inline'",
-].join('; ');
+const clients = [
+  chartClient,
+  tableClient,
+  sectionClient,
+  tabsClient,
+  imageClient,
+  diffClient,
+  findingsClient,
+  videoClient,
+  compareClient,
+  codeClient,
+].join('\n');
 
 export async function* renderHtml(context: RenderContext) {
   await using diagrams = new MermaidRenderer();
+  const { lang, labels } = context.locale;
+  const { controls, before, after, finding } = labels;
+  const script = inlineScript(
+    `const ui = ${JSON.stringify({ ...controls, before, after, finding })};\n${clients}`,
+  );
+  const contentSecurityPolicy = [
+    "default-src 'none'",
+    'img-src data:',
+    'media-src data:',
+    'font-src data:',
+    script.directive,
+    "style-src 'unsafe-inline'",
+  ].join('; ');
   const root = context.doc.nodes[context.doc.root]!;
   const title = root.type === 'artifact' ? root.data.title : 'Artifact';
   const icon = renderReportIcon(context.doc);
   const favicon = `data:image/svg+xml;base64,${Buffer.from(icon).toString('base64')}`;
   yield [
-    '<!doctype html><html lang="en"><head>',
+    `<!doctype html><html lang="${escape(lang)}"><head>`,
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     `<meta http-equiv="Content-Security-Policy" content="${contentSecurityPolicy}">`,

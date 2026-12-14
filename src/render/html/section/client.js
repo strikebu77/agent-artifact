@@ -1,3 +1,4 @@
+/* global ui */
 for (const block of document.querySelectorAll('main [id^="node:"]')) {
   const title = block.querySelector(':scope > :is(h2,h3,h4,h5,h6)');
   if (!title) continue;
@@ -45,13 +46,13 @@ if (contents) {
 
 const progress = document.createElement('progress');
 progress.className = 'reading-progress';
-progress.setAttribute('aria-label', 'Reading progress');
+progress.setAttribute('aria-label', ui.readingProgress);
 document.body.append(progress);
 const back = document.createElement('a');
 back.href = '#' + document.querySelector('main').id;
 back.className = 'back-to-top';
 back.textContent = '↑';
-back.setAttribute('aria-label', 'Back to top');
+back.setAttribute('aria-label', ui.backToTop);
 document.body.append(back);
 function updateReadingPosition() {
   const length = document.documentElement.scrollHeight - innerHeight;

@@ -3,9 +3,11 @@ import type { NodeType, Operation } from '../src/schema.ts';
 import { renderContext } from '../src/render/context.ts';
 import { renderHtml } from '../src/render/html/page.ts';
 import { markdown } from '../src/render/markdown.ts';
-import { formatValue, metricValues } from '../src/render/values.ts';
+import { numberFormats } from '../src/render/values.ts';
 import { expect, test } from 'bun:test';
 import { childrenOf, documentSchema, fields } from '../src/schema.ts';
+
+const { formatValue, metricValues } = numberFormats('en');
 
 async function render(
   type: NodeType,

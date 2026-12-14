@@ -3,6 +3,7 @@ import { highlightedLines } from './code/highlight.ts';
 import { diffAnchor, escape } from '../../content.ts';
 import type { DocNode } from '../../schema.ts';
 import type { RenderContext } from '../context.ts';
+import type { Labels } from '../locale.ts';
 import { heading, nodeIdAttribute } from './elements.ts';
 
 type Diff = Extract<DocNode, { type: 'diff' }>;
@@ -31,9 +32,9 @@ function renderHunk(node: Diff, file: PatchFile, hunk: PatchFile['hunks'][number
   return `<span class="source-line diff-head">${range}</span>${lines.join('')}`;
 }
 
-function renderFile(node: Diff, file: PatchFile) {
+function renderFile(node: Diff, file: PatchFile, labels: Labels) {
   const names = [file.before, file.after].filter((path) => path && path !== '/dev/null');
-  const title = [...new Set(names)].join(' → ') || 'Patch';
+  const title = [...new Set(names)].join(' → ') || labels.patch;
   const hunks = file.hunks.map((hunk) => renderHunk(node, file, hunk)).join('');
   const lastLine = file.hunks.reduce(
     (last, hunk) => Math.max(last, hunk.oldStart + hunk.oldLines - 1, hunk.newStart + hunk.newLines - 1),
@@ -43,13 +44,13 @@ function renderFile(node: Diff, file: PatchFile) {
   const code = hunks
     ? `<pre class="code-view" tabindex="0" style="--line-number-digits:${digits}"><code>${hunks}</code></pre>`
     : '';
-  return `<details open class="diff-file"><summary class="diff-path">${escape(title)} <small>(${file.status})</small></summary>${code}</details>`;
+  return `<details open class="diff-file"><summary class="diff-path"><span>${escape(title)} <small>(${escape(labels.file[file.status])})</small></span></summary>${code}</details>`;
 }
 
 export function renderDiff(context: RenderContext, node: Diff, depth: number) {
   const files = context.content
     .patch(node)
-    .map((file) => renderFile(node, file))
+    .map((file) => renderFile(node, file, context.locale.labels))
     .join('');
   return `<div ${nodeIdAttribute(node)} class="block">${heading(node.data.title, depth)}${files}</div>`;
 }

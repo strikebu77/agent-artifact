@@ -1,6 +1,6 @@
 # Sharing an offline report
 
-[Offline preview](report.html) · [Batch operations](apply.json)
+[Offline preview](artifact.html) · [Batch operations](apply.json)
 
 ```text
 section  What gets lost during handoff?

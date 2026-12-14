@@ -1,6 +1,6 @@
 # Choosing a report format
 
-[Offline preview](report.html) · [Batch operations](apply.json)
+[Offline preview](artifact.html) · [Batch operations](apply.json)
 
 ```text
 section  Decision

@@ -1,4 +1,5 @@
 import type { PreparedAsset } from '../../../media.ts';
+import { escape } from '../../../content.ts';
 import type { DocNode } from '../../../schema.ts';
 import type { RenderContext } from '../../context.ts';
 import { heading, nodeIdAttribute } from '../elements.ts';
@@ -7,13 +8,14 @@ import { imageCaption, imageFrame, renderImage } from '../image.ts';
 type Compare = Extract<DocNode, { type: 'compare' }>;
 
 export async function* renderComparison(context: RenderContext, node: Compare, depth: number) {
+  const { labels } = context.locale;
   const images = context.children(node).filter((item) => item.type === 'image');
   const assets = await Promise.all(images.map((image) => context.media(image, true)));
   const frames = images.map((image, index) => ({
     image,
     asset: assets[index]!,
     annotations: context.annotations(image),
-    title: image.data.title ?? (index ? 'After' : 'Before'),
+    title: image.data.title ?? (index ? labels.after : labels.before),
   }));
   const [before, after] = assets;
   const aspectRatio = (asset: PreparedAsset) => asset.width / asset.height;
@@ -26,7 +28,7 @@ export async function* renderComparison(context: RenderContext, node: Compare, d
     for (const { image, asset, annotations } of frames) yield* imageFrame(image, asset, annotations);
     yield [
       '</div>',
-      '<label data-compare-controls hidden>Comparison position ',
+      `<label data-compare-controls hidden>${escape(labels.comparisonPosition)} `,
       '<input data-compare-slider type="range" min="0" max="100" value="50"></label>',
       '<div class="row compare-frames compare-captions">',
     ].join('');

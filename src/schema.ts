@@ -5,6 +5,16 @@ export const id = z
   .regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$/)
   .refine((value) => !['__proto__', 'constructor', 'prototype'].includes(value));
 const label = z.string().trim().min(1);
+const languageTag = label
+  .transform((value, context) => {
+    try {
+      return Intl.getCanonicalLocales(value)[0]!;
+    } catch {
+      context.addIssue({ code: 'custom', message: 'Expected a language tag such as ru or pt-BR.' });
+      return z.NEVER;
+    }
+  })
+  .describe('Document language tag, e.g. ru or pt-BR. Defaults to en on export.');
 const revision = z.int().positive();
 const coordinate = z.number().min(0).max(1);
 const point = z.tuple([coordinate, coordinate]);
@@ -48,6 +58,7 @@ export const fields = {
   artifact: z.strictObject({
     title: label,
     description: label.optional(),
+    lang: languageTag.optional(),
     sources: z.array(source).optional(),
   }),
   section: z.strictObject({ title: label, description: label.optional() }),

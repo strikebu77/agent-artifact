@@ -1,3 +1,4 @@
+/* global ui */
 class ArtifactCompare extends HTMLElement {
   connectedCallback() {
     if (this.classList.contains('is-slider')) return;
@@ -11,9 +12,9 @@ class ArtifactCompare extends HTMLElement {
     toolbar.className = 'compare-tools';
     frames.after(toolbar);
     for (const [text, position] of [
-      ['Before', 100],
-      ['Split', 50],
-      ['After', 0],
+      [ui.before, 100],
+      [ui.split, 50],
+      [ui.after, 0],
     ]) {
       const button = document.createElement('button');
       button.type = 'button';
@@ -34,7 +35,7 @@ class ArtifactCompare extends HTMLElement {
     const difference = document.createElement('button');
     difference.type = 'button';
     difference.className = 'compare-difference';
-    difference.textContent = 'Difference';
+    difference.textContent = ui.difference;
     difference.setAttribute('aria-pressed', 'false');
     function setDifference(enabled) {
       frames.classList.toggle('difference', enabled);
@@ -82,7 +83,7 @@ for (const frames of document.querySelectorAll('.compare-images')) {
   const zoom = document.createElement('button');
   zoom.type = 'button';
   zoom.className = 'compare-zoom';
-  zoom.textContent = 'Zoom ×2';
+  zoom.textContent = ui.zoomTwice;
   zoom.setAttribute('aria-pressed', 'false');
   zoom.onclick = () => {
     const enlarged = viewport.classList.toggle('enlarged');

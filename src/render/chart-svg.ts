@@ -1,4 +1,5 @@
-import { formatValue } from './values.ts';
+import { localeFor } from './locale.ts';
+import type { Locale } from './locale.ts';
 import { escape } from '../content.ts';
 import type { DocNode } from '../schema.ts';
 
@@ -14,15 +15,9 @@ const width = 680,
 const color = (theme: typeof defaultTheme, index: number) => theme.series[index % theme.series.length]!;
 const label = (x: number, y: number, text: string, anchor = 'middle') =>
   `<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="12">${escape(text)}</text>`;
-const decimal = new Intl.NumberFormat('en', { maximumSignificantDigits: 4 });
-const scientific = new Intl.NumberFormat('en', { maximumSignificantDigits: 4, notation: 'scientific' });
-function tick(value: number) {
-  const magnitude = Math.abs(value);
-  return (magnitude >= 1e7 || (magnitude > 0 && magnitude < 1e-4) ? scientific : decimal).format(value);
-}
 type Chart = Extract<DocNode, { type: 'chart' }>['data'];
 
-function pie(chart: Chart, theme: typeof defaultTheme): string {
+function pie(chart: Chart, theme: typeof defaultTheme, { formatValue }: Locale): string {
   const points = chart.series[0]?.points.filter((point) => point.y !== null && point.y > 0) ?? [];
   const max = points.reduce((largest, point) => Math.max(largest, point.y!), 0);
   const total = points.reduce((sum, point) => sum + point.y! / max, 0);
@@ -37,7 +32,7 @@ function pie(chart: Chart, theme: typeof defaultTheme): string {
           ? `<circle cx="${width / 2}" cy="${height / 2}" r="125"`
           : `<path d="M ${width / 2} ${height / 2} L ${start} A 125 125 0 ${next - angle > Math.PI ? 1 : 0} 1 ${end} Z"`;
       angle = next;
-      return `${shape} data-series="${index}" fill="${color(theme, index)}" stroke="${theme.surface}" stroke-width="2"><title>${escape(String(point.x))}: ${escape(formatValue(point.y, chart.unit, chart.decimals))}</title>${points.length === 1 ? '</circle>' : '</path>'}`;
+      return `${shape} data-series="${index}" fill="${color(theme, index)}" stroke="${theme.surface}" stroke-width="2"><title>${escape(formatValue(point.x))}: ${escape(formatValue(point.y, chart.unit, chart.decimals))}</title>${points.length === 1 ? '</circle>' : '</path>'}`;
     })
     .join('');
 }
@@ -65,7 +60,11 @@ function numericTicks(low: number, high: number) {
   return [...new Set(values)];
 }
 
-function cartesian(chart: Chart, theme: typeof defaultTheme): string {
+function cartesian(
+  chart: Chart,
+  theme: typeof defaultTheme,
+  { formatValue, tick, pointSeparator }: Locale,
+): string {
   const left = 75,
     right = 26,
     top = 23,
@@ -105,6 +104,11 @@ function cartesian(chart: Chart, theme: typeof defaultTheme): string {
   const series = chart.series
     .map((series, index) => {
       const fill = color(theme, index);
+      const pointTitle = (point: (typeof series.points)[number]) => {
+        const values =
+          formatValue(point.x) + pointSeparator + formatValue(point.y, chart.unit, chart.decimals);
+        return `<title>${escape(series.name + ': ' + values)}</title>`;
+      };
       const groupWidth = (w / keys.length) * 0.78;
       const barWidth = groupWidth / chart.series.length;
       const ordered = categorical
@@ -135,7 +139,7 @@ function cartesian(chart: Chart, theme: typeof defaultTheme): string {
             .map((point) =>
               point.y === null
                 ? ''
-                : `<circle cx="${x(point.x)}" cy="${y(point.y)}" r="3" fill="${fill}"><title>${escape(`${series.name}: ${point.x}, ${formatValue(point.y, chart.unit, chart.decimals)}`)}</title></circle>`,
+                : `<circle cx="${x(point.x)}" cy="${y(point.y)}" r="3" fill="${fill}">${pointTitle(point)}</circle>`,
             )
             .join('')
         );
@@ -143,7 +147,7 @@ function cartesian(chart: Chart, theme: typeof defaultTheme): string {
       return ordered
         .map((point) => {
           if (point.y === null) return '';
-          const title = `<title>${escape(`${series.name}: ${point.x}, ${formatValue(point.y, chart.unit, chart.decimals)}`)}</title>`;
+          const title = pointTitle(point);
           if (chart.kind === 'scatter')
             return `<circle cx="${x(point.x)}" cy="${y(point.y)}" r="4" fill="${fill}">${title}</circle>`;
           const offset = x(point.x) - groupWidth / 2 + index * barWidth;
@@ -170,21 +174,21 @@ function cartesian(chart: Chart, theme: typeof defaultTheme): string {
   );
 }
 
-export function chartSvg(chart: Chart, theme = defaultTheme) {
+export function chartSvg(chart: Chart, locale = localeFor(), theme = defaultTheme) {
   const hasData = chart.series.some((series) =>
     series.points.some(
       (point) => point.y !== null && ((chart.kind !== 'pie' && chart.kind !== 'donut') || point.y > 0),
     ),
   );
   const body = !hasData
-    ? label(width / 2, height / 2, 'No data')
+    ? label(width / 2, height / 2, locale.labels.noData)
     : chart.kind === 'pie' || chart.kind === 'donut'
-      ? pie(chart, theme) +
+      ? pie(chart, theme, locale) +
         (chart.kind === 'donut'
           ? `<circle cx="${width / 2}" cy="${height / 2}" r="70" fill="${theme.surface}"/>`
           : '')
-      : cartesian(chart, theme);
-  const entries = hasData ? chartLegend(chart, theme) : [];
+      : cartesian(chart, theme, locale);
+  const entries = hasData ? chartLegend(chart, theme, locale) : [];
   const totalHeight = height + 40 + Math.ceil(entries.length / 2) * 36;
   const legend = entries
     .map((item, index) => {
@@ -193,15 +197,15 @@ export function chartSvg(chart: Chart, theme = defaultTheme) {
       return `<g data-legend="${index}" aria-label="${escape(item.name)}"><rect x="${x}" y="${y}" width="11" height="11" rx="${theme.legendRadius}" fill="${item.color}"/>${label(x + 16, y + 10, item.name.slice(0, 21), 'start')}</g>`;
     })
     .join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" role="img" viewBox="-50 -10 ${width + 80} ${totalHeight}" font-family="system-ui,sans-serif" fill="${theme.ink}"><title>${escape(chart.title)}</title><desc>${escape(chart.description)}</desc><rect x="-50" y="-10" width="100%" height="100%" fill="${theme.surface}"/>${body}${legend}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" lang="${escape(locale.lang)}" role="img" viewBox="-50 -10 ${width + 80} ${totalHeight}" font-family="system-ui,sans-serif" fill="${theme.ink}"><title>${escape(chart.title)}</title><desc>${escape(chart.description)}</desc><rect x="-50" y="-10" width="100%" height="100%" fill="${theme.surface}"/>${body}${legend}</svg>`;
 }
 
-function chartLegend(chart: Chart, theme: typeof defaultTheme) {
+function chartLegend(chart: Chart, theme: typeof defaultTheme, { formatValue }: Locale) {
   const names =
     chart.kind === 'pie' || chart.kind === 'donut'
       ? (chart.series[0]?.points
           .filter((point) => point.y !== null && point.y > 0)
-          .map((point) => String(point.x)) ?? [])
+          .map((point) => formatValue(point.x)) ?? [])
       : chart.series.map((series) => series.name);
   return names.map((name, index) => ({ name, color: color(theme, index) }));
 }

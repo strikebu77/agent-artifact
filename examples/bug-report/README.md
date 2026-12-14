@@ -1,6 +1,6 @@
 # Export progress appears stalled
 
-[Offline preview](report.html) · [Batch operations](apply.json)
+[Offline preview](artifact.html) · [Batch operations](apply.json)
 
 ```text
 section  Reproduction

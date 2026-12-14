@@ -35,6 +35,54 @@ function stubClipboard() {
   };
 }
 
+async function checkRussianDemo(page: Bun.WebView) {
+  await page.cdp('Emulation.clearDeviceMetricsOverride');
+  await page.navigate(new URL('../demo/artifact.html', import.meta.url).href);
+  assert.deepEqual(
+    await page.evaluate(`(() => {
+      const get = selector => document.querySelector(selector);
+      const status = get('select[aria-label="Фильтр по статусу"]');
+      status.value = 'fixed';
+      status.dispatchEvent(new Event('change', { bubbles: true }));
+      const diff = get('.diff-file button');
+      const split = diff.textContent;
+      diff.click();
+      get('[data-table] th:nth-child(3) button').click();
+      const search = get('[data-table] input');
+      search.value = '2,1';
+      search.dispatchEvent(new Event('input'));
+      return {
+        lang: document.documentElement.lang,
+        contents: get('.report-contents button').textContent,
+        progress: get('.reading-progress').getAttribute('aria-label'),
+        comparison: get('.compare-difference').textContent,
+        annotations: get('figcaption button').textContent,
+        diff: [split, diff.textContent],
+        status: status.selectedOptions[0].textContent,
+        findings: get('.finding-filters output').textContent,
+        first: get('[data-table] tbody td:nth-child(3)').textContent,
+        matching: document.querySelectorAll('[data-table] tbody tr:not([hidden])').length,
+        fits: document.documentElement.scrollWidth <= innerWidth,
+      };
+    })()`),
+    {
+      lang: 'ru',
+      contents: 'Содержание',
+      progress: 'Прогресс чтения',
+      comparison: 'Разница',
+      annotations: 'Метки',
+      diff: ['В две колонки', 'В одну колонку'],
+      status: 'Исправлено',
+      findings: '1 / 5',
+      first: '2,0 с',
+      matching: 2,
+      fits: true,
+    },
+  );
+  await page.evaluate("document.querySelector('[data-copy-code]').click()");
+  await waitFor(page, "document.querySelector('[data-copy-code]').textContent === 'Скопировано'");
+}
+
 const folder = await directory();
 const { ok } = artifactCli(folder);
 try {
@@ -546,6 +594,7 @@ try {
       page,
       "document.getElementById('node:closed').open&&!document.getElementById('node:two').hidden",
     );
+    await checkRussianDemo(page);
     assert.deepEqual(remote, []);
     assert.deepEqual(errors, []);
     console.log('Chromium offline export passed');

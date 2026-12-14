@@ -1,3 +1,4 @@
+/* global ui */
 function splitPatch(unified) {
   const split = document.createElement('code');
   split.className = 'split-patch';
@@ -37,7 +38,7 @@ for (const file of document.querySelectorAll('.diff-file')) {
   if (!unified) continue;
   const control = document.createElement('button');
   control.type = 'button';
-  control.textContent = 'Split view';
+  control.textContent = ui.splitView;
   control.setAttribute('aria-pressed', 'false');
   file.querySelector('pre').before(control);
   let split;
@@ -47,6 +48,6 @@ for (const file of document.querySelectorAll('.diff-file')) {
     if (useSplit) unified.replaceWith(split);
     else split.replaceWith(unified);
     control.setAttribute('aria-pressed', String(useSplit));
-    control.textContent = useSplit ? 'Unified view' : 'Split view';
+    control.textContent = useSplit ? ui.unifiedView : ui.splitView;
   };
 }

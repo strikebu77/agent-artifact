@@ -6,6 +6,7 @@ import { atomicFile } from '../store.ts';
 import { annotationShapes, rasterOverlay } from './annotation.ts';
 import type { Annotation } from './annotation.ts';
 import { chartSvg } from './chart-svg.ts';
+import type { Locale } from './locale.ts';
 
 export type MarkdownAssets = ReturnType<typeof markdownAssets>;
 
@@ -88,7 +89,7 @@ async function annotatedImage(root: string, asset: PreparedAsset, annotations: A
   await atomicFile(cached, (temporary) => copyFile(path, temporary)).catch(() => {});
 }
 
-export function markdownAssets(root: string, directory: string) {
+export function markdownAssets(root: string, directory: string, locale: Locale) {
   const files = new Set<string>();
 
   async function media(asset: PreparedAsset, annotations: Annotation[] = []) {
@@ -106,7 +107,7 @@ export function markdownAssets(root: string, directory: string) {
   }
 
   async function chart(data: Parameters<typeof chartSvg>[0]) {
-    const svg = chartSvg(data);
+    const svg = chartSvg(data, locale);
     const digest = new Bun.CryptoHasher('sha256').update(svg).digest('hex');
     const relative = `assets/${digest}.svg`;
     if (!files.has(relative)) {

@@ -1,4 +1,4 @@
-import { formatValue } from '../values.ts';
+import type { Locale } from '../locale.ts';
 import { escape } from '../../content.ts';
 import type { DocNode } from '../../schema.ts';
 import { chartSvg } from '../chart-svg.ts';
@@ -21,13 +21,13 @@ const theme = {
   legendRadius: 0,
 };
 
-function dataTable(data: Chart['data']) {
+function dataTable(data: Chart['data'], { labels, formatValue }: Locale) {
   const numericX = data.series.every((series) => series.points.every((point) => typeof point.x === 'number'));
   const xAttributes = numericX ? ' data-numeric' : '';
   const rows = data.series.flatMap((series) => {
     const name = escape(series.name);
     return series.points.map((point) => {
-      const x = escape(String(point.x));
+      const x = escape(formatValue(point.x));
       const y = escape(formatValue(point.y, data.unit, data.decimals));
       return `<tr><td>${name}</td><td${xAttributes}>${x}</td><td data-numeric>${y}</td></tr>`;
     });
@@ -37,21 +37,21 @@ function dataTable(data: Chart['data']) {
   const x = escape(data.xLabel ?? 'X');
   const y = escape(data.yLabel ?? 'Y');
   return [
-    '<details><summary>Data</summary>',
+    `<details><summary>${escape(labels.data)}</summary>`,
     '<div class="scroll" tabindex="0"><table>',
-    `<thead><tr><th scope="col">Series</th><th scope="col"${xAttributes}>${x}</th><th scope="col" data-numeric>${y}</th></tr></thead>`,
+    `<thead><tr><th scope="col">${escape(labels.series)}</th><th scope="col"${xAttributes}>${x}</th><th scope="col" data-numeric>${y}</th></tr></thead>`,
     `<tbody>${rows.join('')}</tbody>`,
     '</table></div></details>',
   ].join('');
 }
 
-export function renderChart(node: Chart, depth: number) {
+export function renderChart(node: Chart, depth: number, locale: Locale) {
   return [
     `<figure ${nodeIdAttribute(node)}>`,
     heading(node.data.title, depth),
-    `<div class="scroll chart-plot" tabindex="0">${chartSvg(node.data, theme)}</div>`,
+    `<div class="scroll chart-plot" tabindex="0">${chartSvg(node.data, locale, theme)}</div>`,
     `<figcaption>${escape(node.data.description)}</figcaption>`,
-    dataTable(node.data),
+    dataTable(node.data, locale),
     '</figure>',
   ].join('');
 }

@@ -11,6 +11,7 @@ import type { Document, NodeType, Operation } from './schema.ts';
 import { applyOperations, createArtifact, readDocument } from './store.ts';
 import { millis } from './content.ts';
 
+const defaultExportPaths = { html: 'exports/artifact.html', md: 'exports/markdown' };
 const output = (value: unknown) => console.log(JSON.stringify(value));
 const stdin = () => {
   if (process.stdin.isTTY) throw new ArtifactError('INPUT_REQUIRED', 'Pipe input to stdin or pass a file.');
@@ -43,6 +44,7 @@ function outline(doc: Document, id: string, depth: number): unknown {
     revision: node.revision,
     type: node.type,
     title,
+    lang: node.type === 'artifact' ? node.data.lang : undefined,
     preview: preview?.slice(0, 100),
     childCount: node.children.length,
     ...(depth > 0 && node.children.length
@@ -75,7 +77,7 @@ function configureAddOptions(command: Command) {
   property('--text <text>');
   property('--caption <text>');
   property('--alt <text>');
-  property('--language <language>');
+  property('--language <language>', 'Programming language for code highlighting.');
   property('--path <path>');
   property('--first-line <line>', 'Original first line', integer);
   command
@@ -240,10 +242,11 @@ export async function run(args: string[]): Promise<unknown> {
     .description('Create an artifact with the given ID.')
     .option('--title <title>')
     .option('--description <text>')
-    .action(async (id: string, options: { title?: string; description?: string }) => {
+    .option('--lang <tag>', 'Document language, e.g. ru or pt-BR. Defaults to en on export.')
+    .action(async (id: string, options: { title?: string; description?: string; lang?: string }) => {
       const path = await artifactDirectory(id);
       result = {
-        ...(await createArtifact(path, options.title ?? id, options.description)),
+        ...(await createArtifact(path, options.title ?? id, options.description, options.lang)),
         artifactId: id,
         path,
       };
@@ -411,14 +414,17 @@ export async function run(args: string[]): Promise<unknown> {
   program
     .command('export <artifact-id>')
     .description('Write one offline HTML file or a Markdown directory.')
-    .requiredOption('--format <format>')
-    .option('--out <path>', 'Output path. Defaults to the artifact exports directory.')
+    .requiredOption('--format <format>', 'Choose html or md.')
+    .option(
+      '--out <path>',
+      `Override the artifact's default HTML file (${defaultExportPaths.html}) or Markdown directory (${defaultExportPaths.md}).`,
+    )
     .option('--max-size <bytes>', 'Optional output limit in bytes', integer)
     .action(async (id: string, options: { format: string; out?: string; maxSize?: number }) => {
       const { exportArtifact } = await import('./render/export.ts');
       const root = await artifactDirectory(id);
       const format = validated(z.enum(['html', 'md']), options.format);
-      const path = options.out ?? join(root, 'exports', format === 'html' ? 'report.html' : 'markdown');
+      const path = options.out ?? join(root, defaultExportPaths[format]);
       result = await exportArtifact(root, format, path, options.maxSize);
     });
 

@@ -13,7 +13,7 @@ export function referenceLink(
     const path = reference.path ?? context.content.patch(target)[0]?.[reference.side] ?? '';
     return {
       anchor: diffAnchor(target.id, reference.side, path, reference.line),
-      label: `${path || title || target.id}:${reference.line} (${reference.side})`,
+      label: `${path || title || target.id}:${reference.line} (${context.locale.labels.diffSide[reference.side]})`,
     };
   }
   if (reference.line !== undefined && target.type === 'code') {

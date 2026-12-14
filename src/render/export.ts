@@ -47,7 +47,7 @@ export async function exportArtifact(root: string, format: 'html' | 'md', out: s
     import('./markdown-assets.ts'),
   ]);
   const staging = `${path}.${crypto.randomUUID()}.tmp`;
-  const assets = markdownAssets(root, staging);
+  const assets = markdownAssets(root, staging, context.locale);
   const entry = join(staging, 'index.md');
   try {
     await mkdir(join(staging, 'assets'), { recursive: true });

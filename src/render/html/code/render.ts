@@ -2,11 +2,12 @@ import { includesLine, lineComments } from './notes.ts';
 import { highlightedLines } from './highlight.ts';
 import { codeAnchor, escape } from '../../../content.ts';
 import type { DocNode } from '../../../schema.ts';
+import type { Labels } from '../../locale.ts';
 import { heading, nodeIdAttribute } from '../elements.ts';
 
 type Code = Extract<DocNode, { type: 'code' }>;
 
-export function renderCode(node: Code, depth: number) {
+export function renderCode(node: Code, depth: number, labels: Labels) {
   const { source, firstLine, path, title } = node.data;
   const sourceLines = highlightedLines(source, node.data.language);
   const lineNumberDigits = String(firstLine + sourceLines.length - 1).length;
@@ -26,7 +27,7 @@ export function renderCode(node: Code, depth: number) {
     heading(title, depth),
     '<div class="code-toolbar">',
     path ? `<p class="code-path">${escape(path)}</p>` : '',
-    '<button type="button" data-variant="primary" data-copy-code hidden>Copy code</button>',
+    `<button type="button" data-variant="primary" data-copy-code hidden>${escape(labels.copyCode)}</button>`,
     '</div>',
     `<pre class="code-view" tabindex="0" style="--line-number-digits:${lineNumberDigits}"><code>${lines}</code></pre>`,
     `<script type="application/json" data-code-source>${copySource}</script>`,

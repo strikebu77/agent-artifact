@@ -17,7 +17,12 @@ test('offline demo covers the document schema and includes an anchor for every n
     .flatMap((row) => row.children.map((id) => doc.nodes[id]!.type));
   expect(new Set(rowTypes)).toEqual(new Set(childrenOf.row));
 
-  const html = await Bun.file(join(demo, 'report.html')).text();
+  const html = await Bun.file(join(demo, 'artifact.html')).text();
+  expect(doc.nodes[doc.root]).toMatchObject({ data: { lang: 'ru' } });
+  expect(html.startsWith('<!doctype html><html lang="ru">')).toBe(true);
+  expect(html.includes('aria-label="Содержание"')).toBe(true);
+  expect(html.includes('<h2>Источники</h2>')).toBe(true);
+  expect(html.includes('<code>exports/artifact.html</code>')).toBe(true);
   const anchors = new Set(Array.from(html.matchAll(/\bid="node:([^"]+)"/g), (match) => match[1]));
   expect(anchors).toEqual(new Set(Object.keys(doc.nodes)));
 });

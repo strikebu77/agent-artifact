@@ -1,3 +1,4 @@
+/* global ui */
 for (const group of document.querySelectorAll('[data-tabs]')) {
   const panels = [...group.querySelectorAll(':scope > [data-tab]')];
   if (!panels.length) continue;
@@ -5,7 +6,7 @@ for (const group of document.querySelectorAll('[data-tabs]')) {
   bar.setAttribute('role', 'tablist');
   bar.setAttribute(
     'aria-label',
-    group.querySelector(':scope > :is(h2,h3,h4,h5,h6)')?.textContent ?? 'Variants',
+    group.querySelector(':scope > :is(h2,h3,h4,h5,h6)')?.textContent ?? ui.variants,
   );
   panels[0].before(bar);
   function select(index) {

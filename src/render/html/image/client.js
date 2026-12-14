@@ -1,3 +1,4 @@
+/* global ui */
 function openImage(frame) {
   const dialog = document.createElement('dialog');
   dialog.className = 'image-viewer';
@@ -19,10 +20,10 @@ function openImage(frame) {
     preview.style.marginInline = 'auto';
   };
   for (const [text, action] of [
-    ['Close', () => dialog.close()],
-    ['Zoom in', () => change(zoom * 1.5)],
-    ['Zoom out', () => change(zoom / 1.5)],
-    ['Fit', () => change(1)],
+    [ui.close, () => dialog.close()],
+    [ui.zoomIn, () => change(zoom * 1.5)],
+    [ui.zoomOut, () => change(zoom / 1.5)],
+    [ui.fit, () => change(1)],
   ]) {
     const button = document.createElement('button');
     button.type = 'button';
@@ -45,7 +46,7 @@ for (const frame of document.querySelectorAll('figure > .image-content')) {
   const image = frame.querySelector('img');
   image.tabIndex = 0;
   image.setAttribute('role', 'button');
-  image.setAttribute('aria-label', 'Enlarge ' + image.alt);
+  image.setAttribute('aria-label', ui.enlarge + ' — ' + image.alt);
   image.onclick = () => openImage(frame);
   image.onkeydown = (event) => {
     if (event.key === 'Enter' || event.key === ' ') {
@@ -60,15 +61,16 @@ for (const gallery of document.querySelectorAll('[data-gallery]')) {
   if (images.length < 2) continue;
   const controls = document.createElement('div');
   const count = document.createElement('output');
+  const number = new Intl.NumberFormat([document.documentElement.lang, 'en']).format;
   let current = 0;
   const show = (i) => {
     current = (i + images.length) % images.length;
     images.forEach((image, index) => (image.hidden = index !== current));
-    count.textContent = current + 1 + ' / ' + images.length;
+    count.textContent = number(current + 1) + ' / ' + number(images.length);
   };
   for (const [action, delta] of [
-    ['Previous', -1],
-    ['Next', 1],
+    [ui.previous, -1],
+    [ui.next, 1],
   ]) {
     const button = document.createElement('button');
     button.type = 'button';
@@ -88,7 +90,7 @@ for (const overlay of document.querySelectorAll('.annotation-overlay')) {
   const notes = figure.querySelector('.annotation-list');
   const toggle = document.createElement('button');
   toggle.type = 'button';
-  toggle.textContent = 'Annotations';
+  toggle.textContent = ui.annotations;
   toggle.setAttribute('aria-pressed', 'true');
   toggle.onclick = () => {
     const hidden = overlay.toggleAttribute('hidden');

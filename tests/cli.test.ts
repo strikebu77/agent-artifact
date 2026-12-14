@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { join } from 'node:path';
-import { mkdir, rm } from 'node:fs/promises';
+import { mkdir, readdir, rm } from 'node:fs/promises';
 import { artifactCli, directory, savedReport } from './helpers.ts';
 
 let folder: string;
@@ -58,7 +58,7 @@ test('uses the configured artifact storage across projects and processes', async
 
 test('exports HTML and Markdown inside the artifact by default and updates the same output', async () => {
   await client.ok(['add', artifactId, 'section', '--id', 'main', '--title', 'Main']);
-  const htmlPath = join(root, 'exports', 'report.html');
+  const htmlPath = join(root, 'exports', 'artifact.html');
   const markdownPath = join(root, 'exports', 'markdown');
   const entry = join(markdownPath, 'index.md');
   expect(await client.ok(['export', artifactId, '--format', 'html'])).toMatchObject({ path: htmlPath });
@@ -70,6 +70,69 @@ test('exports HTML and Markdown inside the artifact by default and updates the s
     entry,
   });
   expect(await Bun.file(entry).text()).toContain('New content');
+  expect((await readdir(join(root, 'exports'))).sort()).toEqual(['artifact.html', 'markdown']);
+});
+
+test('a relative HTML --out overrides the default file in the artifact', async () => {
+  const path = join(folder, 'custom.html');
+  expect(await client.ok(['export', artifactId, '--format', 'html', '--out', 'custom.html'])).toMatchObject({
+    path,
+  });
+  expect(await Bun.file(path).exists()).toBe(true);
+  expect(await Bun.file(join(root, 'exports', 'artifact.html')).exists()).toBe(false);
+});
+
+test('create, schema, outline, get, update and apply share the root language tag', async () => {
+  const id = 'guide';
+  await client.ok(['create', id, '--lang', 'RU-ru']);
+  expect(await client.ok(['schema', 'artifact'])).toMatchObject({
+    properties: { properties: { lang: { type: 'string' } }, required: ['title'] },
+  });
+  expect(await client.ok(['outline', id])).toMatchObject({ lang: 'ru-RU' });
+  const read = ['get', id, '--id', 'root', '--field', 'lang'];
+  expect(await client.ok(read)).toMatchObject({ value: 'ru-RU', revision: 1 });
+  const update = ['update', id, '--id', 'root', '--field', 'lang', '--if-revision'];
+  await client.ok([...update, '1', '--value', 'zh-hant-tw']);
+  expect(await client.ok(read)).toMatchObject({ value: 'zh-Hant-TW', revision: 2 });
+  await client.ok(
+    ['apply', id, '--input', '-'],
+    JSON.stringify([{ op: 'update', id: 'root', field: 'lang', ifRevision: 2, value: 'pt-br' }]),
+  );
+  expect(await client.ok(read)).toMatchObject({ value: 'pt-BR', revision: 3 });
+  await client.ok([...update, '3', '--unset']);
+  expect((await client.ok(['get', id, '--id', 'root'])).data).toEqual({ title: id });
+  const out = join(folder, 'guide.html');
+  await client.ok(['export', id, '--format', 'html', '--out', out]);
+  expect((await Bun.file(out).text()).startsWith('<!doctype html><html lang="en">')).toBe(true);
+});
+
+test('invalid language tags fail before creating or modifying an artifact', async () => {
+  expect(await client.cli(['create', 'bad', '--lang', 'ru_RU'])).toMatchObject({
+    status: 1,
+    body: { error: { code: 'INVALID_DATA', issues: [{ path: ['lang'] }] } },
+  });
+  expect(await readdir(join(folder, '.artifacts'))).toEqual([artifactId]);
+  const manifest = Bun.file(join(root, 'artifact.json'));
+  const before = await manifest.text();
+  for (const tag of ['', 'en" dir="rtl', 'en--GB']) {
+    const result = await client.cli([
+      'update',
+      artifactId,
+      '--id',
+      'root',
+      '--field',
+      'lang',
+      '--if-revision',
+      '1',
+      '--value',
+      tag,
+    ]);
+    expect(result).toMatchObject({
+      status: 1,
+      body: { error: { code: 'INVALID_DATA', issues: [{ path: ['data', 'lang'] }] } },
+    });
+  }
+  expect(await manifest.text()).toBe(before);
 });
 
 test('reads and edits a specific field with structured schema discovery and errors', async () => {

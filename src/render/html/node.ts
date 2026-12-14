@@ -1,6 +1,5 @@
 import { renderTable } from './table/render.ts';
 import { escape } from '../../content.ts';
-import { metricValues } from '../values.ts';
 import type { DocNode } from '../../schema.ts';
 import type { RenderContext } from '../context.ts';
 import { renderChart } from './chart.ts';
@@ -33,6 +32,8 @@ export async function* renderNode(
   node: DocNode,
   depth: number,
 ): AsyncGenerator<string> {
+  const { locale } = context;
+  const { labels } = locale;
   switch (node.type) {
     case 'artifact':
     case 'section': {
@@ -57,13 +58,13 @@ export async function* renderNode(
       break;
     }
     case 'metric': {
-      const { value, comparison } = metricValues(node.data);
+      const { value, comparison } = locale.metricValues(node.data);
       yield `<figure ${nodeIdAttribute(node)}><figcaption>${escape(node.data.title)}</figcaption>${heading(value, depth)}${comparison ? '<p class="media-caption">' + escape(comparison) + '</p>' : ''}</figure>`;
       break;
     }
     case 'callout': {
       const { title, kind, text } = node.data;
-      yield `<aside ${nodeIdAttribute(node)} class="block" data-callout="${kind}">${heading(title ?? kind.toUpperCase(), depth)}<p>${context.content.inline(text)}${citations(context, node)}</p></aside>`;
+      yield `<aside ${nodeIdAttribute(node)} class="block" data-callout="${kind}">${heading(title ?? labels.callout[kind], depth)}<p>${context.content.inline(text)}${citations(context, node)}</p></aside>`;
       break;
     }
     case 'properties': {
@@ -74,7 +75,7 @@ export async function* renderNode(
       break;
     }
     case 'table': {
-      yield renderTable(node, depth);
+      yield renderTable(node, depth, locale);
       break;
     }
     case 'details': {
@@ -92,12 +93,12 @@ export async function* renderNode(
     }
     case 'checklist': {
       const items = context.children(node).filter((c) => c.type === 'check');
-      const progress = items.filter((c) => c.data.done).length + ' / ' + items.length;
+      const progress = locale.progress(items.filter((c) => c.data.done).length, items.length);
       const rows = items
         .map((c) =>
           listRow(
             c,
-            `<span aria-label="${c.data.done ? 'Complete' : 'Pending'}" role="img">${c.data.done ? '☑' : '☐'}</span> ${context.content.inline(c.data.text)}`,
+            `<span aria-label="${escape(c.data.done ? labels.complete : labels.pending)}" role="img">${c.data.done ? '☑' : '☐'}</span> ${context.content.inline(c.data.text)}`,
           ),
         )
         .join('');
@@ -161,16 +162,16 @@ export async function* renderNode(
       yield* renderVideo(context, node, depth);
       break;
     case 'code':
-      yield renderCode(node, depth);
+      yield renderCode(node, depth, labels);
       break;
     case 'diff':
       yield renderDiff(context, node, depth);
       break;
     case 'chart':
-      yield renderChart(node, depth);
+      yield renderChart(node, depth, locale);
       break;
     case 'mermaid':
-      yield renderMermaid(node, depth, await context.diagrams.render(node));
+      yield renderMermaid(node, depth, await context.diagrams.render(node), labels);
       break;
     case 'findings':
       yield renderFindings(context, node, depth);

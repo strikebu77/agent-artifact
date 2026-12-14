@@ -15,7 +15,7 @@ export function assetAt(doc: Document, id: string): Asset {
   return doc.assets[id]!;
 }
 
-export function newDocument(title: string, description?: string): Document {
+export function newDocument(title: string, description?: string, lang?: string): Document {
   return {
     schemaVersion,
     revision: 1,
@@ -27,7 +27,7 @@ export function newDocument(title: string, description?: string): Document {
         type: 'artifact',
         revision: 1,
         children: [],
-        data: validated(fields.artifact, { title, description }),
+        data: validated(fields.artifact, { title, description, lang }),
       },
     },
   };

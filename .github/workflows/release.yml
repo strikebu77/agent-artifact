@@ -85,8 +85,8 @@ jobs:
               "$bin" add report diff --parent evidence --input -
             "$(dirname "$bin")/ffmpeg" -nostdin -v error -f lavfi -i color=blue:s=64x64:d=1 -c:v libvpx-vp9 /tmp/video.webm
             "$bin" add report video --parent evidence --source /tmp/video.webm
-            "$bin" export report --format html --out /tmp/report.html
-            grep -q "data:video/webm;base64," /tmp/report.html
+            "$bin" export report --format html
+            grep -q "data:video/webm;base64," .artifacts/report/exports/artifact.html
           '
       - if: matrix.target == 'linux-x64'
         run: tar -C .media -czf dist/media-sources.tar.gz sources

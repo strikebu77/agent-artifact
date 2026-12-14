@@ -1,3 +1,7 @@
+.finding-summary span {
+  display: inline-block;
+}
+
 .findings-list .report-list-content > * + * {
   margin-block-start: var(--space-2);
 }

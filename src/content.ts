@@ -68,7 +68,7 @@ export function patchFiles(source: string) {
                 : 'modified';
         if (!before && !after && file.hunks.length === 0)
           throw new Error('No unified diff file headers or hunks found.');
-        return { before, after, status, hunks: file.hunks };
+        return { before, after, status, hunks: file.hunks } as const;
       });
     });
     if (!files.length) throw new Error('No unified diff file headers or hunks found.');

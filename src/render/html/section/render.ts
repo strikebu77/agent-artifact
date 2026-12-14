@@ -18,7 +18,7 @@ function sectionList(context: RenderContext, section: Section): string {
 export function renderContents(context: RenderContext, root: Section) {
   const list = sectionList(context, root);
   if (!list) return '';
-  return `<nav class="report-contents" aria-label="Contents">${list}</nav>`;
+  return `<nav class="report-contents" aria-label="${escape(context.locale.labels.contents)}">${list}</nav>`;
 }
 
 export function renderSectionHeading(section: Section, depth: number, icon?: string) {

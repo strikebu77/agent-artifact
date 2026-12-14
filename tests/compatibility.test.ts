@@ -36,6 +36,7 @@ test('a saved version 2 report can be read, edited and exported with its origina
     });
     const contents = await Bun.file(html).text();
     expect(contents).toContain('alt="Console output"');
+    expect(contents.startsWith('<!doctype html><html lang="en">')).toBe(true);
     expect(contents).toContain('data:image/webp;base64,');
     expect(contents).toContain('href="#code:snippet:11"');
     expect(contents).toContain('id="code:snippet:11"');

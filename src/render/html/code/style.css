@@ -26,7 +26,12 @@
 }
 
 .diff-path small {
+  display: inline-block;
   font-size: inherit;
+}
+
+.diff-path::before {
+  flex-shrink: 0;
 }
 
 .code-view {
