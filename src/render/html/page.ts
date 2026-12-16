@@ -72,7 +72,7 @@ function resources({ doc, locale, mediaRefs }: RenderContext) {
     styles.push(tabsStyle);
     client(tabsClient, 'variants');
   }
-  if (has('annotation', 'compare')) client(controlsClient);
+  if (has('annotation')) client(controlsClient);
   if (has('annotation')) client(annotationClient, 'annotations');
   if (has('image')) {
     styles.push(imageStyle);
@@ -85,7 +85,7 @@ function resources({ doc, locale, mediaRefs }: RenderContext) {
   }
   if (has('compare')) {
     styles.push(compareStyle);
-    client(compareClient, 'difference', 'differenceHint');
+    client(compareClient);
   }
   if (has('video')) styles.push(videoStyle);
   if (has('cue')) client(videoClient);

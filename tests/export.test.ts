@@ -670,3 +670,47 @@ test('aliases of an original share a lossless embedding even when a plain image 
   expect(prepared).toHaveLength(1);
   expect(prepared[0]).toEndWith('-lossless.webp');
 });
+
+test('slider percentages are exported only for equal resolutions and unequal aspects keep both images', async () => {
+  const { id, root } = await savedReport(folder);
+  const original = join(root, 'assets', (await client.getAsset(id, 'console-file')).hash);
+  for (const [name, height] of [
+    ['equal', 24],
+    ['scaled', 12],
+    ['square', 16],
+  ] as const) {
+    await client.add(id, 'compare', 'evidence', name, { layout: 'slider' });
+    await client.add(id, 'image', name, name + '-before', { asset: 'console-file', alt: 'Before' });
+    const path = join(folder, name + '.png');
+    await Bun.file(original)
+      .image()
+      .resize(height === 24 ? 32 : 16, height, { fit: 'fill' })
+      .png()
+      .write(path);
+    await client.ok([
+      'add',
+      id,
+      'image',
+      '--parent',
+      name,
+      '--id',
+      name + '-after',
+      '--source',
+      path,
+      '--alt',
+      'After',
+    ]);
+  }
+  const out = join(folder, 'compare.html');
+  await client.ok(['export', id, '--format', 'html', '--out', out]);
+  const html = await Bun.file(out).text();
+  const sliders = html.match(/<artifact-compare .*?<\/artifact-compare>/gs)!;
+  expect(sliders).toHaveLength(3);
+  expect(sliders[0]).toContain('data-difference>Difference (0%)</label>');
+  expect(sliders[1]).toContain('data-difference>Difference</label>');
+  expect(sliders[1]).toContain('data-compare-slider');
+  expect(sliders[2]).not.toContain('data-compare-slider');
+  expect(sliders[2]).not.toContain('data-difference');
+  expect(sliders[2]!.match(/<img /g)).toHaveLength(2);
+  expect(html).not.toContain('getImageData(');
+});

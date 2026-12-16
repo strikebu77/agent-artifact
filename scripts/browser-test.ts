@@ -325,6 +325,8 @@ try {
   assert.match(html, /<div data-diagram><svg\b[^>]*id="diagram-diagram"/);
   assert.match(html, /<div data-diagram><svg\b[^>]*id="diagram-sequence"/);
   assert.equal(html.includes('globalThis.mermaid'), false);
+  assert.ok(html.includes('data-difference>Difference (0%)</label>'));
+  assert.ok(!html.includes('getImageData('));
   assert.equal(html.match(/data:video\/webm;base64,/g)?.length, 1);
   assert.equal(html.match(/data:image\/webp;base64,/g)?.length, 1);
 

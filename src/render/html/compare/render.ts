@@ -1,3 +1,4 @@
+import { formatDifference, pixelDifference } from './difference.ts';
 import type { PreparedAsset } from '../../../media.ts';
 import { escape } from '../../../content.ts';
 import type { DocNode } from '../../../schema.ts';
@@ -24,13 +25,19 @@ export async function* renderComparison(context: RenderContext, node: Compare, d
 
   yield `<artifact-compare ${nodeIdAttribute(node)} class="block${slider ? ' is-slider' : ''}">${heading(node.data.title, depth)}`;
   if (slider) {
+    const ratio = await pixelDifference(before!, after!);
+    const { difference, differenceHint } = labels.controls;
+    const hint = ratio === undefined ? '' : ` title="${escape(differenceHint)}"`;
+    const percent = ratio === undefined ? '' : ` (${escape(formatDifference(ratio, context.locale.lang))})`;
     yield '<div class="compare-stage"><div class="compare-viewport"><div class="compare-images">';
     for (const { image, asset, annotations } of frames) yield* imageFrame(context, image, asset, annotations);
     yield [
       '</div>',
       `<label data-compare-controls>${escape(labels.comparisonPosition)} `,
       '<input data-compare-slider type="range" min="0" max="100" value="50"></label>',
-      '</div></div><div class="row compare-frames compare-captions">',
+      '</div></div>',
+      `<label class="checkbox"${hint}><input type="checkbox" data-difference>${escape(difference)}${percent}</label>`,
+      '<div class="row compare-frames compare-captions">',
     ].join('');
     for (const { image, title, annotations } of frames) {
       yield `<figure ${nodeIdAttribute(image)}>${heading(title, depth + 1)}${imageCaption(image, annotations)}</figure>`;

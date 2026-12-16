@@ -220,7 +220,7 @@ Drag across a slider comparison or focus the divider and use the arrow keys. Lin
 
 Use the mouse wheel or pinch on a trackpad to zoom both images together in either comparison layout. Drag a zoomed image or scroll with two fingers to pan. Drag the divider itself to adjust the split while zoomed. With the comparison focused, use `+`, `-` and `0` to zoom in, zoom out and reset.
 
-Check Difference to hide annotations and apply the browser’s difference blend mode to the slider images. Black indicates a match at the current scale. The percentage beside the checkbox counts pixels whose colors differ anywhere in the two images, independent of zoom, divider position and annotations. The browser compares the images on white at the smaller resolution and uses the first frame for animations. If canvas readback is unavailable, the checkbox still works without the percentage.
+Check Difference to hide annotations and apply the browser’s difference blend mode to the slider images. Black indicates a match at the current scale. For equal pixel dimensions the exporter calculates the percentage of differing pixels once per image pair and caches the result. It compares the first frames on white, before annotations. Different resolutions or an unavailable decoder leave the visual comparison available without a percentage. Images with different aspect ratios are shown side by side.
 
 ### Code, patches and findings
 

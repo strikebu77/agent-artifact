@@ -54,14 +54,23 @@ function tool(name: 'ffmpeg' | 'ffprobe'): string {
   return path;
 }
 
-export async function mediaCommand(name: 'ffmpeg' | 'ffprobe', args: string[], input?: Uint8Array) {
+export function mediaCommand(name: 'ffmpeg' | 'ffprobe', args: string[], input?: Uint8Array) {
+  return mediaOutput(name, args, (stream) => Bun.readableStreamToText(stream), input);
+}
+
+export async function mediaOutput<T>(
+  name: 'ffmpeg' | 'ffprobe',
+  args: string[],
+  read: (stream: ReadableStream<Uint8Array>) => Promise<T>,
+  input?: Uint8Array,
+) {
   const child = Bun.spawn([tool(name), ...args], {
     stdout: 'pipe',
     stderr: 'pipe',
     stdin: input ?? 'ignore',
   });
   const [output, error, status] = await Promise.all([
-    Bun.readableStreamToText(child.stdout),
+    read(child.stdout),
     Bun.readableStreamToText(child.stderr),
     child.exited,
   ]);
