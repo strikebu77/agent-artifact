@@ -3,7 +3,8 @@ import type { PreparedAsset } from '../../media.ts';
 import type { DocNode } from '../../schema.ts';
 import { overlaySvg } from '../annotation.ts';
 import type { Annotation } from '../annotation.ts';
-import { streamDataUrl } from './data-url.ts';
+import type { RenderContext } from '../context.ts';
+import { mediaSource } from './data-url.ts';
 import { heading, listRow, nodeIdAttribute, paragraph, reportList } from './elements.ts';
 
 type Image = Extract<DocNode, { type: 'image' }>;
@@ -19,24 +20,30 @@ export function imageCaption(image: Image, annotations: Annotation[]) {
   return `<figcaption>${caption}${notes}</figcaption>`;
 }
 
-export async function* imageFrame(image: Image, asset: PreparedAsset, annotations: Annotation[]) {
+export async function* imageFrame(
+  context: RenderContext,
+  image: Image,
+  asset: PreparedAsset,
+  annotations: Annotation[],
+) {
   const { width, height } = asset;
   const alt = escape(image.data.alt);
-  yield `<div class="image-content" data-frame="${image.id}"><img alt="${alt}" width="${width}" height="${height}" src="`;
-  yield* streamDataUrl(asset);
-  yield '">';
+  yield `<div class="image-content" data-frame="${image.id}"><img alt="${alt}" width="${width}" height="${height}" `;
+  yield* mediaSource(context, image.id, asset);
+  yield '>';
   if (annotations.length) yield overlaySvg(annotations, width, height);
   yield '</div>';
 }
 
 export async function* renderImage(
+  context: RenderContext,
   image: Image,
   asset: PreparedAsset,
-  annotations: Annotation[],
   depth: number,
   title = image.data.title,
 ) {
   yield `<figure ${nodeIdAttribute(image)}>${heading(title, depth)}`;
-  yield* imageFrame(image, asset, annotations);
+  const annotations = context.annotations(image);
+  yield* imageFrame(context, image, asset, annotations);
   yield `${imageCaption(image, annotations)}</figure>`;
 }

@@ -17,12 +17,20 @@ export function renderContext(root: string, doc: Document, format: 'html' | 'md'
     children(node)
       .filter((child) => child.type === 'cue')
       .sort((a, b) => a.data.startMs - b.data.startMs);
+  // The same original can be shown both on its own and in a comparison.
+  // Choose the highest required fidelity before streaming the first occurrence.
+  const losslessImages = new Set<string>();
+  const firstMedia = new Map<string, string>();
+  const mediaRefs = new Map<string, string>();
   const media = (node: Extract<DocNode, { type: 'image' | 'video' }>, forceLossless = false) => {
-    const lossless = forceLossless || (node.type === 'image' && node.children.length > 0);
+    const asset = assetAt(doc, node.data.asset);
+    const lossless =
+      forceLossless ||
+      (node.type === 'image' && (node.children.length > 0 || losslessImages.has(asset.hash)));
     const key = `${node.data.asset}:${lossless}`;
     let result = pending.get(key);
     if (!result) {
-      result = prepareAsset(root, assetAt(doc, node.data.asset), lossless, verify);
+      result = prepareAsset(root, asset, lossless, verify);
       pending.set(key, result);
     }
     return result;
@@ -44,6 +52,20 @@ export function renderContext(root: string, doc: Document, format: 'html' | 'md'
   const pendingNodes = [artifact];
   while (pendingNodes.length) {
     const current = pendingNodes.pop()!;
+    if (format === 'html') {
+      if (current.type === 'compare') {
+        for (const image of children(current)) {
+          if (image.type === 'image') losslessImages.add(assetAt(doc, image.data.asset).hash);
+        }
+      }
+      if (current.type === 'image' || current.type === 'video') {
+        const { hash } = assetAt(doc, current.data.asset);
+        if (current.type === 'image' && current.children.length) losslessImages.add(hash);
+        const first = firstMedia.get(hash);
+        if (first) mediaRefs.set(current.id, first);
+        else firstMedia.set(hash, current.id);
+      }
+    }
     if (current.type === 'finding') {
       for (const ref of current.data.references) {
         const links = reviews.get(ref.target) ?? new Set<string>();
@@ -78,6 +100,7 @@ export function renderContext(root: string, doc: Document, format: 'html' | 'md'
     annotations,
     cues,
     media,
+    mediaRefs,
     content,
   };
 }

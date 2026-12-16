@@ -1,7 +1,7 @@
 import { escape, timecode } from '../../../content.ts';
 import type { DocNode } from '../../../schema.ts';
 import type { RenderContext } from '../../context.ts';
-import { streamDataUrl } from '../data-url.ts';
+import { mediaSource } from '../data-url.ts';
 import { heading, nodeIdAttribute, reportList } from '../elements.ts';
 
 type Video = Extract<DocNode, { type: 'video' }>;
@@ -22,10 +22,10 @@ export async function* renderVideo(context: RenderContext, node: Video, depth: n
   yield [
     `<artifact-video ${nodeIdAttribute(node)} class="block">`,
     heading(node.data.title, depth),
-    '<video controls preload="metadata" playsinline src="',
+    '<video controls preload="metadata" playsinline ',
   ].join('');
-  yield* streamDataUrl(asset);
-  yield '"></video>';
+  yield* mediaSource(context, node.id, asset);
+  yield '></video>';
   if (node.data.caption) yield `<p class="media-caption">${escape(node.data.caption)}</p>`;
 
   const cues = context.cues(node);

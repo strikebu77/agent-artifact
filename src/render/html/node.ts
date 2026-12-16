@@ -155,7 +155,7 @@ export async function* renderNode(
       yield renderList(context, node, depth);
       break;
     case 'image':
-      yield* renderImage(node, await context.media(node), context.annotations(node), depth);
+      yield* renderImage(context, node, await context.media(node), depth);
       break;
     case 'compare':
       yield* renderComparison(context, node, depth);

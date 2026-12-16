@@ -256,7 +256,8 @@ test('exports offline HTML and a Markdown bundle with annotated images', async (
   const file = Bun.file(path);
   const html = await file.text();
   expect(bytes).toBe(file.size);
-  expect(html).toContain('data:image/webp;base64,');
+  expect(html.match(/data:image\/webp;base64,/g)).toHaveLength(1);
+  expect(html.match(/data-media-ref="media:screen"/g)).toHaveLength(2);
   expect(html).toContain('data:video/webm;base64,');
   const video = /src="data:video\/webm;base64,([^"\s]+)"/.exec(html)?.[1];
   expect(video).toBeDefined();
@@ -270,7 +271,8 @@ test('exports offline HTML and a Markdown bundle with annotated images', async (
     expect(html.match(new RegExp(`\\bid="${target}"`, 'g'))).toHaveLength(1);
   }
   expect(html).toMatch(/id="diff:patch:after:c3JjLnRz:1"[^>]*>1<\/span>\+fast/);
-  expect(html).toContain('\\u003c/script>\\u003cimg src=x>');
+  expect(html).not.toContain('data-code-source');
+  expect(html.match(/&lt;\/script&gt;&lt;img src=x&gt;/g)).toHaveLength(1);
   expect(html).not.toContain('<img src=x>');
   expectBarChart(/<svg\b[^>]*>\s*<title>bar<\/title>[\s\S]*?<\/svg>/.exec(html)?.[0] ?? '');
 
@@ -631,4 +633,35 @@ test('video duration and reference integrity are enforced on edits', async () =>
   ]);
   expect(removal.body.error).toMatchObject({ code: 'NODE_NOT_FOUND', id: 'arrow' });
   expect((await client.ok(['get', artifactId, '--id', 'arrow'])).id).toBe('arrow');
+});
+
+test('aliases of an original share a lossless embedding even when a plain image is first', async () => {
+  const { id, root } = await savedReport(folder);
+  const asset = await client.getAsset(id, 'console-file');
+  await client.ok(['import', id, join(root, 'assets', asset.hash), '--id', 'alias']);
+  await client.ok([
+    'add',
+    id,
+    'image',
+    '--parent',
+    'evidence',
+    '--before',
+    'console',
+    '--id',
+    'plain',
+    '--asset',
+    'alias',
+    '--alt',
+    'Plain',
+  ]);
+  const out = join(folder, 'report.html');
+  await client.ok(['export', id, '--format', 'html', '--out', out]);
+  const html = await Bun.file(out).text();
+  expect(html.match(/data:image\/webp;base64,/g)).toHaveLength(1);
+  expect(html).toContain('id="media:plain" src="data:image/webp');
+  expect(html).toContain('data-media-ref="media:plain"');
+  expect(html).toContain('id="node:highlight"');
+  const prepared = (await readdir(join(root, '.artifact-cache'))).filter((name) => name.endsWith('.webp'));
+  expect(prepared).toHaveLength(1);
+  expect(prepared[0]).toEndWith('-lossless.webp');
 });

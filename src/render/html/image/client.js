@@ -19,7 +19,7 @@ function openImage(frame, addAnnotations) {
   viewport.autofocus = true;
   const preview = frame.cloneNode(true);
   const copy = preview.querySelector('img');
-  for (const name of ['tabindex', 'aria-label', 'role']) copy.removeAttribute(name);
+  for (const name of ['id', 'tabindex', 'aria-label', 'role']) copy.removeAttribute(name);
   viewport.append(preview);
   dialog.append(controls, viewport);
   const removeAnnotations = addAnnotations?.(preview, dialog, controls);

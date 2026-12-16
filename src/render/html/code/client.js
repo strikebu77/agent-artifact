@@ -2,9 +2,15 @@
 class ArtifactCode extends HTMLElement {
   connectedCallback() {
     const button = this.querySelector('[data-copy-code]');
-    const source = this.querySelector('[data-code-source]');
     button.onclick = async () => {
-      const text = JSON.parse(source.textContent);
+      const lines = this.querySelectorAll('code > .source-line');
+      const text = Array.from(lines, (line) => {
+        let value = '';
+        for (const part of line.childNodes) {
+          if (!part.matches?.('.line-number, .line-comment')) value += part.textContent;
+        }
+        return value;
+      }).join('\n');
       try {
         await navigator.clipboard.writeText(text);
         button.textContent = ui.copied;

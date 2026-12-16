@@ -20,6 +20,7 @@ import galleryClient from './image/gallery.client.js' with { type: 'text' };
 import galleryStyle from './image/gallery.css' with { type: 'text' };
 import viewportClient from './image/viewport.client.js' with { type: 'text' };
 import listStyle from './list.css' with { type: 'text' };
+import mediaClient from './media.client.js' with { type: 'text' };
 import mermaidStyle from './mermaid/style.css' with { type: 'text' };
 import { MermaidRenderer } from './mermaid/svg.ts';
 import { renderNode } from './node.ts';
@@ -36,7 +37,7 @@ import tokens from './tokens.css' with { type: 'text' };
 import videoClient from './video/client.js' with { type: 'text' };
 import videoStyle from './video/style.css' with { type: 'text' };
 
-function resources({ doc, locale }: RenderContext) {
+function resources({ doc, locale, mediaRefs }: RenderContext) {
   const nodes = Object.values(doc.nodes);
   const used = new Set(nodes.map((node) => node.type));
   const has = (...types: NodeType[]) => types.some((type) => used.has(type));
@@ -58,6 +59,7 @@ function resources({ doc, locale }: RenderContext) {
     styles.push(controlsStyle);
   if (has('list', 'properties', 'checklist', 'steps', 'timeline', 'annotation', 'cue', 'findings'))
     styles.push(listStyle);
+  if (mediaRefs.size) client(mediaClient);
   client(sectionClient, 'readingProgress', 'backToTop');
   if (has('chart', 'table')) styles.push(tableStyle);
   if (has('chart')) {

@@ -296,6 +296,18 @@ try {
   });
   await add(artifactId, 'list', 'evidence', 'checks', { title: 'Checks' });
   await add(artifactId, 'item', 'checks', 'check-export', { text: 'Open the **HTML** export.' });
+  const mixedSource = '/* Фрагмент\r\n с комментарием */\n\nconst x = "A&B";  \r\n';
+  await add(artifactId, 'code', 'evidence', 'mixed-source', {
+    source: mixedSource,
+    language: 'ts',
+    firstLine: 20,
+    highlights: [{ line: 21 }],
+    comments: [
+      { line: 20, text: 'Review note' },
+      { line: 23, text: 'Another note' },
+    ],
+  });
+  await add(artifactId, 'video', 'evidence', 'duplicate-video', { asset: 'video-file' });
   const browserPath = Bun.env.ARTIFACT_TEST_BROWSER_PATH ?? Bun.env.BUN_CHROME_PATH;
   if (browserPath) Bun.env.BUN_CHROME_PATH = browserPath;
   await ok(
@@ -316,6 +328,8 @@ try {
   assert.match(html, /<div data-diagram><svg\b[^>]*id="diagram-diagram"/);
   assert.match(html, /<div data-diagram><svg\b[^>]*id="diagram-sequence"/);
   assert.equal(html.includes('globalThis.mermaid'), false);
+  assert.equal(html.match(/data:video\/webm;base64,/g)?.length, 1);
+  assert.equal(html.match(/data:image\/webp;base64,/g)?.length, 1);
 
   const page = new Bun.WebView({
     backend: { type: 'chrome', path: browserPath, url: false },
@@ -568,6 +582,11 @@ try {
     );
     assert.equal(await page.evaluate(`document.querySelector(${JSON.stringify(before)})?.naturalWidth`), 360);
 
+    assert.equal(
+      await page.evaluate(`[...document.querySelectorAll('img[data-media-ref],video[data-media-ref]')]
+      .every(el=>el.src && el.src===document.getElementById(el.dataset.mediaRef).src)`),
+      true,
+    );
     const copyButton = 'artifact-code button';
     assert.equal(await page.evaluate(`document.querySelector('${copyButton}')?.textContent`), 'Copy code');
     await page.scrollTo(copyButton);
@@ -579,6 +598,11 @@ try {
     await waitFor(page, `document.documentElement.hasAttribute('data-fallback-text')`);
     assert.equal(await page.evaluate('document.documentElement.dataset.fallbackText'), expectedCode);
     assert.equal(await page.evaluate(`document.querySelectorAll('artifact-code textarea').length`), 0);
+
+    await page.evaluate(`(() => { delete document.documentElement.dataset.clipboardText;
+      document.getElementById('node:mixed-source').querySelector('[data-copy-code]').click(); })()`);
+    await waitFor(page, `document.documentElement.hasAttribute('data-clipboard-text')`);
+    assert.equal(await page.evaluate('document.documentElement.dataset.clipboardText'), mixedSource);
 
     const reference = 'a[href^="#diff:patch:after:"]';
     assert.equal(

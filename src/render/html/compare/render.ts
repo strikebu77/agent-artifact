@@ -25,7 +25,7 @@ export async function* renderComparison(context: RenderContext, node: Compare, d
   yield `<artifact-compare ${nodeIdAttribute(node)} class="block${slider ? ' is-slider' : ''}">${heading(node.data.title, depth)}`;
   if (slider) {
     yield '<div class="compare-stage"><div class="compare-viewport"><div class="compare-images">';
-    for (const { image, asset, annotations } of frames) yield* imageFrame(image, asset, annotations);
+    for (const { image, asset, annotations } of frames) yield* imageFrame(context, image, asset, annotations);
     yield [
       '</div>',
       `<label data-compare-controls>${escape(labels.comparisonPosition)} `,
@@ -37,8 +37,8 @@ export async function* renderComparison(context: RenderContext, node: Compare, d
     }
   } else {
     yield '<div class="row compare-frames compare-images">';
-    for (const { image, asset, annotations, title } of frames) {
-      yield* renderImage(image, asset, annotations, depth + 1, title);
+    for (const { image, asset, title } of frames) {
+      yield* renderImage(context, image, asset, depth + 1, title);
     }
   }
   yield '</div></artifact-compare>';
