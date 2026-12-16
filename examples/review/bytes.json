@@ -1,0 +1,14 @@
+{
+  "title": "Count encoded bytes",
+  "severity": "high",
+  "status": "fixed",
+  "description": "The old check counted UTF-16 code units. A report containing Cyrillic could exceed the limit.",
+  "recommendation": "Use the UTF-8 byte length.",
+  "references": [
+    {
+      "target": "patch",
+      "side": "after",
+      "line": 1
+    }
+  ]
+}

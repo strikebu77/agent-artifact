@@ -27,7 +27,7 @@ test('a concurrent reader of the lock cannot turn a saved edit into an error', a
   }
 });
 
-test('a late manifest write failure rolls back new media and leaves the batch retryable', async () => {
+test('a late manifest write failure rolls back new media and allows retrying the image command', async () => {
   const folder = await directory();
   const { ok, getAsset } = artifactCli(folder);
   try {
@@ -55,7 +55,6 @@ test('a late manifest write failure rolls back new media and leaves the batch re
     const hash = new Bun.CryptoHasher('sha256').update(newImage).digest('hex');
     const added = Bun.file(join(root, 'assets', hash));
     const operations = [
-      { op: 'import', id: 'console-copy', source: original },
       { op: 'import', id: 'thumbnail-file', source: '-' },
       {
         op: 'add',
@@ -88,19 +87,29 @@ test('a late manifest write failure rolls back new media and leaves the batch re
     expect((await readdir(root, { recursive: true })).sort()).toEqual(entries);
     expect(await Bun.file(original).bytes()).toEqual(originalBytes);
 
-    const payload = join(folder, 'batch.json');
-    await Bun.write(payload, JSON.stringify(operations));
-    const result = await ok(['apply', artifactId, '--input', payload], newImage);
+    const result = await ok(
+      [
+        'add',
+        artifactId,
+        'image',
+        '--parent',
+        'evidence',
+        '--id',
+        'thumbnail',
+        '--source',
+        '-',
+        '--alt',
+        'Console thumbnail',
+      ],
+      newImage,
+    );
     expect(result.revision).toBe(updated.revision! + 1);
-    expect(result.results).toMatchObject([
-      { id: 'console-copy' },
-      { id: 'thumbnail-file' },
-      { id: 'thumbnail' },
-    ]);
+    expect(result.node).toMatchObject({ id: 'thumbnail' });
+    const { asset } = (await ok(['get', artifactId, '--id', 'thumbnail'])).data as { asset: string };
+    expect(result.asset).toMatchObject({ id: asset });
+    expect((await getAsset(artifactId, asset)).hash).toBe(hash);
+    await ok(['import', artifactId, original, '--id', 'console-copy']);
     expect((await getAsset(artifactId, 'console-copy')).hash).toBe(existing.hash);
-    expect((await ok(['get', artifactId, '--id', 'thumbnail'])).data).toMatchObject({
-      asset: 'thumbnail-file',
-    });
     expect(await added.bytes()).toEqual(newImage);
     expect((await readdir(root, { recursive: true })).sort()).toEqual(
       [...entries, join('assets', hash)].sort(),
@@ -110,28 +119,49 @@ test('a late manifest write failure rolls back new media and leaves the batch re
   }
 }, 15000);
 
-test('a later invalid import cleans previously staged media and leaves the report intact', async () => {
+test('invalid media or an invalid image parent leaves no staged file or manifest change', async () => {
   const folder = await directory();
-  const { cli, getAsset } = artifactCli(folder);
+  const { cli, ok, getAsset } = artifactCli(folder);
   try {
     const { id: artifactId, root } = await savedReport(folder);
+    await ok([
+      'update',
+      artifactId,
+      '--id',
+      'summary',
+      '--if-revision',
+      '1',
+      '--field',
+      'text',
+      '--value',
+      'Before',
+    ]);
     const manifest = Bun.file(join(root, 'artifact.json'));
     const previous = await manifest.text();
     const entries = (await readdir(root, { recursive: true })).sort();
     const asset = await getAsset(artifactId, 'console-file');
     const invalid = join(folder, 'empty.png');
     await Bun.write(invalid, '');
-    const batch = [
-      { op: 'import', id: 'staged-image', source: join(root, 'assets', asset.hash) },
-      { op: 'import', id: 'invalid-image', source: invalid },
-    ];
-
-    expect(await cli(['apply', artifactId, '--input', '-'], JSON.stringify(batch))).toMatchObject({
+    expect(await cli(['import', artifactId, invalid])).toMatchObject({
       status: 1,
-      body: { ok: false, error: { code: 'MEDIA_FORMAT', operation: 2 } },
+      body: { ok: false, error: { code: 'MEDIA_FORMAT' } },
+    });
+    expect(
+      await cli([
+        'add',
+        artifactId,
+        'image',
+        '--alt',
+        'Duplicate',
+        '--source',
+        join(root, 'assets', asset.hash),
+      ]),
+    ).toMatchObject({
+      status: 1,
+      body: { ok: false, error: { code: 'INVALID_PARENT' } },
     });
     expect(await manifest.text()).toBe(previous);
-    const remaining = (await readdir(root, { recursive: true })).filter((path) => path !== '.artifact-cache');
+    const remaining = await readdir(root, { recursive: true });
     expect(remaining.sort()).toEqual(entries);
   } finally {
     await rm(folder, { recursive: true, force: true });

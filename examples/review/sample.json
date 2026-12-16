@@ -1,0 +1,10 @@
+{
+  "language": "ts",
+  "source": "const html = 'Я';\nexpect(Buffer.byteLength(html)).toBe(2);",
+  "comments": [
+    {
+      "line": 2,
+      "text": "This single character occupies two bytes in UTF-8."
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "kind": "donut",
+  "title": "Optimized assets",
+  "description": "Video accounts for most of the illustrative input size. Measure the final file separately.",
+  "series": [
+    {
+      "name": "MB",
+      "points": [
+        {
+          "x": "Video",
+          "y": 6.4
+        },
+        {
+          "x": "Images",
+          "y": 1.1
+        },
+        {
+          "x": "Other",
+          "y": 3.4
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "title": "Export duration",
+  "description": "The cache fills during the first run. Run five has no uncached measurement.",
+  "kind": "area",
+  "xLabel": "Run",
+  "yLabel": "Seconds",
+  "thresholds": [
+    {
+      "label": "Budget",
+      "value": 3
+    }
+  ],
+  "series": [
+    {
+      "name": "Uncached",
+      "points": [
+        {
+          "x": 1,
+          "y": 5.7
+        },
+        {
+          "x": 2,
+          "y": 5.6
+        },
+        {
+          "x": 3,
+          "y": 5.9
+        },
+        {
+          "x": 4,
+          "y": 5.5
+        },
+        {
+          "x": 5,
+          "y": null
+        },
+        {
+          "x": 6,
+          "y": 5.8
+        }
+      ]
+    },
+    {
+      "name": "Cached",
+      "points": [
+        {
+          "x": 1,
+          "y": 5.8
+        },
+        {
+          "x": 2,
+          "y": 2.4
+        },
+        {
+          "x": 3,
+          "y": 2.2
+        },
+        {
+          "x": 4,
+          "y": 2.1
+        },
+        {
+          "x": 5,
+          "y": 2.1
+        },
+        {
+          "x": 6,
+          "y": 2
+        }
+      ]
+    }
+  ]
+}

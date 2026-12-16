@@ -158,15 +158,10 @@ test('HTML contents follow the section hierarchy and link to stable section IDs'
   await client.ok(['export', artifactId, '--format', 'html', '--out', out]);
   expect(await Bun.file(out).text()).not.toContain('<nav');
 
-  await client.ok(
-    ['apply', artifactId, '--input', '-'],
-    JSON.stringify([
-      { op: 'add', type: 'section', id: 'first', data: { title: 'Findings & notes' } },
-      { op: 'add', type: 'section', id: 'child', parent: 'first', data: { title: '<Follow-up>' } },
-      { op: 'add', type: 'text', id: 'summary', parent: 'first', data: { title: 'Summary', text: 'Notes' } },
-      { op: 'add', type: 'section', id: 'second', data: { title: 'Findings & notes' } },
-    ]),
-  );
+  await client.add(artifactId, 'section', undefined, 'first', { title: 'Findings & notes' });
+  await client.add(artifactId, 'section', 'first', 'child', { title: '<Follow-up>' });
+  await client.add(artifactId, 'text', 'first', 'summary', { title: 'Summary', text: 'Notes' });
+  await client.add(artifactId, 'section', undefined, 'second', { title: 'Findings & notes' });
   await client.ok(['export', artifactId, '--format', 'html', '--out', out]);
   const html = await Bun.file(out).text();
   const contents = /<nav class="report-contents" aria-label="Contents">(.*?)<\/nav>/s.exec(html)?.[1];
@@ -190,27 +185,24 @@ test('Markdown exposes referenced line anchors once without modifying code or di
   const { id } = await savedReport(folder);
   const patch = '--- a/src.ts\n+++ b/src.ts\n@@ -1 +1 @@\n-x\n+y\n';
   const diff = 'diff:patch:after:c3JjLnRz:1';
-  await client.ok(
-    ['apply', id, '--input', '-'],
-    JSON.stringify([
-      {
-        op: 'update',
-        id: 'root',
-        ifRevision: 4,
-        field: 'description',
-        value: '[code](#code%3Asnippet%3A11)',
-      },
-      { op: 'add', parent: 'evidence', type: 'diff', id: 'patch', data: { patch } },
-      {
-        op: 'add',
-        parent: 'evidence',
-        type: 'text',
-        data: { text: '[line](#code:snippet:11) `[literal](#code:snippet:10)`' },
-      },
-      { op: 'add', parent: 'evidence', type: 'list', id: 'links', data: {} },
-      { op: 'add', type: 'item', parent: 'links', data: { text: `[change](#${diff})` } },
-    ]),
-  );
+  await client.ok([
+    'update',
+    id,
+    '--id',
+    'root',
+    '--field',
+    'description',
+    '--if-revision',
+    '4',
+    '--value',
+    '[code](#code%3Asnippet%3A11)',
+  ]);
+  await client.add(id, 'diff', 'evidence', 'patch', { patch });
+  await client.add(id, 'text', 'evidence', undefined, {
+    text: '[line](#code:snippet:11) `[literal](#code:snippet:10)`',
+  });
+  await client.add(id, 'list', 'evidence', 'links');
+  await client.add(id, 'item', 'links', undefined, { text: `[change](#${diff})` });
   await client.ok(['validate', id]);
   const { entry } = await client.markdown(id);
   const md = await Bun.file(entry).text();
@@ -248,25 +240,8 @@ test('built-in link targets must exist at export time but can be added later whi
 
 test('exports offline HTML and a Markdown bundle with annotated images', async () => {
   const artifactId = await fixture(folder, true);
-  await client.ok(
-    ['apply', artifactId, '--input', '-'],
-    JSON.stringify([
-      {
-        op: 'add',
-        type: 'cue',
-        parent: 'movie',
-        id: 'cue-tied',
-        data: { startMs: 500, description: 'Same start' },
-      },
-      {
-        op: 'add',
-        type: 'cue',
-        parent: 'movie',
-        id: 'cue-early',
-        data: { startMs: 0, description: 'Earlier start' },
-      },
-    ]),
-  );
+  await client.add(artifactId, 'cue', 'movie', 'cue-tied', { startMs: 500, description: 'Same start' });
+  await client.add(artifactId, 'cue', 'movie', 'cue-early', { startMs: 0, description: 'Earlier start' });
   const cueIds = /id="node:cue(?:-tied|-early)?"/g;
   const expectedCueOrder = ['cue-early', 'cue', 'cue-tied'].map((id) => `id="node:${id}"`);
   const path = join(folder, 'output.html');
@@ -460,13 +435,7 @@ test('Markdown republishing removes a deleted video while retaining shared image
   const video = /\((assets\/\w+\.webm)\)/.exec(before)![1]!;
   const image = /\((assets\/\w+\.webp)\)/.exec(before)![1]!;
   expect(await Bun.file(join(path, video)).exists()).toBe(true);
-  await client.ok(
-    ['apply', id, '--input', '-'],
-    JSON.stringify([
-      { op: 'remove', id: 'review', ifRevision: 2 },
-      { op: 'remove', id: 'movie', ifRevision: 2 },
-    ]),
-  );
+  for (const node of ['review', 'movie']) await client.ok(['remove', id, '--id', node, '--if-revision', '2']);
   await client.markdown(id);
   expect(await Bun.file(join(path, video)).exists()).toBe(false);
   expect(await Bun.file(join(path, image)).exists()).toBe(true);
@@ -553,21 +522,21 @@ test('Markdown reuses an annotated WebP until the annotation changes visually', 
 
 test('a comparison can be edited in stages and exports only with exactly two images', async () => {
   const { id: artifactId, root } = await savedReport(folder);
-  const args = ['apply', artifactId, '--input', '-'];
-  const image = (id: string) => ({
-    op: 'add',
-    type: 'image',
+  const image = (id: string) => [
+    'add',
+    artifactId,
+    'image',
+    '--parent',
+    'comparison',
+    '--id',
     id,
-    parent: 'comparison',
-    data: { asset: 'console-file', alt: id },
-  });
-  await client.ok(
-    args,
-    JSON.stringify([
-      { op: 'add', parent: 'evidence', type: 'compare', id: 'comparison', data: {} },
-      image('before'),
-    ]),
-  );
+    '--asset',
+    'console-file',
+    '--alt',
+    id,
+  ];
+  await client.add(artifactId, 'compare', 'evidence', 'comparison');
+  await client.ok(image('before'));
   for (const format of ['html', 'md']) {
     expect(
       await client.cli(['export', artifactId, '--format', format, '--out', join(folder, format)]),
@@ -576,12 +545,12 @@ test('a comparison can be edited in stages and exports only with exactly two ima
       body: { ok: false, error: { code: 'COMPARE_ITEMS', id: 'comparison' } },
     });
   }
-  await client.ok(args, JSON.stringify([image('after')]));
+  await client.ok(image('after'));
   const manifest = Bun.file(join(root, 'artifact.json'));
   const before = await manifest.text();
-  expect(await client.cli(args, JSON.stringify([image('extra')]))).toMatchObject({
+  expect(await client.cli(image('extra'))).toMatchObject({
     status: 1,
-    body: { ok: false, error: { code: 'COMPARE_ITEMS', id: 'comparison', operation: 1 } },
+    body: { ok: false, error: { code: 'COMPARE_ITEMS', id: 'comparison' } },
   });
   expect(await manifest.text()).toBe(before);
   const out = join(folder, 'comparison.html');

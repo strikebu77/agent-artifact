@@ -1,0 +1,30 @@
+{
+  "columns": [
+    {
+      "label": "Criterion"
+    },
+    {
+      "label": "HTML"
+    },
+    {
+      "label": "Markdown"
+    }
+  ],
+  "rows": [
+    [
+      "Delivery",
+      "One file",
+      "Folder with assets"
+    ],
+    [
+      "Code review",
+      "Line links",
+      "Block links"
+    ],
+    [
+      "Media notes",
+      "Interactive",
+      "Static"
+    ]
+  ]
+}

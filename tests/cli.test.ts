@@ -82,7 +82,7 @@ test('a relative HTML --out overrides the default file in the artifact', async (
   expect(await Bun.file(join(root, 'exports', 'artifact.html')).exists()).toBe(false);
 });
 
-test('create, schema, outline, get, update and apply share the root language tag', async () => {
+test('create, schema, outline, get and update share the root language tag', async () => {
   const id = 'guide';
   await client.ok(['create', id, '--lang', 'RU-ru']);
   expect(await client.ok(['schema', 'artifact'])).toMatchObject({
@@ -94,10 +94,7 @@ test('create, schema, outline, get, update and apply share the root language tag
   const update = ['update', id, '--id', 'root', '--field', 'lang', '--if-revision'];
   await client.ok([...update, '1', '--value', 'zh-hant-tw']);
   expect(await client.ok(read)).toMatchObject({ value: 'zh-Hant-TW', revision: 2 });
-  await client.ok(
-    ['apply', id, '--input', '-'],
-    JSON.stringify([{ op: 'update', id: 'root', field: 'lang', ifRevision: 2, value: 'pt-br' }]),
-  );
+  await client.ok([...update, '2', '--value', 'pt-br']);
   expect(await client.ok(read)).toMatchObject({ value: 'pt-BR', revision: 3 });
   await client.ok([...update, '3', '--unset']);
   expect((await client.ok(['get', id, '--id', 'root'])).data).toEqual({ title: id });
@@ -269,36 +266,17 @@ test('independent processes preserve disjoint edits and reject one competing edi
   expect(competing.map((item) => item.status).sort()).toEqual([0, 3]);
 });
 
-test('a rejected batch leaves the exact manifest untouched', async () => {
+test('invalid JSON or node fields leave the exact manifest untouched', async () => {
   const manifest = Bun.file(join(root, 'artifact.json'));
   const existing = await manifest.text();
-  const batch = [
-    { op: 'add', type: 'section', id: 'new-section', data: { title: 'New' } },
-    { op: 'add', type: 'point', parent: 'new-section', data: {} },
-  ];
-  const result = await client.cli(['apply', artifactId, '--input', '-'], JSON.stringify(batch));
-  expect(result.body.error?.operation).toBe(2);
-  expect(await manifest.text()).toBe(existing);
-});
-
-test('reports malformed JSON and the index of a schema-invalid operation', async () => {
-  const manifest = Bun.file(join(root, 'artifact.json'));
-  const existing = await manifest.text();
-  const args = ['apply', artifactId, '--input', '-'];
-  expect(await client.cli(args, '[{')).toMatchObject({
+  const args = ['add', artifactId, 'section', '--id', 'new', '--data'];
+  expect(await client.cli([...args, '{'])).toMatchObject({
     status: 1,
     body: { ok: false, error: { code: 'INVALID_JSON' } },
   });
-  const batch = [
-    { op: 'add', type: 'text', id: 'valid', data: { text: 'Valid' } },
-    { op: 'update', id: 'valid', ifRevision: '1', field: 'text', value: 'Next' },
-  ];
-  expect(await client.cli(args, JSON.stringify(batch))).toMatchObject({
+  expect(await client.cli([...args, '{"title":123}'])).toMatchObject({
     status: 1,
-    body: {
-      ok: false,
-      error: { code: 'INVALID_DATA', operation: 2, issues: [{ path: ['ifRevision'] }] },
-    },
+    body: { ok: false, error: { code: 'INVALID_DATA', issues: [{ path: ['data', 'title'] }] } },
   });
   expect(await manifest.text()).toBe(existing);
 });
@@ -308,18 +286,22 @@ test.each([
   ['scatter', { x: 'label', y: 1 }],
 ])('rejects invalid %s chart data without adding the node', async (kind, point) => {
   await client.ok(['add', artifactId, 'section', '--id', 'main', '--title', 'Main']);
-  const batch = [
-    {
-      op: 'add',
-      parent: 'main',
-      type: 'chart',
-      id: 'chart',
-      data: { kind, title: 'Chart', description: 'Data', series: [{ name: 'Values', points: [point] }] },
-    },
-  ];
-  expect(await client.cli(['apply', artifactId, '--input', '-'], JSON.stringify(batch))).toMatchObject({
+  const data = { kind, title: 'Chart', description: 'Data', series: [{ name: 'Values', points: [point] }] };
+  expect(
+    await client.cli([
+      'add',
+      artifactId,
+      'chart',
+      '--parent',
+      'main',
+      '--id',
+      'chart',
+      '--data',
+      JSON.stringify(data),
+    ]),
+  ).toMatchObject({
     status: 1,
-    body: { ok: false, error: { code: 'INVALID_CHART', id: 'chart', field: 'series', operation: 1 } },
+    body: { ok: false, error: { code: 'INVALID_CHART', id: 'chart', field: 'series' } },
   });
   expect((await client.ok(['outline', artifactId, '--id', 'main'])).childCount).toBe(0);
 });
@@ -405,16 +387,11 @@ test('tree rejects cycles and moves retain the addressed child', async () => {
 });
 
 test('removing a section removes its descendants and preserves sibling order and revisions', async () => {
-  await client.ok(
-    ['apply', artifactId, '--input', '-'],
-    JSON.stringify([
-      { op: 'add', type: 'section', id: 'before', data: { title: 'Before' } },
-      { op: 'add', type: 'section', id: 'section', data: { title: 'Section' } },
-      { op: 'add', type: 'section', id: 'nested', parent: 'section', data: { title: 'Nested' } },
-      { op: 'add', type: 'text', id: 'leaf', parent: 'nested', data: { text: 'Leaf' } },
-      { op: 'add', type: 'section', id: 'after', data: { title: 'After' } },
-    ]),
-  );
+  await client.add(artifactId, 'section', undefined, 'before', { title: 'Before' });
+  await client.add(artifactId, 'section', undefined, 'section', { title: 'Section' });
+  await client.add(artifactId, 'section', 'section', 'nested', { title: 'Nested' });
+  await client.add(artifactId, 'text', 'nested', 'leaf', { text: 'Leaf' });
+  await client.add(artifactId, 'section', undefined, 'after', { title: 'After' });
   const parent = await client.ok(['get', artifactId, '--id', 'root']);
   const section = await client.ok(['get', artifactId, '--id', 'section']);
   const removed = await client.ok([
@@ -474,22 +451,32 @@ test('a reused ID rejects edits from every previous incarnation, even without th
   await client.ok([...edit, '4']);
 });
 
-test('a batch can move a node repeatedly across parents that it also edits', async () => {
-  const result = await client.ok(
-    ['apply', artifactId, '--input', '-'],
-    JSON.stringify([
-      { op: 'add', type: 'section', id: 'first', data: { title: 'First' } },
-      { op: 'add', type: 'section', id: 'second', data: { title: 'Second' } },
-      { op: 'add', type: 'text', id: 'entry', parent: 'first', data: { text: 'Entry' } },
-      { op: 'update', id: 'first', ifRevision: 2, field: 'title', value: 'Edited first' },
-      { op: 'move', id: 'entry', ifRevision: 1, parent: 'second' },
-      { op: 'update', id: 'second', ifRevision: 2, field: 'title', value: 'Edited second' },
-      { op: 'move', id: 'entry', ifRevision: 2, parent: 'first' },
-      { op: 'remove', id: 'first', ifRevision: 5 },
-      { op: 'add', type: 'text', id: 'entry', parent: 'second', data: { text: 'Replacement' } },
-    ]),
-  );
-  expect(result.revision).toBe(2);
+test('repeated moves and parent edits preserve revisions across commands', async () => {
+  await client.add(artifactId, 'section', undefined, 'first', { title: 'First' });
+  await client.add(artifactId, 'section', undefined, 'second', { title: 'Second' });
+  await client.add(artifactId, 'text', 'first', 'entry', { text: 'Entry' });
+  const edit = (id: string) =>
+    client.ok([
+      'update',
+      artifactId,
+      '--id',
+      id,
+      '--if-revision',
+      '2',
+      '--field',
+      'title',
+      '--value',
+      'Edited ' + id,
+    ]);
+  const move = (revision: string, parent: string) =>
+    client.ok(['move', artifactId, '--id', 'entry', '--if-revision', revision, '--parent', parent]);
+  await edit('first');
+  await move('1', 'second');
+  await edit('second');
+  await move('2', 'first');
+  await client.ok(['remove', artifactId, '--id', 'first', '--if-revision', '5']);
+  const result = await client.add(artifactId, 'text', 'second', 'entry', { text: 'Replacement' });
+  expect(result.revision).toBe(10);
   expect(await client.ok(['outline', artifactId, '--depth', '2'])).toMatchObject({
     revision: 4,
     children: [

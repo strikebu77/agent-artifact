@@ -1,0 +1,11 @@
+{
+  "title": "Test the exact limit",
+  "severity": "low",
+  "description": "Check a file exactly equal to the allowed size.",
+  "references": [
+    {
+      "target": "sample",
+      "line": 2
+    }
+  ]
+}

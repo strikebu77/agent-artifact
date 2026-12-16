@@ -41,7 +41,7 @@ Download the [complete offline demo](demo/artifact.html) and open it in a browse
 
 To rebuild the demo, copy `demo/artifact.json` and `demo/assets/` into a fresh `demo/` directory in your artifact storage (by default, `.artifacts/demo/`). Run `artifact export demo --format html` to write `exports/artifact.html` inside that directory.
 
-Each example includes an offline preview, a tree, a batch and commands to reproduce both exports. Run them from the repository root.
+Each example includes an offline preview, a tree, JSON block data and individual CLI commands to reproduce both exports. Run them from the repository root.
 
 - [Review of the export size check](examples/review/README.md)
 - [Sharing an offline report](examples/research/README.md)

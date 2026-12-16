@@ -268,72 +268,34 @@ async function checkRussianDemo(page: Bun.WebView) {
 }
 
 const folder = await directory();
-const { ok } = artifactCli(folder);
+const { ok, add } = artifactCli(folder);
 try {
   const artifactId = await fixture(folder, true);
-  await ok(
-    ['apply', artifactId, '--input', '-'],
-    JSON.stringify([
-      {
-        op: 'add',
-        type: 'table',
-        id: 'sample-table',
-        parent: 'evidence',
-        data: { title: 'Numbers', columns: [{ label: 'Value', kind: 'number' }], rows: [[10], [2], [null]] },
-      },
-      {
-        op: 'add',
-        type: 'details',
-        parent: 'evidence',
-        id: 'closed',
-        data: { title: 'More' },
-      },
-      { op: 'add', type: 'tabs', parent: 'closed', id: 'choices', data: {} },
-      ...['one', 'two'].map((id) => ({ op: 'add', type: 'tab', id, parent: 'choices', data: { title: id } })),
-      { op: 'add', type: 'text', id: 'inside', parent: 'two', data: { text: 'Target' } },
-      { op: 'add', type: 'gallery', id: 'gallery', parent: 'evidence', data: { title: 'Gallery' } },
-      ...['first', 'last'].map((id) => ({
-        op: 'add',
-        type: 'image',
-        id,
-        parent: 'gallery',
-        data: { asset: 'screen-file', alt: id },
-      })),
-      {
-        op: 'add',
-        type: 'cue',
-        parent: 'movie',
-        id: 'opening-cue',
-        data: { startMs: 0, endMs: 250, description: 'Opening frame' },
-      },
-      {
-        op: 'add',
-        type: 'finding',
-        parent: 'review',
-        id: 'follow-up',
-        data: {
-          severity: 'low',
-          status: 'fixed',
-          title: 'Follow-up',
-          description: 'Review the revised export.',
-        },
-      },
-      {
-        op: 'add',
-        type: 'list',
-        parent: 'evidence',
-        id: 'checks',
-        data: { title: 'Checks' },
-      },
-      {
-        op: 'add',
-        type: 'item',
-        parent: 'checks',
-        id: 'check-export',
-        data: { text: 'Open the **HTML** export.' },
-      },
-    ]),
-  );
+  await add(artifactId, 'table', 'evidence', 'sample-table', {
+    title: 'Numbers',
+    columns: [{ label: 'Value', kind: 'number' }],
+    rows: [[10], [2], [null]],
+  });
+  await add(artifactId, 'details', 'evidence', 'closed', { title: 'More' });
+  await add(artifactId, 'tabs', 'closed', 'choices');
+  for (const id of ['one', 'two']) await add(artifactId, 'tab', 'choices', id, { title: id });
+  await add(artifactId, 'text', 'two', 'inside', { text: 'Target' });
+  await add(artifactId, 'gallery', 'evidence', 'gallery', { title: 'Gallery' });
+  for (const id of ['first', 'last'])
+    await add(artifactId, 'image', 'gallery', id, { asset: 'screen-file', alt: id });
+  await add(artifactId, 'cue', 'movie', 'opening-cue', {
+    startMs: 0,
+    endMs: 250,
+    description: 'Opening frame',
+  });
+  await add(artifactId, 'finding', 'review', 'follow-up', {
+    severity: 'low',
+    status: 'fixed',
+    title: 'Follow-up',
+    description: 'Review the revised export.',
+  });
+  await add(artifactId, 'list', 'evidence', 'checks', { title: 'Checks' });
+  await add(artifactId, 'item', 'checks', 'check-export', { text: 'Open the **HTML** export.' });
   const browserPath = Bun.env.ARTIFACT_TEST_BROWSER_PATH ?? Bun.env.BUN_CHROME_PATH;
   if (browserPath) Bun.env.BUN_CHROME_PATH = browserPath;
   await ok(

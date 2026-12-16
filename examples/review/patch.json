@@ -1,0 +1,9 @@
+{
+  "patch": "--- a/size.ts\n+++ b/size.ts\n@@ -1 +1 @@\n-const bytes = html.length;\n+const bytes = Buffer.byteLength(html);\n",
+  "highlights": [
+    {
+      "line": 1,
+      "side": "after"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "description": "Start the export here.",
+  "geometry": {
+    "shape": "point",
+    "at": [
+      0.799,
+      0.884
+    ]
+  }
+}

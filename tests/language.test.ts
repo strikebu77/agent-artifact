@@ -11,86 +11,58 @@ import { artifactCli, directory } from './helpers.ts';
 test('Russian exports localize generated text and chart assets while preserving author data', async () => {
   const folder = await directory();
   try {
-    const { ok, markdown } = artifactCli(folder);
+    const { ok, add, markdown } = artifactCli(folder);
     const id = 'guide';
     await ok(['create', id, '--lang', 'ru-RU', '--title', 'Original title']);
     const patch = '--- a/file.ts\n+++ b/file.ts\n@@ -1 +1 @@\n-old\n+new\n';
-    const operations = [
-      {
-        op: 'update',
-        id: 'root',
-        ifRevision: 1,
-        field: 'sources',
-        value: [{ id: 'ref', title: 'Source title', url: 'https://example.org/' }],
-      },
-      { op: 'add', type: 'section', id: 's', data: { title: 'Evidence' } },
-      {
-        op: 'add',
-        type: 'callout',
-        parent: 's',
-        data: { kind: 'warning', text: 'Keep this', citations: ['ref'] },
-      },
-      {
-        op: 'add',
-        type: 'metric',
-        parent: 's',
-        data: { title: 'Time', value: 3.5, baseline: 1, decimals: 2, unit: 'ms' },
-      },
-      {
-        op: 'add',
-        type: 'table',
-        parent: 's',
-        data: {
-          columns: [{ label: 'Price', kind: 'number', decimals: 2 }],
-          rows: [[1234.5], [null]],
-        },
-      },
-      {
-        op: 'add',
-        type: 'chart',
-        parent: 's',
-        data: {
-          title: 'Cost',
-          description: 'Estimates',
-          kind: 'scatter',
-          unit: 'ms',
-          decimals: 2,
-          thresholds: [{ label: 'Budget', value: 2.5 }],
-          series: [{ name: 'Team', points: [{ x: 1.25, y: 1.5 }] }],
-        },
-      },
-      {
-        op: 'add',
-        type: 'code',
-        parent: 's',
-        data: {
-          source: 'const x = 1.25;',
-          language: 'ts',
-          comments: [{ line: 1, text: 'Keep this' }],
-        },
-      },
-      {
-        op: 'add',
-        type: 'diff',
-        parent: 's',
-        id: 'patch',
-        data: { patch, highlights: [{ side: 'after', line: 1 }] },
-      },
-      { op: 'add', type: 'findings', parent: 's', id: 'issues', data: {} },
-      {
-        op: 'add',
-        type: 'finding',
-        parent: 'issues',
-        data: {
-          title: 'Review',
-          description: 'Check the patch',
-          status: 'fixed',
-          severity: 'high',
-          references: [{ target: 'patch', side: 'after', line: 1 }],
-        },
-      },
-    ];
-    await ok(['apply', id, '--input', '-'], JSON.stringify(operations));
+    await ok([
+      'update',
+      id,
+      '--id',
+      'root',
+      '--if-revision',
+      '1',
+      '--field',
+      'sources',
+      '--value-json',
+      JSON.stringify([{ id: 'ref', title: 'Source title', url: 'https://example.org/' }]),
+    ]);
+    await add(id, 'section', undefined, 's', { title: 'Evidence' });
+    await add(id, 'callout', 's', undefined, { kind: 'warning', text: 'Keep this', citations: ['ref'] });
+    await add(id, 'metric', 's', undefined, {
+      title: 'Time',
+      value: 3.5,
+      baseline: 1,
+      decimals: 2,
+      unit: 'ms',
+    });
+    await add(id, 'table', 's', undefined, {
+      columns: [{ label: 'Price', kind: 'number', decimals: 2 }],
+      rows: [[1234.5], [null]],
+    });
+    await add(id, 'chart', 's', undefined, {
+      title: 'Cost',
+      description: 'Estimates',
+      kind: 'scatter',
+      unit: 'ms',
+      decimals: 2,
+      thresholds: [{ label: 'Budget', value: 2.5 }],
+      series: [{ name: 'Team', points: [{ x: 1.25, y: 1.5 }] }],
+    });
+    await add(id, 'code', 's', undefined, {
+      source: 'const x = 1.25;',
+      language: 'ts',
+      comments: [{ line: 1, text: 'Keep this' }],
+    });
+    await add(id, 'diff', 's', 'patch', { patch, highlights: [{ side: 'after', line: 1 }] });
+    await add(id, 'findings', 's', 'issues');
+    await add(id, 'finding', 'issues', undefined, {
+      title: 'Review',
+      description: 'Check the patch',
+      status: 'fixed',
+      severity: 'high',
+      references: [{ target: 'patch', side: 'after', line: 1 }],
+    });
     const out = join(folder, 'artifact.html');
     await ok(['export', id, '--format', 'html', '--out', out]);
     const html = await Bun.file(out).text();
