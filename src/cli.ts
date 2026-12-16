@@ -7,9 +7,10 @@ import { artifactDirectory, setArtifactsDirectory } from './artifact-directory.t
 import { assetAt, checkUniqueId, fieldAt, lineOffsets, nodeAt, type NodeEdit } from './document.ts';
 import { ArtifactError, parseJson, validated } from './errors.ts';
 import { childrenOf, fields, id as identifier, schemaVersion, types } from './schema.ts';
-import type { Document, NodeType } from './schema.ts';
+import type { Document } from './schema.ts';
 import { editArtifact, createArtifact, readDocument } from './store.ts';
 import { millis } from './content.ts';
+import { acceptsFlag, addType, blockGuide, inputField } from './blocks.ts';
 
 const defaultExportPaths = { html: 'exports/artifact.html', md: 'exports/markdown' };
 const output = (value: unknown) => console.log(JSON.stringify(value));
@@ -71,95 +72,72 @@ type UpdateOptions = Pick<Extract<NodeEdit, { op: 'update' }>, 'id' | 'ifRevisio
 };
 
 function configureAddOptions(command: Command) {
-  const propertyKeys: string[] = [];
-  const property = (flags: string, description?: string, parser?: typeof integer) => {
-    const option = command.createOption(flags, description);
-    if (parser) option.argParser(parser);
-    command.addOption(option);
-    propertyKeys.push(option.attributeName());
-  };
-
   command
     .option('--id <id>', 'Node ID', nodeId)
     .option('--parent <id>', 'Parent node', nodeId)
     .option('--before <id>', 'Insert before this sibling', nodeId)
-    .option('--after <id>', 'Insert after this sibling', nodeId);
-  property('--title <title>');
-  property('--description <text>');
-  property('--text <text>');
-  property('--caption <text>');
-  property('--alt <text>');
-  property('--language <language>', 'Programming language for code highlighting.');
-  property('--path <path>');
-  property('--first-line <line>', 'Original first line', integer);
-  command
-    .option('--input <path>', 'Read source text or chart JSON from a path or stdin (-).')
-    .option('--data <json>', 'Set typed properties as a JSON object.');
-  property('--asset <id>');
-  command.option('--source <path>', 'Local path, HTTPS URL or stdin (-).');
-  property('--ordered');
-  property('--done');
-  property('--layout <layout>');
-  property('--status <status>');
-  property('--severity <level>');
-  command
-    .option('--kind <kind>', 'Chart kind, callout kind or annotation shape.')
-    .option('--start <time>')
-    .option('--end <time>');
-  property('--x-label <text>');
-  property('--y-label <text>');
-  command
-    .option('--at <x,y>')
-    .option('--from <x,y>')
-    .option('--to <x,y>')
-    .option('--size <width,height>')
-    .option('--start-marker <marker>')
-    .option('--end-marker <marker>')
-    .option('--color <name>')
-    .option('--thickness <size>')
-    .option('--pattern <pattern>');
-  return propertyKeys;
+    .option('--after <id>', 'Insert after this sibling', nodeId)
+    .option('--title <title>', 'Block title')
+    .option('--description <text>', 'Description')
+    .option('--text <text>', 'Text content')
+    .option('--caption <text>', 'Media caption')
+    .option('--alt <text>', 'Image alternative text')
+    .option('--language <language>', 'Programming language for code highlighting')
+    .option('--path <path>', 'Displayed file path')
+    .option('--first-line <line>', 'Original first line', integer)
+    .option('--input <path>', 'Read content from a file or stdin (-)')
+    .option('--data <json>', 'Set structured properties as a JSON object')
+    .option('--asset <id>', 'Reuse an imported asset')
+    .option('--source <path>', 'Import a file, HTTPS URL or stdin (-)')
+    .option('--ordered', 'Number the list')
+    .option('--done', 'Mark this task as completed')
+    .option('--layout <layout>', 'side-by-side or slider')
+    .option('--status <status>', 'open, fixed, accepted or wontfix')
+    .option('--severity <level>', 'info, low, medium, high or critical')
+    .option('--recommendation <text>', 'Suggested fix')
+    .option('--time <label>', 'Event time or date')
+    .option('--author <name>', 'Quote attribution')
+    .option('--kind <kind>', 'Chart kind, callout kind or annotation shape')
+    .option('--start <time>', 'Start in seconds or MM:SS[.mmm]')
+    .option('--end <time>', 'End in seconds or MM:SS[.mmm]')
+    .option('--x-label <text>', 'Horizontal axis label')
+    .option('--y-label <text>', 'Vertical axis label')
+    .option('--at <x,y>', 'Point or rectangle origin')
+    .option('--from <x,y>', 'Line start')
+    .option('--to <x,y>', 'Line end')
+    .option('--size <width,height>', 'Fractional rectangle dimensions')
+    .option('--start-marker <marker>', 'none, dot or arrow')
+    .option('--end-marker <marker>', 'none, dot or arrow')
+    .option('--color <name>', 'blue, green, amber, red, white or black')
+    .option('--thickness <size>', 'thin, normal or thick')
+    .option('--pattern <pattern>', 'solid or dashed');
 }
 
-async function addNode(root: string, name: string, options: AddOptions, propertyKeys: readonly string[]) {
+async function addNode(root: string, name: string, options: AddOptions) {
   const arrow = name === 'arrow';
-  const type: NodeType = validated(z.enum(types), arrow ? 'annotation' : name);
+  const type = addType(name);
   const data =
     options.data === undefined
       ? {}
       : validated(z.record(z.string(), z.unknown()), parseJson(String(options.data)));
-  for (const key of propertyKeys) if (options[key] !== undefined) data[key] = options[key];
-  if (options.input !== undefined) {
+  for (const [key, value] of Object.entries(options)) {
+    if (!acceptsFlag(type, key, arrow))
+      throw new ArtifactError('INVALID_ARGUMENT', 'Unsupported option for this block.', {
+        type: name,
+        field: key,
+        help: `artifact add ${name} --help`,
+      });
+    if (Object.hasOwn(fields[type].shape, key)) data[key] = value;
+  }
+  const field = inputField(type);
+  if (field && options.input !== undefined) {
     const value = await readText(String(options.input));
-    switch (type) {
-      case 'code':
-      case 'mermaid':
-        data.source = value;
-        break;
-      case 'diff':
-        data.patch = value;
-        break;
-      case 'quote':
-      case 'callout':
-      case 'text':
-      case 'check':
-      case 'item':
-        data.text = value;
-        break;
-      case 'chart':
-        data.series = parseJson(value);
-        break;
-      default:
-        throw new ArtifactError('INVALID_ARGUMENT', 'This type accepts properties or an asset source.', {
-          type,
-        });
-    }
+    data[field] = field === 'series' ? parseJson(value) : value;
   }
   if (type === 'cue') {
     if (options.start !== undefined) data.startMs = millis(String(options.start));
     if (options.end !== undefined) data.endMs = millis(String(options.end));
   }
-  if ((type === 'chart' || type === 'callout') && options.kind !== undefined) data.kind = options.kind;
   if (type === 'annotation') {
     if (options.text !== undefined) {
       data.description = options.text;
@@ -188,35 +166,64 @@ async function addNode(root: string, name: string, options: AddOptions, property
     if (Object.keys(style).length)
       data.style = { ...(data.style as Record<string, unknown> | undefined), ...style };
   }
-  if (options.source !== undefined) {
-    if (type !== 'image' && type !== 'video')
-      throw new ArtifactError('INVALID_ARGUMENT', 'Only image and video accept --source.');
-    if (data.asset !== undefined || options.input === '-')
-      throw new ArtifactError('INVALID_ARGUMENT', 'Select one asset source.');
-  }
+  if (options.source !== undefined && data.asset !== undefined)
+    throw new ArtifactError('INVALID_ARGUMENT', 'Select one asset source.');
   const { id, parent, before, after, source } = options;
   return editArtifact(root, { op: 'add', type, data, id, parent, before, after, source }, stdin);
 }
 
-interface CommandCatalog {
-  name: string;
-  description: string;
-  usage: string;
-  options: { flags: string; description: string; required: boolean }[];
-  commands?: CommandCatalog[];
+function summary(command: Command) {
+  return { name: command.name(), description: command.description(), usage: command.usage() };
 }
 
-function catalog(command: Command): CommandCatalog {
+function catalog(command: Command) {
+  const options = command.options.map((option) => ({
+    flags: option.flags,
+    description: option.description,
+    required: option.mandatory,
+  }));
   return {
-    name: command.name(),
-    description: command.description(),
-    usage: command.usage(),
-    options: command.options.map((option) => ({
-      flags: option.flags,
-      description: option.description,
-      required: option.mandatory,
-    })),
-    ...(command.commands.length ? { commands: command.commands.map(catalog) } : {}),
+    ...summary(command),
+    options,
+    ...(command.commands.length ? { commands: command.commands.map(summary) } : {}),
+  };
+}
+
+function addHelp(command: Command) {
+  const name = command.args.filter((arg) => !arg.startsWith('-')).at(-1);
+  if (!name) {
+    const { artifact: _, ...blocks } = blockGuide;
+    return { ...summary(command), help: 'artifact add <type> --help', blocks };
+  }
+  const type = addType(name);
+  const arrow = name === 'arrow';
+  const parents = types.filter((parent) => childrenOf[parent]?.includes(type));
+  const options = command.options
+    .filter((option) => acceptsFlag(type, option.attributeName(), arrow))
+    .map((option) => {
+      const key = option.attributeName();
+      let description = option.description;
+      if (key === 'kind')
+        description =
+          type === 'annotation'
+            ? 'point, rectangle or line'
+            : type === 'chart'
+              ? fields.chart.shape.kind.options.join(', ')
+              : fields.callout.shape.kind.unwrap().options.join(', ');
+      if (key === 'input' && type === 'chart')
+        description = 'Read a JSON array of series from a file or stdin (-)';
+      return { flags: option.flags, description, required: key === 'parent' && type !== 'section' };
+    });
+  return {
+    name: 'add',
+    type: name,
+    description: blockGuide[arrow ? 'arrow' : type],
+    usage: `artifact add <artifact-id> ${name} [options]`,
+    parents,
+    children: childrenOf[type] ?? [],
+    schema: `artifact schema ${type}`,
+    requiredFields: z.toJSONSchema(fields[type], { io: 'input' }).required ?? [],
+    options,
   };
 }
 
@@ -295,17 +302,18 @@ export async function run(args: string[]): Promise<unknown> {
         const kind = validated(z.enum(types), type);
         result = {
           type: kind,
+          description: blockGuide[kind],
           children: childrenOf[kind] ?? [],
           properties: z.toJSONSchema(fields[kind], { io: 'input' }),
         };
-      } else result = { schemaVersion, types, commands: program.commands.map(catalog) };
+      } else result = { schemaVersion, types, guide: blockGuide, commands: program.commands.map(summary) };
     });
   const add = program
     .command('add <artifact-id> <type>')
-    .description('Add a node. Use --parent for children.');
-  const addPropertyKeys = configureAddOptions(add);
+    .description('Add a block. Run artifact add <type> --help for its options.');
+  configureAddOptions(add);
   add.action(async (id: string, type: string, options: AddOptions) => {
-    result = await addNode(await artifactDirectory(id), type, options, addPropertyKeys);
+    result = await addNode(await artifactDirectory(id), type, options);
   });
   program
     .command('import <artifact-id> <source>')
@@ -413,11 +421,12 @@ export async function run(args: string[]): Promise<unknown> {
       const subcommand = command?.commands.find((candidate) =>
         args.slice(commandIndex + 1).includes(candidate.name()),
       );
+      if (command === add) return addHelp(add);
       return catalog(subcommand ?? command ?? program);
     }
     throw new ArtifactError('INVALID_ARGUMENT', error.message);
   }
-  return result ?? { commands: program.commands.map(catalog) };
+  return result ?? catalog(program);
 }
 
 if (import.meta.main) {

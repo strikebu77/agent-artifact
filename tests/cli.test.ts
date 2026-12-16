@@ -631,3 +631,64 @@ test('invalid edit identifiers and revisions are rejected before writes', async 
     expect((await client.cli(args)).body.error?.code).toBe('INVALID_DATA');
   expect(await manifest.text()).toBe(before);
 });
+
+test('block discovery distinguishes the four sequences and scopes help to accepted options', async () => {
+  const overview = await client.ok(['add', '--help']);
+  const guide = overview.blocks as Record<string, string>;
+  expect(guide.list).toContain('numbered');
+  expect(guide.steps).toContain('evidence');
+  expect(guide.checklist).toContain('completion');
+  expect(guide.timeline).toContain('dates');
+  const image = await client.ok(['add', 'image', '--help']);
+  expect(image).toEqual(await client.ok(['add', artifactId, 'image', '-h']));
+  expect(image).toMatchObject({
+    type: 'image',
+    schema: 'artifact schema image',
+    children: ['annotation'],
+    requiredFields: ['asset', 'alt'],
+  });
+  expect(image.parents).toContain('compare');
+  expect(image.parents).toContain('gallery');
+  const flags = (help: typeof image) =>
+    (help.options as { flags: string }[]).map((o) => o.flags.split(' ')[0]);
+  expect(flags(image)).toContain('--source');
+  expect(flags(image)).not.toContain('--language');
+  expect(flags(image)).not.toContain('--input');
+  const arrow = await client.ok(['add', 'arrow', '--help']);
+  expect(arrow).toMatchObject({ schema: 'artifact schema annotation', parents: ['image'] });
+  expect(flags(arrow)).toContain('--from');
+  expect(flags(arrow)).not.toContain('--kind');
+  expect(flags(await client.ok(['add', 'diff', '--help']))).toContain('--input');
+  expect(flags(await client.ok(['add', 'code', '--help']))).not.toContain('--source');
+  expect((await client.cli(['add', 'unknown-type', '--help'])).status).toBe(1);
+});
+
+test('add rejects irrelevant flags with a pointer to the matching help', async () => {
+  await client.ok(['add', artifactId, 'section', '--id', 's', '--title', 'Overview']);
+  expect(
+    await client.cli(['add', artifactId, 'text', '--parent', 's', '--text', 'Example', '--severity', 'high']),
+  ).toMatchObject({
+    status: 1,
+    body: {
+      error: { code: 'INVALID_ARGUMENT', type: 'text', field: 'severity', help: 'artifact add text --help' },
+    },
+  });
+  expect(await client.ok(['outline', artifactId, '--id', 's'])).toMatchObject({ childCount: 0 });
+  await client.ok([
+    'add',
+    artifactId,
+    'quote',
+    '--id',
+    'q',
+    '--parent',
+    's',
+    '--text',
+    'Example',
+    '--author',
+    'Alex',
+  ]);
+  expect((await client.ok(['get', artifactId, '--id', 'q'])).data).toEqual({
+    text: 'Example',
+    author: 'Alex',
+  });
+});

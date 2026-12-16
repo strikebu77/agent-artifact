@@ -61,6 +61,7 @@ Run `artifact config set artifacts-dir ~/Artifacts` to use one artifact director
 ```sh
 artifact create release-review --title 'Export review'
 artifact schema
+artifact add arrow --help
 artifact schema annotation
 artifact add release-review section --id evidence --title 'Evidence'
 artifact add release-review row --id screenshots --parent evidence
@@ -83,7 +84,9 @@ When updating a Markdown export, the CLI removes obsolete generated media linked
 
 Inline links to `#node:`, `#code:`, and `#diff:` targets must resolve at export time. HTML links to the exact line. Markdown places referenced line anchors at the start of the corresponding block to preserve the fenced source.
 
-`update`, `move` and `remove` take the node revision returned by `get` or `outline`. `move` accepts `--parent` and an optional sibling `--before` or `--after`. `get` and `update` support `--lines START:END` for text fields with 1-based inclusive positions in the stored text. `--value-json` updates arrays, objects, numbers and booleans. Use `--unset` to remove an optional field, such as a cue's end time. `artifact --help` and `artifact add --help` return a JSON command catalog.
+`update`, `move` and `remove` take the node revision returned by `get` or `outline`. `move` accepts `--parent` and an optional sibling `--before` or `--after`. `get` and `update` support `--lines START:END` for text fields with 1-based inclusive positions in the stored text. `--value-json` updates arrays, objects, numbers and booleans. Use `--unset` to remove an optional field, such as a cue's end time. Use `artifact --help` to list commands and `artifact add --help` to choose a block. Both `artifact add image --help` and `artifact add release-review image --help` list the allowed parents, children and flags. Use `artifact schema image` for JSON properties. Direct flags override fields in `--data`, then `--input` supplies the content.
+
+Use `list` for short bullet points or numbered items, `steps` for instructions with nested code or images, `checklist` for completion states and `timeline` for dated or timed events.
 
 Reusing a removed node ID continues its revision sequence. Always use the revision returned by the CLI. The optional `removedRevisions` map in `artifact.json` retains only the last revision of each removed ID, including descendants.
 
