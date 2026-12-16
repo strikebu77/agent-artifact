@@ -1,5 +1,5 @@
 import { childrenOf, fields, schemaVersion, nodeSchema } from './schema.ts';
-import type { Asset, DocNode, Document, Operation } from './schema.ts';
+import type { Asset, DocNode, Document, NodeType } from './schema.ts';
 import { ArtifactError, validated } from './errors.ts';
 import { codeAnchor, diffAnchor, inline, nodeAnchor, patchFiles } from './content.ts';
 
@@ -386,22 +386,7 @@ function checkParent(parent: DocNode, type: DocNode['type']) {
   }
 }
 
-export function indexParents(doc: Document) {
-  const parents = new Map<string, string>();
-  for (const [id, node] of Object.entries(doc.nodes)) {
-    // Keep the lookup order for batches that repair an inconsistent manifest.
-    if (node.id !== id) return;
-    for (const child of node.children) {
-      if (parents.has(child)) return;
-      parents.set(child, id);
-    }
-  }
-  return parents;
-}
-
-function parentOf(doc: Document, id: string, parents?: Map<string, string>): DocNode {
-  const key = parents?.get(id);
-  if (key !== undefined) return nodeAt(doc, key);
+function parentOf(doc: Document, id: string): DocNode {
   const parent = Object.values(doc.nodes).find((candidate) => candidate.children.includes(id));
   if (!parent) throw new ArtifactError('ROOT_NODE', 'Root cannot be removed or moved.', { id });
   return parent;
@@ -449,14 +434,23 @@ export function lineOffsets(text: string, [from, to]: [number, number]): [number
   throw new ArtifactError('INVALID_RANGE', 'Range is outside the text.', { from, to, lines });
 }
 
-export function mutate(
-  doc: Document,
-  operation: Exclude<Operation, { op: 'import' }>,
-  parents?: Map<string, string>,
-) {
+type Position = { parent?: string; before?: string; after?: string };
+type ExistingNode = { id: string; ifRevision: number };
+export type NodeEdit =
+  | ({ op: 'add'; type: NodeType; id?: string; data: Record<string, unknown> } & Position)
+  | ({
+      op: 'update';
+      field: string;
+      value?: unknown;
+      unset?: boolean;
+      lines?: [number, number];
+    } & ExistingNode)
+  | ({ op: 'move' } & ExistingNode & Position)
+  | ({ op: 'remove' } & ExistingNode);
+
+export function mutate(doc: Document, operation: NodeEdit) {
   if (operation.op === 'add') {
-    const parentKey = operation.parent ?? doc.root;
-    const parent = nodeAt(doc, parentKey);
+    const parent = nodeAt(doc, operation.parent ?? doc.root);
     checkParent(parent, operation.type);
     const id = operation.id ?? crypto.randomUUID();
     if (Object.hasOwn(doc.nodes, id) || Object.hasOwn(doc.assets, id))
@@ -472,7 +466,6 @@ export function mutate(
     });
     if (removed) delete removed[id];
     attach(parent, id, operation);
-    parents?.set(id, parentKey);
     parent.revision++;
     return { id, revision };
   }
@@ -520,7 +513,7 @@ export function mutate(
     doc.nodes[node.id] = validated(nodeSchema, { ...node, data, revision: node.revision + 1 });
     return { id: node.id, revision: node.revision + 1 };
   }
-  const parent = parentOf(doc, node.id, parents);
+  const parent = parentOf(doc, node.id);
   parent.children.splice(parent.children.indexOf(node.id), 1);
   parent.revision++;
   if (operation.op === 'remove') {
@@ -533,14 +526,12 @@ export function mutate(
       pending.push(...child.children);
       removed[child.id] = child.revision;
       delete doc.nodes[child.id];
-      parents?.delete(child.id);
     }
     return { id: node.id, removed: true };
   }
   const destination = operation.parent ? nodeAt(doc, operation.parent) : parent;
   checkParent(destination, node.type);
   attach(destination, node.id, operation);
-  parents?.set(node.id, operation.parent ?? parent.id);
   if (destination !== parent) destination.revision++;
   return { id: node.id, revision: ++node.revision };
 }

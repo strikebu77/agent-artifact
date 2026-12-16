@@ -4,11 +4,11 @@ import { Command, CommanderError } from 'commander';
 import { z } from 'zod';
 import { version } from '../package.json';
 import { artifactDirectory, setArtifactsDirectory } from './artifact-directory.ts';
-import { assetAt, checkUniqueId, fieldAt, lineOffsets, nodeAt } from './document.ts';
+import { assetAt, checkUniqueId, fieldAt, lineOffsets, nodeAt, type NodeEdit } from './document.ts';
 import { ArtifactError, parseJson, validated } from './errors.ts';
-import { childrenOf, fields, operationSchema, schemaVersion, types } from './schema.ts';
-import type { Document, NodeType, Operation } from './schema.ts';
-import { applyOperations, createArtifact, readDocument } from './store.ts';
+import { childrenOf, fields, id as identifier, schemaVersion, types } from './schema.ts';
+import type { Document, NodeType } from './schema.ts';
+import { editArtifact, createArtifact, readDocument } from './store.ts';
 import { millis } from './content.ts';
 
 const defaultExportPaths = { html: 'exports/artifact.html', md: 'exports/markdown' };
@@ -24,6 +24,8 @@ const integer = (value: string) => {
     throw new ArtifactError('INVALID_ARGUMENT', 'Expected a nonnegative integer.', { value });
   return number;
 };
+const revision = (value: string) => validated(z.int().positive(), integer(value));
+const nodeId = (value: string) => validated(identifier, value);
 const range = (value?: string): [number, number] | undefined => {
   if (value === undefined) return;
   const parts = value.split(':').map(integer);
@@ -53,9 +55,15 @@ function outline(doc: Document, id: string, depth: number): unknown {
   };
 }
 
-type AddOptions = Record<string, string | number | boolean | undefined>;
-type MoveOptions = Omit<Extract<Operation, { op: 'move' }>, 'op'>;
-type UpdateOptions = Pick<Extract<Operation, { op: 'update' }>, 'id' | 'ifRevision' | 'field' | 'unset'> & {
+type AddOptions = Record<string, string | number | boolean | undefined> & {
+  id?: string;
+  parent?: string;
+  before?: string;
+  after?: string;
+  source?: string;
+};
+type MoveOptions = Omit<Extract<NodeEdit, { op: 'move' }>, 'op'>;
+type UpdateOptions = Pick<Extract<NodeEdit, { op: 'update' }>, 'id' | 'ifRevision' | 'field' | 'unset'> & {
   input?: string;
   value?: string;
   valueJson?: string;
@@ -71,7 +79,11 @@ function configureAddOptions(command: Command) {
     propertyKeys.push(option.attributeName());
   };
 
-  command.option('--id <id>').option('--parent <id>').option('--before <id>').option('--after <id>');
+  command
+    .option('--id <id>', 'Node ID', nodeId)
+    .option('--parent <id>', 'Parent node', nodeId)
+    .option('--before <id>', 'Insert before this sibling', nodeId)
+    .option('--after <id>', 'Insert after this sibling', nodeId);
   property('--title <title>');
   property('--description <text>');
   property('--text <text>');
@@ -176,26 +188,14 @@ async function addNode(root: string, name: string, options: AddOptions, property
     if (Object.keys(style).length)
       data.style = { ...(data.style as Record<string, unknown> | undefined), ...style };
   }
-  const operations: unknown[] = [];
   if (options.source !== undefined) {
     if (type !== 'image' && type !== 'video')
       throw new ArtifactError('INVALID_ARGUMENT', 'Only image and video accept --source.');
-    if (options.asset !== undefined || options.input === '-')
+    if (data.asset !== undefined || options.input === '-')
       throw new ArtifactError('INVALID_ARGUMENT', 'Select one asset source.');
-    data.asset = crypto.randomUUID();
-    operations.push({ op: 'import', id: data.asset, source: options.source });
   }
-  operations.push({
-    op: 'add',
-    type,
-    data,
-    id: options.id,
-    parent: options.parent,
-    before: options.before,
-    after: options.after,
-  });
-  const { revision, results } = await applyOperations(root, operations, stdin);
-  return { revision, node: results.at(-1), ...(results.length === 2 ? { asset: results[0] } : {}) };
+  const { id, parent, before, after, source } = options;
+  return editArtifact(root, { op: 'add', type, data, id, parent, before, after, source }, stdin);
 }
 
 interface CommandCatalog {
@@ -263,7 +263,7 @@ export async function run(args: string[]): Promise<unknown> {
   program
     .command('get <artifact-id>')
     .description('Read one node, asset or field.')
-    .requiredOption('--id <id>')
+    .requiredOption('--id <id>', 'Node ID', nodeId)
     .option('--field <field>')
     .option('--lines <range>')
     .action(async (id: string, options: { id: string; field?: string; lines?: string }) => {
@@ -289,12 +289,8 @@ export async function run(args: string[]): Promise<unknown> {
     });
   program
     .command('schema [type]')
-    .description('Read the JSON Schema for a node or batch operation.')
+    .description('Read the JSON Schema for a node.')
     .action((type: string | undefined) => {
-      if (type === 'operations') {
-        result = z.toJSONSchema(z.array(operationSchema), { io: 'input' });
-        return;
-      }
       if (type) {
         const kind = validated(z.enum(types), type);
         result = {
@@ -316,17 +312,17 @@ export async function run(args: string[]): Promise<unknown> {
     .description('Import media from a path, HTTPS or stdin (-).')
     .option('--id <id>')
     .action(async (id: string, source: string, options: { id?: string }) => {
-      result = await applyOperations(
+      result = await editArtifact(
         await artifactDirectory(id),
-        [{ op: 'import', id: options.id, source }],
+        { op: 'import', id: options.id, source },
         stdin,
       );
     });
   program
     .command('update <artifact-id>')
     .description('Update a field at a known node revision.')
-    .requiredOption('--id <id>')
-    .requiredOption('--if-revision <revision>', 'Revision returned by get', integer)
+    .requiredOption('--id <id>', 'Node ID', nodeId)
+    .requiredOption('--if-revision <revision>', 'Revision returned by get', revision)
     .requiredOption('--field <field>')
     .option('--value <text>')
     .option('--value-json <json>')
@@ -351,19 +347,17 @@ export async function run(args: string[]): Promise<unknown> {
           : options.valueJson !== undefined
             ? parseJson(options.valueJson)
             : options.value;
-      result = await applyOperations(
+      result = await editArtifact(
         root,
-        [
-          {
-            op: 'update',
-            id: options.id,
-            ifRevision: options.ifRevision,
-            field: options.field,
-            value,
-            unset: options.unset,
-            lines: range(options.lines),
-          },
-        ],
+        {
+          op: 'update',
+          id: options.id,
+          ifRevision: options.ifRevision,
+          field: options.field,
+          value,
+          unset: options.unset,
+          lines: range(options.lines),
+        },
         stdin,
       );
     });
@@ -371,39 +365,17 @@ export async function run(args: string[]): Promise<unknown> {
     const command = program
       .command(`${name} <artifact-id>`)
       .description(`${name === 'move' ? 'Move' : 'Remove'} a node at a known revision.`)
-      .requiredOption('--id <id>')
-      .requiredOption('--if-revision <revision>', 'Revision returned by get', integer);
-    if (name === 'move') command.option('--parent <id>').option('--before <id>').option('--after <id>');
+      .requiredOption('--id <id>', 'Node ID', nodeId)
+      .requiredOption('--if-revision <revision>', 'Revision returned by get', revision);
+    if (name === 'move')
+      command
+        .option('--parent <id>', 'Parent node', nodeId)
+        .option('--before <id>', 'Insert before this sibling', nodeId)
+        .option('--after <id>', 'Insert after this sibling', nodeId);
     command.action(async (id: string, options: MoveOptions) => {
-      result = await applyOperations(await artifactDirectory(id), [{ op: name, ...options }], stdin);
+      result = await editArtifact(await artifactDirectory(id), { op: name, ...options }, stdin);
     });
   }
-  program
-    .command('apply <artifact-id>')
-    .description('Atomically apply a JSON array of operations.')
-    .requiredOption('--input <path>')
-    .action(async (id: string, options: { input: string }) => {
-      const root = await artifactDirectory(id);
-      const operations = validated(z.array(z.unknown()), parseJson(await readText(options.input)));
-      if (
-        options.input === '-' &&
-        operations.some(
-          (op) =>
-            typeof op === 'object' &&
-            op !== null &&
-            'op' in op &&
-            op.op === 'import' &&
-            'source' in op &&
-            op.source === '-',
-        )
-      ) {
-        throw new ArtifactError(
-          'AMBIGUOUS_STDIN',
-          'Use a file or HTTPS URL for media when the batch is read from stdin.',
-        );
-      }
-      result = await applyOperations(root, operations, stdin);
-    });
   program
     .command('validate <artifact-id>')
     .description('Check an artifact for export readiness without writing files.')

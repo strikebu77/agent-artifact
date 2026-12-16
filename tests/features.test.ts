@@ -1,5 +1,5 @@
-import { mutate, newDocument } from '../src/document.ts';
-import type { NodeType, Operation } from '../src/schema.ts';
+import { mutate, newDocument, type NodeEdit } from '../src/document.ts';
+import type { NodeType } from '../src/schema.ts';
 import { renderContext } from '../src/render/context.ts';
 import { renderHtml } from '../src/render/html/page.ts';
 import { markdown } from '../src/render/markdown.ts';
@@ -12,7 +12,7 @@ const { formatValue, metricValues } = numberFormats('en');
 async function render(
   type: NodeType,
   data: Record<string, unknown>,
-  children: Extract<Operation, { op: 'add' }>[] = [],
+  children: Extract<NodeEdit, { op: 'add' }>[] = [],
 ) {
   const doc = newDocument('Report');
   mutate(doc, {

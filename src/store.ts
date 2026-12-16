@@ -2,8 +2,8 @@ import { Database } from 'bun:sqlite';
 import { mkdir, open, rename, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ArtifactError, parseJson, validated } from './errors.ts';
-import { indexParents, mutate, newDocument, validateDocument } from './document.ts';
-import { documentSchema, operationSchema } from './schema.ts';
+import { mutate, newDocument, validateDocument, type NodeEdit } from './document.ts';
+import { documentSchema, id as identifier } from './schema.ts';
 import type { Document } from './schema.ts';
 import { assetPath, cachePath, originalVerifier, stageAsset } from './media.ts';
 
@@ -75,99 +75,62 @@ export async function createArtifact(root: string, title: string, description?: 
   });
 }
 
-function atOperation(error: unknown, index: number | undefined): never {
-  if (error instanceof ArtifactError && index !== undefined) {
-    throw new ArtifactError(error.code, error.message, { ...error.details, operation: index + 1 });
-  }
-  throw error;
-}
+type Edit =
+  | Exclude<NodeEdit, { op: 'add' }>
+  | (Extract<NodeEdit, { op: 'add' }> & { source?: string })
+  | { op: 'import'; source: string; id?: string };
 
-export async function applyOperations(
-  root: string,
-  inputs: unknown[],
-  input: () => ReadableStream<Uint8Array>,
-) {
-  if (!inputs.length) throw new ArtifactError('EMPTY_BATCH', 'Provide at least one operation.');
+export async function editArtifact(root: string, edit: Edit, input: () => ReadableStream<Uint8Array>) {
   if (!(await Bun.file(manifest(root)).exists()))
     throw new ArtifactError('ARTIFACT_NOT_FOUND', 'No artifact.json in this directory.', { path: root });
-  const operations = inputs.map((value, index) => {
-    try {
-      return validated(operationSchema, value);
-    } catch (error) {
-      atOperation(error, index);
-    }
-  });
-  if (operations.filter((op) => op.op === 'import' && op.source === '-').length > 1) {
-    throw new ArtifactError('AMBIGUOUS_STDIN', 'Only one media import can read from stdin.');
-  }
-  const staged = new Map<number, Awaited<ReturnType<typeof stageAsset>>>();
+
+  // Inspect media before acquiring the writer lock. An image or video and its
+  // original are published in one manifest revision.
+  const source = 'source' in edit ? edit.source : undefined;
+  const assetId = edit.op === 'import' && edit.id !== undefined ? validated(identifier, edit.id) : undefined;
+  const staged = source !== undefined ? await stageAsset(root, source, input, assetId) : undefined;
   try {
-    // Download and inspect inputs before locking the manifest.
-    for (const [index, operation] of operations.entries()) {
-      if (operation.op !== 'import') continue;
-      try {
-        staged.set(index, await stageAsset(root, operation.source, input, operation.id));
-      } catch (error) {
-        atOperation(error, index);
-      }
-    }
     return await withArtifactLock(root, async () => {
       const doc = await readDocument(root);
-      const parents =
-        operations.filter(({ op }) => op === 'move' || op === 'remove').length > 1
-          ? indexParents(doc)
-          : undefined;
-      const previous = new Map<string, number>();
-      const results = operations.map((operation, index) => {
-        try {
-          if (operation.op !== 'import') {
-            if (operation.id) previous.set(operation.id, index);
-            if ('parent' in operation) previous.set(operation.parent ?? doc.root, index);
-            const result = mutate(doc, operation, parents);
-            previous.set(result.id, index);
-            return result;
-          }
-          const { asset } = staged.get(index)!;
-          if (Object.hasOwn(doc.nodes, asset.id) || Object.hasOwn(doc.assets, asset.id)) {
-            throw new ArtifactError('DUPLICATE_ID', 'ID is already in use.', { id: asset.id });
-          }
-          doc.assets[asset.id] = asset;
-          return { id: asset.id, kind: asset.kind, bytes: asset.bytes, durationMs: asset.durationMs };
-        } catch (error) {
-          atOperation(error, index);
-        }
-      });
-      try {
-        validateDocument(doc);
-      } catch (error) {
-        atOperation(
-          error,
-          error instanceof ArtifactError ? previous.get(String(error.details.id)) : undefined,
-        );
+      const asset = staged?.asset;
+      if (asset) {
+        if (Object.hasOwn(doc.nodes, asset.id) || Object.hasOwn(doc.assets, asset.id))
+          throw new ArtifactError('DUPLICATE_ID', 'ID is already in use.', { id: asset.id });
+        doc.assets[asset.id] = asset;
       }
-      const added: string[] = [];
-      try {
-        if (staged.size) await mkdir(join(root, 'assets'), { recursive: true });
-        const verify = originalVerifier(root);
-        for (const [index, { asset, staging }] of staged) {
-          const path = assetPath(root, asset.hash);
-          if (await Bun.file(path).exists()) {
-            await verify(asset).catch((error) => atOperation(error, index));
-            continue;
-          }
-          await rename(staging, path);
-          added.push(path);
+      const node =
+        edit.op === 'import'
+          ? undefined
+          : mutate(
+              doc,
+              edit.op === 'add' && asset ? { ...edit, data: { ...edit.data, asset: asset.id } } : edit,
+            );
+      validateDocument(doc);
+      let added: string | undefined;
+      if (staged) {
+        const path = assetPath(root, staged.asset.hash);
+        if (await Bun.file(path).exists()) await originalVerifier(root)(staged.asset);
+        else {
+          await mkdir(join(root, 'assets'), { recursive: true });
+          await rename(staged.staging, path);
+          added = path;
         }
+      }
+      try {
         doc.revision++;
         await writeManifest(root, doc);
-        return { revision: doc.revision, results };
       } catch (error) {
-        await Promise.allSettled(added.map((path) => rm(path, { force: true })));
+        if (added) await rm(added, { force: true });
         throw error;
       }
+      return {
+        revision: doc.revision,
+        node,
+        asset: asset && { id: asset.id, kind: asset.kind, bytes: asset.bytes, durationMs: asset.durationMs },
+      };
     });
   } finally {
-    await Promise.allSettled([...staged.values()].map(({ staging }) => rm(staging, { force: true })));
+    if (staged) await rm(staged.staging, { force: true });
   }
 }
 

@@ -52,7 +52,7 @@ test('validation, cached exports and duplicate imports reject damaged originals'
     });
     expect(await client.cli(['import', id, clean, '--id', 'copy'])).toMatchObject({
       status: 1,
-      body: { error: { code: 'ASSET_CORRUPT', operation: 1 } },
+      body: { error: { code: 'ASSET_CORRUPT', id: 'copy' } },
     });
     expect(await Bun.file(original).bytes()).toEqual(damaged);
     expect(await manifest.text()).toBe(before);

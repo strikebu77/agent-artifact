@@ -59,7 +59,7 @@ test('a saved version 2 report can be read, edited and exported with its origina
       '--value',
       'serve(port);',
     ]);
-    expect(edited).toMatchObject({ revision: 3, results: [{ id: 'snippet', revision: 2 }] });
+    expect(edited).toMatchObject({ revision: 3, node: { id: 'snippet', revision: 2 } });
     expect((await ok(['get', artifactId, '--id', 'snippet'])).data).toMatchObject({
       firstLine: 10,
       path: 'src/server.ts',

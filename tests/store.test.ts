@@ -2,7 +2,7 @@ import { expect, spyOn, test } from 'bun:test';
 import { Database } from 'bun:sqlite';
 import { readdir, rm } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { applyOperations } from '../src/store.ts';
+import { editArtifact } from '../src/store.ts';
 import { artifactCli, directory, savedReport } from './helpers.ts';
 
 test('a concurrent reader of the lock cannot turn a saved edit into an error', async () => {
@@ -54,16 +54,14 @@ test('a late manifest write failure rolls back new media and allows retrying the
     const newImage = Uint8Array.from(await Bun.file(original).image().resize(16, 12).png().bytes());
     const hash = new Bun.CryptoHasher('sha256').update(newImage).digest('hex');
     const added = Bun.file(join(root, 'assets', hash));
-    const operations = [
-      { op: 'import', id: 'thumbnail-file', source: '-' },
-      {
-        op: 'add',
-        type: 'image',
-        parent: 'evidence',
-        id: 'thumbnail',
-        data: { asset: 'thumbnail-file', alt: 'Console thumbnail' },
-      },
-    ];
+    const edit = {
+      op: 'add',
+      type: 'image',
+      source: '-',
+      parent: 'evidence',
+      id: 'thumbnail',
+      data: { alt: 'Console thumbnail' },
+    } as const;
     const failure = Object.assign(new Error('Injected manifest write failure'), { code: 'ENOSPC' });
     const write = Bun.write;
     const writer = spyOn(Bun, 'write').mockImplementation(async (destination, data, options) => {
@@ -76,9 +74,7 @@ test('a late manifest write failure rolls back new media and allows retrying the
       return bytes;
     });
     try {
-      await expect(applyOperations(root, operations, () => new Blob([newImage]).stream())).rejects.toBe(
-        failure,
-      );
+      await expect(editArtifact(root, edit, () => new Blob([newImage]).stream())).rejects.toBe(failure);
     } finally {
       writer.mockRestore();
     }

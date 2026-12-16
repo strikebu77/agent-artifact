@@ -52,7 +52,7 @@ Each example includes an offline preview, a tree, JSON block data and individual
 
 ## CLI for agents
 
-Every command emits one JSON object. Success has `ok: true`. Failure has `ok: false` and an `error` with a stable `code`, a `message`, and details such as an ID, field or operation index when available. Exit code `3` indicates a revision conflict. Exit code `1` indicates another error.
+Every command emits one JSON object. Success has `ok: true`. Failure has `ok: false` and an `error` with a stable `code`, a `message`, and details such as an ID or field when available. Exit code `3` indicates a revision conflict. Exit code `1` indicates another error.
 
 Commands take an artifact ID such as `release-review`. IDs start with a lowercase ASCII letter or digit and use lowercase ASCII letters, digits and hyphens. By default, an artifact lives at `.artifacts/<id>/` in the root of the current Git repository. Outside Git, `.artifacts/` is relative to the working directory. The project's Git ignore rules control whether the directory appears in Git status. The `create` response includes `artifactId` and the absolute directory `path`.
 
@@ -111,18 +111,9 @@ HTML sets `<html lang>` to the full tag. Russian tags such as `ru` and `ru-RU` s
 
 The CLI preserves author text, units, code, identifiers and timecodes. Use `add … code --language` to select syntax highlighting independently.
 
-### Batches
+### Saving edits
 
-`artifact schema operations` describes the accepted operations. `artifact apply release-review --input -` accepts a JSON array through stdin. Use client-selected IDs to refer to objects added earlier in a batch. For example:
-
-```json
-[
-  {"op":"add","type":"section","id":"demo-section","data":{"title":"Demo"}},
-  {"op":"add","type":"text","parent":"demo-section","data":{"text":"These changes are saved together."}}
-]
-```
-
-`import` can stage media earlier in a batch using a path or a direct HTTPS URL. The manifest is inspected and atomically saved once the entire batch has passed validation. A filesystem-backed lock coordinates writers across local processes. Use Git for document history.
+Each edit validates and atomically saves a new document revision. A filesystem lock coordinates local writers. Node changes return a `node` object, and media imports return an `asset` object. With `add ... image --source` or `add ... video --source`, the asset and node are saved together. Use `import` to register a reusable asset separately. Create the target of a finding reference before adding the finding.
 
 ### Content and export
 
@@ -170,7 +161,7 @@ Create a row like any other node. Address it by ID when adding, reordering or mo
 
 ### Data and summaries
 
-Use `artifact add <artifact-id> <type> --parent <section> --data '{...}'` or pass the same fields as `data` in an apply operation. Every type is available through `artifact schema <type>`.
+Use `artifact add <artifact-id> <type> --parent <section> --data '{...}'` for structured properties. Every type is available through `artifact schema <type>`.
 
 - `metric` takes a title, numeric value and optional baseline, unit and decimals (0–10). The signed change uses the original unit.
 

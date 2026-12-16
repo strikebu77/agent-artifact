@@ -255,28 +255,3 @@ export const childrenOf: Partial<Record<NodeType, readonly NodeType[]>> = {
   video: ['cue'],
   findings: ['finding'],
 };
-
-const position = { after: id.optional(), before: id.optional() };
-export const operationSchema = z.discriminatedUnion('op', [
-  z.strictObject({
-    op: z.literal('add'),
-    type: nodeType,
-    id: id.optional(),
-    parent: id.optional(),
-    data: z.record(z.string(), z.unknown()),
-    ...position,
-  }),
-  z.strictObject({
-    op: z.literal('update'),
-    id,
-    ifRevision: revision,
-    field: label,
-    value: z.unknown().optional(),
-    unset: z.literal(true).optional(),
-    lines: z.tuple([revision, revision]).optional(),
-  }),
-  z.strictObject({ op: z.literal('move'), id, ifRevision: revision, parent: id.optional(), ...position }),
-  z.strictObject({ op: z.literal('remove'), id, ifRevision: revision }),
-  z.strictObject({ op: z.literal('import'), id: id.optional(), source: label }),
-]);
-export type Operation = z.infer<typeof operationSchema>;

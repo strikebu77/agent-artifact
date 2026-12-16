@@ -176,7 +176,7 @@ test('reads and edits a specific field with structured schema discovery and erro
     '--value',
     'Next',
   ]);
-  expect(updated.results).toEqual([{ id: 'summary', revision: 2 }]);
+  expect(updated.node).toEqual({ id: 'summary', revision: 2 });
   const stale = await client.cli([
     'update',
     artifactId,
@@ -402,7 +402,7 @@ test('removing a section removes its descendants and preserves sibling order and
     '--if-revision',
     String(section.revision),
   ]);
-  expect(removed.results).toEqual([{ id: 'section', removed: true }]);
+  expect(removed.node).toEqual({ id: 'section', removed: true });
 
   const outline = await client.ok(['outline', artifactId, '--depth', '1']);
   expect(outline.revision).toBe(parent.revision! + 1);
@@ -608,4 +608,26 @@ test('read-only checklist items can be authored with flags and stdin', async () 
   );
   expect(await client.ok(['outline', artifactId, '--id', 'check'])).toMatchObject({ preview: 'Complete' });
   expect((await client.ok(['get', artifactId, '--id', 'check', '--field', 'done'])).value).toBe(true);
+});
+
+test('the CLI exposes only individual editing commands', async () => {
+  for (const args of [['--help'], ['schema']]) {
+    const { commands } = await client.ok(args);
+    expect(commands).not.toContainEqual(expect.objectContaining({ name: 'apply' }));
+  }
+  expect((await client.cli(['apply', artifactId, '--input', '-'], '[]')).status).toBe(1);
+  expect((await client.cli(['schema', 'operations'])).status).toBe(1);
+});
+
+test('invalid edit identifiers and revisions are rejected before writes', async () => {
+  const manifest = Bun.file(join(root, 'artifact.json'));
+  const before = await manifest.text();
+  for (const args of [
+    ['add', artifactId, 'section', '--id', '__proto__', '--title', 'Bad'],
+    ['import', artifactId, 'missing.png', '--id', 'bad/id'],
+    ['remove', artifactId, '--id', 'root', '--if-revision', '0'],
+    ['move', artifactId, '--id', 'root', '--if-revision', '1', '--parent', ''],
+  ])
+    expect((await client.cli(args)).body.error?.code).toBe('INVALID_DATA');
+  expect(await manifest.text()).toBe(before);
 });
