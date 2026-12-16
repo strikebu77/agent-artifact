@@ -1,0 +1,63 @@
+.code-path,
+.diff-path {
+  color: var(--ink-muted);
+  font: 400 var(--secondary-text) var(--font-mono);
+  letter-spacing: 0.04em;
+}
+
+.code-view {
+  padding-inline: 0;
+  padding-block: var(--space-4);
+}
+
+.code-view > code {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+}
+
+.code-view > code > * {
+  display: block;
+  min-height: 1lh;
+  padding-inline: var(--space-4);
+}
+
+.code-view > code > :is(:target, :has(:target)) {
+  outline: var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.line-number > :target {
+  outline: none;
+}
+
+.line-number,
+[data-lines]::before {
+  display: inline-block;
+  min-width: calc(var(--line-number-digits, 3) * 1ch + 1ch);
+  margin-inline-end: 1ch;
+  padding-inline-end: 1ch;
+  border-inline-end: 1px solid var(--border);
+  color: var(--ink-muted);
+  font: 400 var(--secondary-text) var(--font-mono);
+  text-align: end;
+  user-select: none;
+}
+
+.code-view [data-highlight] {
+  box-shadow: inset 4px 0 var(--accent);
+}
+.code-view [data-highlight]:not(ins, del) {
+  background: var(--info-surface);
+}
+
+.line-comment {
+  display: block;
+  font: 400 var(--secondary-text) var(--font-sans);
+  background: var(--info-surface);
+  color: var(--info-ink);
+  padding: var(--space-2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-width: min(65ch, 70vw);
+}

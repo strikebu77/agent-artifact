@@ -232,7 +232,7 @@ Optional `comments` use the same line, side and path convention and a text field
 
 Each file in an HTML patch can be collapsed independently. Following a line link opens the file again.
 
-Select Split view on a patch file to align deletions and additions. Unified view restores the original hunk order.
+The unified patch keeps original line numbers and colors added and removed lines. Only commented, highlighted or explicitly referenced lines receive anchors. Syntax highlighting is reserved for code blocks.
 
 Findings have a saved status (open by default, fixed, accepted or wontfix). Readers cannot change it.
 

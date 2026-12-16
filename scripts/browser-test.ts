@@ -210,9 +210,6 @@ async function checkRussianDemo(page: Bun.WebView) {
       const status = get('select[aria-label="Фильтр по статусу"]');
       status.value = 'fixed';
       status.dispatchEvent(new Event('change', { bubbles: true }));
-      const diff = get('.diff-file button');
-      const split = diff.textContent;
-      diff.click();
       get('[data-table] th:nth-child(3) button').click();
       const search = get('[data-table] input');
       search.value = '2,1';
@@ -223,7 +220,7 @@ async function checkRussianDemo(page: Bun.WebView) {
         progress: get('.reading-progress').getAttribute('aria-label'),
         comparison: get('artifact-compare > .checkbox input[type=checkbox]').labels[0].textContent,
         annotations: get('figcaption input[type=checkbox]').labels[0].textContent,
-        diff: [split, diff.textContent],
+        diff: !!get('.diff-file[open] summary'),
         status: status.selectedOptions[0].textContent,
         findings: get('.finding-filters output').textContent,
         first: get('[data-table] tbody td:nth-child(3)').textContent,
@@ -237,7 +234,7 @@ async function checkRussianDemo(page: Bun.WebView) {
       progress: 'Прогресс чтения',
       comparison: 'Разница (15,82\u00a0%)',
       annotations: 'Аннотации',
-      diff: ['В две колонки', 'В одну колонку'],
+      diff: true,
       status: 'Исправлено',
       findings: '1 / 5',
       first: '2,0 с',
@@ -609,12 +606,13 @@ try {
       await page.evaluate(`document.querySelector('${reference}')?.textContent`),
       'src.ts:1 (after)',
     );
+    await page.evaluate("document.querySelector('.diff-file').open = false");
     await page.scrollTo(reference);
     await page.click(reference);
     await waitFor(page, `document.querySelector(':target')?.id.startsWith('diff:patch:after:')`);
     assert.equal(await page.evaluate(`document.querySelector(':target')?.textContent`), '1');
     assert.match(
-      await page.evaluate<string>(`document.querySelector(':target').closest('.source-line').textContent`),
+      await page.evaluate<string>(`document.querySelector(':target').closest('ins').textContent`),
       /\+fast$/,
     );
 
@@ -695,13 +693,22 @@ try {
       ),
       true,
     );
+    // Revealing the video cue schedules a scroll. Finish it before measuring the slider.
+    await page.evaluate('new Promise(resolve => requestAnimationFrame(() => resolve(true)))');
     await checkComparison(page);
     assert.equal(await page.evaluate("!!document.querySelector('.diff-file[open] summary')"), true);
-    assert.equal(
-      await page.evaluate(
-        "(()=>{const button=document.querySelector('.diff-file button');button.click();const ok=!!document.querySelector('.split-patch .diff-add')&&document.querySelectorAll('[id^=\"diff:patch:after:\"]').length===1;button.click();return ok})()",
-      ),
-      true,
+    assert.deepEqual(
+      await page.evaluate(`(() => {
+      const added=document.querySelector('.diff-file ins');
+      const deleted=document.querySelector('.diff-file del');
+      return {
+        toggle:!!document.querySelector('.diff-file button'),
+        colors:getComputedStyle(added).color!==getComputedStyle(deleted).color,
+        number:getComputedStyle(deleted,'::before').content.trim(),
+        anchors:document.querySelectorAll('[id^="diff:patch:"]').length,
+      };
+    })()`),
+      { toggle: false, colors: true, number: '"1   "', anchors: 1 },
     );
     assert.equal(
       await page.evaluate(

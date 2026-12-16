@@ -1,0 +1,41 @@
+.diff-path {
+  margin-block-end: var(--space-2);
+}
+
+.diff-path small {
+  display: inline-block;
+  font-size: inherit;
+}
+
+.diff-path::before {
+  flex-shrink: 0;
+}
+
+.diff-file summary {
+  border: 0;
+  overflow-wrap: anywhere;
+  padding-inline: 0;
+}
+
+[data-lines]::before {
+  content: attr(data-lines);
+}
+
+.diff-file ins,
+.diff-file del {
+  text-decoration: none;
+}
+
+.diff-file ins {
+  color: var(--success-ink);
+  background: var(--success-surface);
+}
+
+.diff-file del {
+  color: var(--danger-ink);
+  background: var(--danger-surface);
+}
+
+.diff-head {
+  color: var(--ink-muted);
+}

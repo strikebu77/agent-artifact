@@ -314,3 +314,23 @@ test('component resources include shared dependencies once and omit unrelated cl
   expect(html).not.toContain('ui.filterRows');
   expect(html).not.toContain('imageViewport');
 });
+
+test('unified patches keep only annotated line anchors on the correct file and side', async () => {
+  const part = (path: string) =>
+    `diff --git a/${path} b/${path}\n--- a/${path}\n+++ b/${path}\n@@ -1,3 +1,3 @@\n first\n-const old = 1;\n+const next = 2;\n <last>\n`;
+  const patch = part('a.ts') + part('b.ts');
+  const { html, md } = await render('diff', {
+    patch,
+    comments: [{ path: 'b.ts', side: 'before', line: 2, text: 'Change this' }],
+    highlights: [{ path: 'a.ts', side: 'after', line: 2, endLine: 3 }],
+  });
+  const targets = [...html.matchAll(/id="(diff:[^"]+)"/g)].map((match) => match[1]);
+  expect(targets).toEqual(['diff:b:after:YS50cw:2', 'diff:b:after:YS50cw:3', 'diff:b:before:Yi50cw:2']);
+  expect(html).not.toContain('syntax-keyword');
+  expect(html).not.toContain('split-patch');
+  expect(html).toContain('&lt;last&gt;');
+  expect(html).toContain('<ins data-highlight>');
+  expect(html).toContain('Change this');
+  expect(html).toContain('data-lines="1  1"');
+  expect(md).toContain(patch);
+});

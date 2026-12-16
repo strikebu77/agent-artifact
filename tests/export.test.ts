@@ -213,6 +213,11 @@ test('Markdown exposes referenced line anchors once without modifying code or di
   await client.ok(['validate', id]);
   const { entry } = await client.markdown(id);
   const md = await Bun.file(entry).text();
+  const out = join(folder, 'links.html');
+  await client.ok(['export', id, '--format', 'html', '--out', out]);
+  const html = await Bun.file(out).text();
+  expect(html).toContain(`id="${diff}"`);
+  expect(html).not.toContain('id="diff:patch:before:');
   for (const fragment of ['code:snippet:11', diff]) {
     expect(md).toContain(`](#${fragment})`);
     expect(md.split(`<a id="${fragment}"></a>`)).toHaveLength(2);
@@ -270,7 +275,7 @@ test('exports offline HTML and a Markdown bundle with annotated images', async (
     expect(html).toContain(`href="#${target}"`);
     expect(html.match(new RegExp(`\\bid="${target}"`, 'g'))).toHaveLength(1);
   }
-  expect(html).toMatch(/id="diff:patch:after:c3JjLnRz:1"[^>]*>1<\/span>\+fast/);
+  expect(html).toMatch(/id="diff:patch:after:c3JjLnRz:1"[^>]*>1<\/span><\/span>\+fast/);
   expect(html).not.toContain('data-code-source');
   expect(html.match(/&lt;\/script&gt;&lt;img src=x&gt;/g)).toHaveLength(1);
   expect(html).not.toContain('<img src=x>');

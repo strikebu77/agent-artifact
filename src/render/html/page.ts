@@ -4,12 +4,13 @@ import type { RenderContext } from '../context.ts';
 import chartStyle from './chart.css' with { type: 'text' };
 import chartClient from './chart/client.js' with { type: 'text' };
 import codeClient from './code/client.js' with { type: 'text' };
+import sourceStyle from './code/source.css' with { type: 'text' };
 import codeStyle from './code/style.css' with { type: 'text' };
 import compareClient from './compare/client.js' with { type: 'text' };
 import compareStyle from './compare/style.css' with { type: 'text' };
 import controlsClient from './controls.client.js' with { type: 'text' };
 import controlsStyle from './controls.css' with { type: 'text' };
-import diffClient from './diff/client.js' with { type: 'text' };
+import diffStyle from './diff/style.css' with { type: 'text' };
 import { renderReportIcon } from './favicon.ts';
 import findingsClient from './findings/client.js' with { type: 'text' };
 import findingsStyle from './findings/style.css' with { type: 'text' };
@@ -88,9 +89,12 @@ function resources({ doc, locale, mediaRefs }: RenderContext) {
   }
   if (has('video')) styles.push(videoStyle);
   if (has('cue')) client(videoClient);
-  if (has('code', 'diff')) styles.push(codeStyle);
-  if (has('code')) client(codeClient, 'copied', 'copyUnavailable');
-  if (has('diff')) client(diffClient, 'splitView', 'unifiedView');
+  if (has('code', 'diff')) styles.push(sourceStyle);
+  if (has('code')) {
+    styles.push(codeStyle);
+    client(codeClient, 'copied', 'copyUnavailable');
+  }
+  if (has('diff')) styles.push(diffStyle);
   if (has('mermaid')) styles.push(mermaidStyle);
   if (has('findings')) {
     styles.push(findingsStyle);

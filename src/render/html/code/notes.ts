@@ -21,7 +21,7 @@ export function lineComments(
   return (
     node.data.comments
       ?.filter((c) => includesLine(c, after, before, file))
-      .map((c) => `<span class="line-comment" data-side="${c.side ?? ''}">${escape(c.text)}</span>`)
+      .map((c) => `<span class="line-comment">${escape(c.text)}</span>`)
       .join('') ?? ''
   );
 }
