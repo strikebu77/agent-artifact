@@ -136,7 +136,11 @@ test('HTML embeds a deterministic favicon for the exported report version', asyn
 
   const original = await exportIcon('artifact.html');
   expect(original).toMatch(/^<svg\b[^>]*viewBox="0 0 9 9"[^>]*>.*<\/svg>$/);
-  expect([...original.matchAll(/<g transform="translate\(([^)]+)\)"/g)].map(([, offset]) => offset)).toEqual([
+  expect(
+    [...original.matchAll(/<(?:rect|circle)\b[^>]* transform="translate\(([^)]+)\)"/g)].map(
+      ([, offset]) => offset,
+    ),
+  ).toEqual([
     '0 0',
     '3.125 0',
     '6.25 0',
@@ -147,8 +151,8 @@ test('HTML embeds a deterministic favicon for the exported report version', asyn
     '3.125 6.25',
     '6.25 6.25',
   ]);
-  expect(original).toContain('<rect width="2.75" height="2.75" class="report-icon-shape"/>');
-  expect(original.match(/<(?:rect|circle)\b[^>]* class="report-icon-shape"\/><\/g>/g)).toHaveLength(9);
+  expect(original).toContain('<rect width="2.75" height="2.75" transform=');
+  expect(original).not.toContain('fill="transparent"');
   expect(await exportIcon('copy.html')).toBe(original);
   await client.ok(['add', artifactId, 'section', '--id', 'notes', '--title', 'New notes']);
   expect(await exportIcon('artifact.html')).not.toBe(original);

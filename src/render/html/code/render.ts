@@ -27,7 +27,7 @@ export function renderCode(node: Code, depth: number, labels: Labels) {
     heading(title, depth),
     '<div class="code-toolbar">',
     path ? `<p class="code-path">${escape(path)}</p>` : '',
-    `<button type="button" data-variant="primary" data-copy-code hidden>${escape(labels.copyCode)}</button>`,
+    `<button type="button" data-variant="primary" data-copy-code>${escape(labels.copyCode)}</button>`,
     '</div>',
     `<pre class="code-view" tabindex="0" style="--line-number-digits:${lineNumberDigits}"><code>${lines}</code></pre>`,
     `<script type="application/json" data-code-source>${copySource}</script>`,

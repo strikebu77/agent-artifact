@@ -12,9 +12,8 @@ export function renderMermaid(node: Mermaid, depth: number, diagram: MermaidSvg,
     `<artifact-mermaid ${nodeIdAttribute(node)} class="block">`,
     heading(node.data.title, depth),
     failed
-      ? `<p data-error>${escape(labels.diagramError)}: ${escape(diagram.error)}</p>`
+      ? `<p data-error>${escape(labels.diagramError)}: ${escape(diagram.error)}</p><pre data-diagram-source>${escape(node.data.source)}</pre>`
       : `<div data-diagram>${diagram.svg}</div>`,
-    `<pre data-diagram-source${failed ? '' : ' hidden'}>${escape(node.data.source)}</pre>`,
     paragraph(node.data.description),
     '</artifact-mermaid>',
   ].join('');

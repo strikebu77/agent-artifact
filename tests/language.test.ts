@@ -89,7 +89,7 @@ test('Russian exports localize generated text and chart assets while preserving 
       'data-value="1234.5"',
       'data-status="fixed">Исправлено',
       'data-severity="high">Высокая',
-      'data-copy-code hidden>Копировать код',
+      'data-copy-code>Копировать код',
       '<summary>Данные</summary>',
       '(изменён)',
       'file.ts:1 (после правки)',

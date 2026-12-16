@@ -22,13 +22,13 @@ export async function* renderComparison(context: RenderContext, node: Compare, d
   const slider =
     node.data.layout === 'slider' && Math.abs(aspectRatio(before!) / aspectRatio(after!) - 1) < 0.01;
 
-  yield `<artifact-compare ${nodeIdAttribute(node)} class="block">${heading(node.data.title, depth)}`;
+  yield `<artifact-compare ${nodeIdAttribute(node)} class="block${slider ? ' is-slider' : ''}">${heading(node.data.title, depth)}`;
   if (slider) {
-    yield '<div class="compare-stage"><div class="compare-viewport"><div class="row compare-frames compare-images">';
+    yield '<div class="compare-stage"><div class="compare-viewport"><div class="compare-images">';
     for (const { image, asset, annotations } of frames) yield* imageFrame(image, asset, annotations);
     yield [
       '</div>',
-      `<label data-compare-controls hidden>${escape(labels.comparisonPosition)} `,
+      `<label data-compare-controls>${escape(labels.comparisonPosition)} `,
       '<input data-compare-slider type="range" min="0" max="100" value="50"></label>',
       '</div></div><div class="row compare-frames compare-captions">',
     ].join('');

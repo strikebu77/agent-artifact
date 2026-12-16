@@ -76,13 +76,6 @@ button[data-variant='accent'] {
   --button-hover: light-dark(#0059d6, #87bbff);
 }
 
-button:disabled {
-  border-color: var(--frame);
-  color: var(--ink-muted);
-  background: var(--surface-muted);
-  cursor: default;
-}
-
 summary {
   display: flex;
   align-items: center;

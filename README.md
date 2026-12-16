@@ -123,7 +123,7 @@ Each edit validates and atomically saves a new document revision. A filesystem l
 - Sections have titles, optional inline descriptions and ordered children. Rows group visual content and wrap at narrower widths. Text blocks hold one paragraph of inline Markdown. Lists, code, Mermaid and media have their own block types.
 - `artifact schema chart` describes the typed series payload. `artifact add … chart --input series.json` reads an array of series with `name` and `{x,y}` points. Bar, line, area, scatter, donut and pie charts are supported. Missing values use `null`.
 - Annotation geometry uses fractions of the image width and height. Lines can carry arrows or dots on either end. Frames and lines accept a stroke color, thickness and dash pattern. Annotation descriptions are listed under their image.
-- HTML is a single offline file with embedded WebP, WebM, styles, Web Components and Mermaid diagrams rendered as SVG. Exporting diagrams uses system WebKit on macOS and requires Chrome or Chromium on Linux. Set `BUN_CHROME_PATH` to select a Chrome or Chromium executable. Markdown exports `index.md` and relative assets, burns annotations into exported images, and retains fenced Mermaid source. The export result reports its byte count. `--max-size` accepts an optional limit in bytes.
+- Open the single offline HTML file in a browser with JavaScript enabled. It embeds WebP, WebM, styles, scripts and Mermaid diagrams rendered as SVG. Exporting diagrams uses system WebKit on macOS and requires Chrome or Chromium on Linux. Set `BUN_CHROME_PATH` to select a Chrome or Chromium executable. Markdown exports `index.md` and relative assets, burns annotations into exported images, and retains fenced Mermaid source. The export result reports its byte count. `--max-size` accepts an optional limit in bytes.
 
 The release workflow targets macOS x64 and ARM64, and Linux x64 and ARM64 with glibc or musl. The musl binaries require `libgcc` and `libstdc++` from the host, available on Alpine with `apk add libgcc libstdc++`. A `v*` tag triggers publication of the tested archives, checksums and media source bundle in GitHub Releases. The project is MIT-licensed. Bundled components retain their own licenses.
 
@@ -190,7 +190,7 @@ The `donut` chart uses the same single series of nonnegative values as `pie`. Th
 
 - `details` groups blocks under a required title. Following a link to a child reveals its container. Markdown retains the expanded content.
 
-- `tabs` contains titled `tab` nodes with blocks. Arrow keys, Home and End switch panels. The static fallback lists every variant.
+- `tabs` contains titled `tab` nodes with blocks. Arrow keys, Home and End switch panels.
 
 - `checklist` contains `check` nodes with inline text and a boolean `done` flag (or `--done` on the CLI). The exported count reflects the saved state.
 

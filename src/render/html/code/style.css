@@ -6,10 +6,6 @@
   flex-wrap: wrap;
 }
 
-.code-toolbar:not(:has(> :not([hidden]))) {
-  display: none;
-}
-
 .code-toolbar button {
   margin-inline-start: auto;
 }

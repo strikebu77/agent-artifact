@@ -74,7 +74,6 @@ class ArtifactCompare extends HTMLElement {
     const viewport = this.querySelector('.compare-viewport');
     const frames = this.querySelector('.compare-images');
     imageViewport(viewport);
-    this.classList.add('is-slider');
     const controls = slider.closest('label');
     const { label, checkbox } = checkboxControl(ui.difference, false, setDifference);
     viewport.parentElement.after(label);
@@ -84,7 +83,6 @@ class ArtifactCompare extends HTMLElement {
       checkbox.checked = enabled;
       controls.hidden = enabled;
     }
-    setDifference(false);
 
     // Keep the divider fixed in the viewport while the two layers scroll together.
     function clip() {

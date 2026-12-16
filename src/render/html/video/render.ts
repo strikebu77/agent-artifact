@@ -12,7 +12,7 @@ function renderCue(cue: Cue) {
   const endAttribute = endMs === undefined ? '' : ` data-end="${endMs}"`;
   const label = endMs === undefined ? timecode(startMs) : `${timecode(startMs)}–${timecode(endMs)}`;
   return (
-    `<li ${nodeIdAttribute(cue)}><button type="button" class="report-list-row" disabled data-start="${startMs}"${endAttribute}>` +
+    `<li ${nodeIdAttribute(cue)}><button type="button" class="report-list-row" data-start="${startMs}"${endAttribute}>` +
     `<span class="report-list-label">${label}</span> <span>${escape(description)}</span></button></li>`
   );
 }

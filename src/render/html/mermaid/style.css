@@ -21,7 +21,7 @@
   }
 }
 
-[data-diagram-source] + p {
+artifact-mermaid > p:last-child {
   color: var(--ink-muted);
   font: 400 var(--secondary-text) var(--font-sans);
 }

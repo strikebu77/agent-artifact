@@ -25,9 +25,7 @@ export function renderReportIcon(doc: Document) {
     const y = Math.floor(index / cellsPerSide) * step;
     const color = colors[byte % colors.length];
     const shape = shapes[Math.floor(byte / colors.length) % shapes.length];
-    svg.push(
-      `<g transform="translate(${x} ${y})" fill="${color}"><${shape} fill="transparent"/><${shape} class="report-icon-shape"/></g>`,
-    );
+    svg.push(`<${shape} transform="translate(${x} ${y})" fill="${color}"/>`);
   }
   svg.push('</svg>');
   return svg.join('');

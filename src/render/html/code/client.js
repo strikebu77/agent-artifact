@@ -3,9 +3,7 @@ class ArtifactCode extends HTMLElement {
   connectedCallback() {
     const button = this.querySelector('[data-copy-code]');
     const source = this.querySelector('[data-code-source]');
-    if (!button?.hidden || !source) return;
-    button.hidden = false;
-    button.addEventListener('click', async () => {
+    button.onclick = async () => {
       const text = JSON.parse(source.textContent);
       try {
         await navigator.clipboard.writeText(text);
@@ -20,7 +18,7 @@ class ArtifactCode extends HTMLElement {
         selection.remove();
         button.textContent = copied ? ui.copied : ui.copyUnavailable;
       }
-    });
+    };
   }
 }
 

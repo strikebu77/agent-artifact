@@ -346,59 +346,33 @@ try {
       uploadThroughput: 0,
     });
     const reportUrl = Bun.pathToFileURL(out).href;
-    await page.cdp('Emulation.setScriptExecutionDisabled', { value: true });
-    await page.navigate(reportUrl);
-    await page.cdp('Emulation.setScriptExecutionDisabled', { value: false });
-    const fallback = await page.evaluate(`(() => {
-      const visible = (selector) => document.querySelector(selector)?.getClientRects().length > 0;
-      return {
-        compareRegistered: Boolean(customElements.get('artifact-compare')),
-        title: document.querySelector('h1')?.textContent,
-        reportIcon: visible('.report-header > .section-heading > .report-icon'),
-        contents: visible('.report-contents a[href="#node:evidence"]'),
-        permalink: visible('[id="node:evidence"] > .section-heading h2 > .section-permalink'),
-        before: visible('artifact-compare img[alt="Before"]'),
-        after: visible('artifact-compare img[alt="After"]'),
-        slider: visible('artifact-compare input[type="range"]'),
-        video: visible('artifact-video video'),
-        cueDisabled: document.querySelector('artifact-video button')?.disabled,
-        copyButton: visible('artifact-code button'),
-        code: visible('artifact-code pre'),
-        mermaidSvg: visible('[id="node:diagram"] [data-diagram] > svg'),
-        mermaidSource: visible('[id="node:diagram"] [data-diagram-source]'),
-        invalidMermaidSource: visible('[id="node:invalid-diagram"] [data-diagram-source]'),
-        invalidMermaidError: document.querySelector('[id="node:invalid-diagram"] [data-error]')
-          ?.textContent.startsWith('Unable to render diagram:'),
-      };
-    })()`);
-    assert.deepEqual(fallback, {
-      compareRegistered: false,
-      title: 'Export review',
-      reportIcon: true,
-      contents: true,
-      permalink: true,
-      before: true,
-      after: true,
-      slider: false,
-      video: true,
-      cueDisabled: true,
-      copyButton: false,
-      code: true,
-      mermaidSvg: true,
-      mermaidSource: false,
-      invalidMermaidSource: true,
-      invalidMermaidError: true,
-    });
-    await page.click('.report-contents a[href="#node:evidence"]');
-    await waitFor(page, `document.querySelector(':target')?.id === 'node:evidence'`);
-    await page.scrollTo('h1 .section-permalink');
-    await page.click('h1 .section-permalink');
-    await waitFor(page, `document.querySelector(':target')?.id === 'node:root'`);
-
-    // Exercise both copy paths without relying on the host clipboard or file URL permissions.
     await page.cdp('Page.addScriptToEvaluateOnNewDocument', { source: `(${stubClipboard.toString()})()` });
-    await page.navigate('about:blank');
     await page.navigate(reportUrl);
+    assert.deepEqual(
+      await page.evaluate(`(() => ({
+      diagram: !!document.querySelector('[id="node:diagram"] [data-diagram] > svg'),
+      source: !!document.querySelector('[id="node:diagram"] [data-diagram-source]'),
+      invalidSource: document.querySelector('[id="node:invalid-diagram"] [data-diagram-source]')?.textContent,
+      error: document.querySelector('[id="node:invalid-diagram"] [data-error]')?.textContent.startsWith('Unable to render diagram:'),
+    }))()`),
+      { diagram: true, source: false, invalidSource: 'This is not a Mermaid diagram.', error: true },
+    );
+    await page.evaluate(`document.getElementById('node:evidence').addEventListener('artifact-reveal',
+      () => document.body.dataset.revealed = 'yes', {once:true})`);
+    await page.click('.report-contents a[href="#node:evidence"]');
+    await waitFor(
+      page,
+      `document.querySelector(':target')?.id === 'node:evidence' && document.body.dataset.revealed === 'yes'`,
+    );
+    await page.scrollTo('h1 .section-permalink');
+    const titlePoint = await page.evaluate<{ x: number; y: number }>(`(() => {
+      const {left,top,width,height} = document.querySelector('h1 .section-permalink').getBoundingClientRect();
+      return {x:left+width/2,y:top+height/2};
+    })()`);
+    for (const type of ['mousePressed', 'mouseReleased']) {
+      await page.cdp('Input.dispatchMouseEvent', { type, ...titlePoint, button: 'left', clickCount: 1 });
+    }
+    await waitFor(page, `document.querySelector(':target')?.id === 'node:root'`);
 
     assert.equal(await page.evaluate('navigator.onLine'), false);
     assert.equal(await page.evaluate(`document.querySelector('h1')?.textContent`), 'Export review');
@@ -435,26 +409,11 @@ try {
     };
     assert.deepEqual(await page.evaluate(reportIconLayout), mobileIconLayout);
     await page.cdp('Emulation.setEmulatedMedia', {
-      features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }],
-    });
-    const animatedShapes = `Array.from(document.querySelectorAll('.report-icon-shape'))
-      .filter((shape) => getComputedStyle(shape).animationName === 'report-icon-turn')
-      .map((shape) => shape.localName)`;
-    for (const shape of ['rect', 'circle']) {
-      const point = await page.evaluate<{ x: number; y: number }>(`(() => {
-        const { left, top, width } = document.querySelector('${shape}.report-icon-shape').getBoundingClientRect();
-        return { x: left + width / 2, y: top + 1 };
-      })()`);
-      await page.cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', ...point });
-      await waitFor(page, `${animatedShapes}.join() === '${shape}'`);
-    }
-    await page.cdp('Emulation.setEmulatedMedia', {
       features: [
         { name: 'prefers-color-scheme', value: 'dark' },
         { name: 'prefers-reduced-motion', value: 'reduce' },
       ],
     });
-    assert.deepEqual(await page.evaluate(animatedShapes), []);
     assert.deepEqual(
       await page.evaluate(`document.fonts.ready.then(() => {
       const style = (selector) => getComputedStyle(document.querySelector(selector));

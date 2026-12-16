@@ -23,10 +23,7 @@ for (const group of document.querySelectorAll('[data-tabs]')) {
     btn.type = 'button';
     btn.setAttribute('role', 'tab');
     btn.setAttribute('aria-controls', panel.id);
-    const heading = panel.firstElementChild;
-    btn.textContent = heading.textContent;
-    heading.hidden = true;
-    panel.setAttribute('role', 'tabpanel');
+    btn.textContent = panel.dataset.tab;
     panel.setAttribute('aria-labelledby', btn.id);
     panel.tabIndex = 0;
     btn.onclick = () => select(i);

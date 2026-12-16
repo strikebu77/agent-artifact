@@ -86,7 +86,9 @@ export async function* renderNode(
     }
     case 'tabs':
     case 'tab': {
-      yield `<div ${nodeIdAttribute(node)} data-${node.type} class="block">${heading(node.data.title, depth)}`;
+      yield node.type === 'tab'
+        ? `<div ${nodeIdAttribute(node)} data-tab="${escape(node.data.title)}" role="tabpanel" class="block" hidden>`
+        : `<div ${nodeIdAttribute(node)} data-tabs class="block">${heading(node.data.title, depth)}`;
       for (const child of context.children(node)) yield* renderNode(context, child, depth + 1);
       yield '</div>';
       break;
