@@ -270,3 +270,47 @@ test('links back to findings survive list serialization', async () => {
   ]);
   expect(md).toContain('Fix [↩ retry](#node:retry)');
 });
+
+test('text exports have navigation without unrelated styles, controls or client code', async () => {
+  const { html } = await render('text', { text: 'Short report' });
+  expect(html).toContain('reading-progress');
+  for (const extra of [
+    '.image-viewer',
+    '.compare-viewport',
+    '.code-toolbar',
+    '.chart-plot',
+    '[data-table]',
+    '[data-diagram]',
+    'class ArtifactVideo',
+    'filterSeverity',
+    'copyUnavailable',
+    'imageViewport',
+    'data-gallery',
+  ]) {
+    expect(html).not.toContain(extra);
+  }
+});
+
+test('component resources include shared dependencies once and omit unrelated clients', async () => {
+  const { html } = await render('details', { title: 'Details' }, [
+    { op: 'add', type: 'code', parent: 'b', data: { source: 'first' } },
+    { op: 'add', type: 'code', parent: 'b', data: { source: 'second' } },
+    {
+      op: 'add',
+      type: 'chart',
+      parent: 'b',
+      data: {
+        title: 'Budget',
+        description: 'Time',
+        kind: 'bar',
+        series: [{ name: 'Report', points: [{ x: 1, y: 5 }] }],
+      },
+    },
+  ]);
+  expect(html.match(/class ArtifactCode extends/g)).toHaveLength(1);
+  expect(html.match(/\.code-toolbar \{/g)).toHaveLength(1);
+  expect(html).toContain('border-collapse: collapse');
+  expect(html).toContain('tip.hidden = true');
+  expect(html).not.toContain('ui.filterRows');
+  expect(html).not.toContain('imageViewport');
+});

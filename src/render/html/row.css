@@ -1,0 +1,24 @@
+.row {
+  --minimum: 12.5rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--block-gap);
+  align-items: stretch;
+}
+
+@media (min-width: 40rem) {
+  .row {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--minimum)), 1fr));
+  }
+}
+
+.row > * {
+  min-width: 0;
+}
+
+.row:has(> figure > .image-content, > artifact-video) {
+  --minimum: 26rem;
+}
+.row:has(> figure > .chart-plot) {
+  --minimum: 34rem;
+}

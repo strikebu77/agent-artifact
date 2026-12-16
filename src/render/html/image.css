@@ -100,16 +100,6 @@ html:has(.image-viewer[open]) {
   }
 }
 
-[data-gallery] > * + * {
-  margin-block-start: var(--block-gap);
-}
-[data-gallery] > div {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
 .image-content [data-note] {
   pointer-events: visiblePainted;
   cursor: pointer;
@@ -119,4 +109,20 @@ html:has(.image-viewer[open]) {
 }
 .annotation-list .highlight {
   background: var(--info-surface);
+}
+
+.checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+}
+
+.checkbox input {
+  width: 1em;
+  height: 1em;
+  margin: 0;
+  accent-color: var(--accent);
+  font: inherit;
+  cursor: inherit;
 }

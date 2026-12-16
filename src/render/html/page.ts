@@ -1,68 +1,108 @@
 import { escape } from '../../content.ts';
+import type { NodeType } from '../../schema.ts';
 import type { RenderContext } from '../context.ts';
 import chartStyle from './chart.css' with { type: 'text' };
+import chartClient from './chart/client.js' with { type: 'text' };
 import codeClient from './code/client.js' with { type: 'text' };
 import codeStyle from './code/style.css' with { type: 'text' };
 import compareClient from './compare/client.js' with { type: 'text' };
 import compareStyle from './compare/style.css' with { type: 'text' };
 import controlsClient from './controls.client.js' with { type: 'text' };
 import controlsStyle from './controls.css' with { type: 'text' };
+import diffClient from './diff/client.js' with { type: 'text' };
 import { renderReportIcon } from './favicon.ts';
+import findingsClient from './findings/client.js' with { type: 'text' };
 import findingsStyle from './findings/style.css' with { type: 'text' };
-import viewportClient from './image/viewport.client.js' with { type: 'text' };
 import imageStyle from './image.css' with { type: 'text' };
+import annotationClient from './image/annotations.client.js' with { type: 'text' };
+import imageClient from './image/client.js' with { type: 'text' };
+import galleryClient from './image/gallery.client.js' with { type: 'text' };
+import galleryStyle from './image/gallery.css' with { type: 'text' };
+import viewportClient from './image/viewport.client.js' with { type: 'text' };
 import listStyle from './list.css' with { type: 'text' };
 import mermaidStyle from './mermaid/style.css' with { type: 'text' };
 import { MermaidRenderer } from './mermaid/svg.ts';
 import { renderNode } from './node.ts';
+import rowStyle from './row.css' with { type: 'text' };
 import { inlineScript } from './script.ts';
+import sectionClient from './section/client.js' with { type: 'text' };
 import sectionStyle from './section/style.css' with { type: 'text' };
 import style from './style.css' with { type: 'text' };
+import tableClient from './table/client.js' with { type: 'text' };
+import tableStyle from './table/style.css' with { type: 'text' };
+import tabsClient from './tabs/client.js' with { type: 'text' };
+import tabsStyle from './tabs/style.css' with { type: 'text' };
 import tokens from './tokens.css' with { type: 'text' };
 import videoClient from './video/client.js' with { type: 'text' };
 import videoStyle from './video/style.css' with { type: 'text' };
 
-import sectionClient from './section/client.js' with { type: 'text' };
-import tableClient from './table/client.js' with { type: 'text' };
-import chartClient from './chart/client.js' with { type: 'text' };
-import tabsClient from './tabs/client.js' with { type: 'text' };
-import imageClient from './image/client.js' with { type: 'text' };
-import diffClient from './diff/client.js' with { type: 'text' };
-import findingsClient from './findings/client.js' with { type: 'text' };
-const styles = [
-  tokens,
-  style,
-  controlsStyle,
-  listStyle,
-  sectionStyle,
-  imageStyle,
-  compareStyle,
-  videoStyle,
-  codeStyle,
-  chartStyle,
-  mermaidStyle,
-  findingsStyle,
-].join('\n');
-const clients = [
-  chartClient,
-  tableClient,
-  sectionClient,
-  tabsClient,
-  controlsClient,
-  viewportClient,
-  imageClient,
-  diffClient,
-  findingsClient,
-  videoClient,
-  compareClient,
-  codeClient,
-].join('\n');
+function resources({ doc, locale }: RenderContext) {
+  const nodes = Object.values(doc.nodes);
+  const used = new Set(nodes.map((node) => node.type));
+  const has = (...types: NodeType[]) => types.some((type) => used.has(type));
+  const styles = [tokens, style, sectionStyle];
+  const clients: string[] = [];
+  const { controls, finding } = locale.labels;
+  const ui: Partial<typeof controls> & { finding?: typeof finding } = {};
+  function client(source: string, ...keys: (keyof typeof controls)[]) {
+    clients.push(source);
+    for (const key of keys) ui[key] = controls[key];
+  }
+
+  if (has('row', 'compare')) styles.push(rowStyle);
+  // The mobile contents button appears only on longer outlines.
+  if (
+    nodes.filter((node) => node.type === 'section').length > 3 ||
+    has('chart', 'table', 'tabs', 'details', 'image', 'cue', 'code', 'diff', 'findings')
+  )
+    styles.push(controlsStyle);
+  if (has('list', 'properties', 'checklist', 'steps', 'timeline', 'annotation', 'cue', 'findings'))
+    styles.push(listStyle);
+  client(sectionClient, 'readingProgress', 'backToTop');
+  if (has('chart', 'table')) styles.push(tableStyle);
+  if (has('chart')) {
+    styles.push(chartStyle);
+    client(chartClient);
+  }
+  if (has('table')) client(tableClient, 'filterRows');
+  if (has('tabs')) {
+    styles.push(tabsStyle);
+    client(tabsClient, 'variants');
+  }
+  if (has('annotation', 'compare')) client(controlsClient);
+  if (has('annotation')) client(annotationClient, 'annotations');
+  if (has('image')) {
+    styles.push(imageStyle);
+    client(viewportClient);
+    client(imageClient, 'close', 'enlarge');
+  }
+  if (has('gallery')) {
+    styles.push(galleryStyle);
+    client(galleryClient, 'previous', 'next');
+  }
+  if (has('compare')) {
+    styles.push(compareStyle);
+    client(compareClient, 'difference', 'differenceHint');
+  }
+  if (has('video')) styles.push(videoStyle);
+  if (has('cue')) client(videoClient);
+  if (has('code', 'diff')) styles.push(codeStyle);
+  if (has('code')) client(codeClient, 'copied', 'copyUnavailable');
+  if (has('diff')) client(diffClient, 'splitView', 'unifiedView');
+  if (has('mermaid')) styles.push(mermaidStyle);
+  if (has('findings')) {
+    styles.push(findingsStyle);
+    ui.finding = finding;
+    client(findingsClient, 'filterSeverity', 'filterStatus', 'allSeverities', 'allStatuses');
+  }
+  const script = inlineScript(`const ui = ${JSON.stringify(ui)};\n${clients.join('\n')}`);
+  return { styles: styles.join('\n'), script };
+}
 
 export async function* renderHtml(context: RenderContext) {
   await using diagrams = new MermaidRenderer();
-  const { lang, labels } = context.locale;
-  const { controls, finding } = labels;
-  const script = inlineScript(`const ui = ${JSON.stringify({ ...controls, finding })};\n${clients}`);
+  const { lang } = context.locale;
+  const { styles, script } = resources(context);
   const contentSecurityPolicy = [
     "default-src 'none'",
     'img-src data:',

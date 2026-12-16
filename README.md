@@ -137,7 +137,7 @@ The HTML design system shares color, typography, and spacing tokens. At the defa
 - Build lists with `reportList` and `listRow`. Report lists, annotations, findings, and video cues share a label column, spacing, and separators. Video adds its interaction styles. [List markup](src/render/html/elements.ts), [list styles](src/render/html/list.css), [video styles](src/render/html/video/style.css).
 - Use native buttons. The default button has a border. Use `data-variant="primary"` or `data-variant="accent"` for emphasis. For icon-only controls, use `.icon-button` for a square target and provide a localized `aria-label`. [Control styles](src/render/html/controls.css).
 
-Each interactive component keeps its `render.ts`, `client.js`, and component styles together. Use `data-*` attributes for JavaScript hooks and register new stylesheets in the HTML page renderer. The Base64 helper streams embedded media. [HTML renderers](src/render/html), [page assembly](src/render/html/page.ts), [media embedding](src/render/html/data-url.ts).
+Each interactive component keeps its `render.ts`, `client.js`, and component styles together. Use `data-*` attributes for JavaScript hooks and register the styles, scripts and localized labels for each block in the HTML page renderer. Each export includes the components used by that report. The Base64 helper streams embedded media. [HTML renderers](src/render/html), [page assembly](src/render/html/page.ts), [media embedding](src/render/html/data-url.ts).
 
 Block headings in the offline HTML link directly to their stable node IDs.
 

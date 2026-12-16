@@ -1,0 +1,44 @@
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font: 400 var(--ui) var(--font-sans);
+}
+
+th,
+td {
+  padding: var(--space-2) var(--space-3);
+  border-block-end: 1px solid var(--border);
+  text-align: start;
+}
+
+th {
+  font-weight: 500;
+  background: var(--surface-muted);
+}
+
+[data-numeric] {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-table] th button {
+  border: 0;
+  background: transparent;
+  padding-inline: 0;
+}
+[aria-sort='ascending'] button::after {
+  content: ' ↑';
+}
+[aria-sort='descending'] button::after {
+  content: ' ↓';
+}
+
+[data-table] input {
+  max-width: 100%;
+  font: inherit;
+  background: var(--surface);
+  color: inherit;
+  border: 1px solid var(--control-border);
+  min-height: var(--control-height);
+  padding-inline: var(--space-2);
+}
