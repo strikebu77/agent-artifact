@@ -53,8 +53,12 @@ function renderFile(node: Diff, file: PatchFile, labels: Labels, links: Set<stri
       return `<span class="diff-head">${range}</span>${lines.join('')}`;
     })
     .join('');
-  const code = hunks ? `<pre class="code-view" tabindex="0"><code>${hunks}</code></pre>` : '';
-  return `<details open class="diff-file"><summary class="diff-path"><span>${escape(title)} <small>(${escape(labels.file[file.status])})</small></span></summary>${code}</details>`;
+  const label = `${escape(title)} <small>(${escape(labels.file[file.status])})</small>`;
+  if (!hunks) return `<p class="diff-path">${label}</p>`;
+  return [
+    `<details open class="diff-file"><summary class="diff-path"><span>${label}</span></summary>`,
+    `<pre class="code-view" tabindex="0"><code>${hunks}</code></pre></details>`,
+  ].join('');
 }
 
 export function renderDiff(context: RenderContext, node: Diff, depth: number) {

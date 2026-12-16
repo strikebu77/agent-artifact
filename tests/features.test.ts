@@ -307,7 +307,10 @@ test('links back to findings survive list serialization', async () => {
 test('text exports have navigation without unrelated styles, controls or client code', async () => {
   const { html } = await render('text', { text: 'Short report' });
   expect(html).toContain('reading-progress');
+  expect(Buffer.byteLength(html)).toBeLessThan(20 * 1024);
   for (const extra of [
+    '@font-face',
+    'data:font/',
     '.image-viewer',
     '.compare-viewport',
     '.code-toolbar',
@@ -366,4 +369,30 @@ test('unified patches keep only annotated line anchors on the correct file and s
   expect(html).toContain('Change this');
   expect(html).toContain('data-lines="1  1"');
   expect(md).toContain(patch);
+});
+
+test('long patches keep unmarked rows compact and retain all changed lines', async () => {
+  const count = 500;
+  const lines = (sign: string) =>
+    Array.from({ length: count }, (_, index) => sign + 'renderLine(' + index + ');\n').join('');
+  const patch = `--- a/report.js\n+++ b/report.js\n@@ -1,${count} +1,${count} @@\n${lines('-')}${lines('+')}`;
+  const { html } = await render('diff', {
+    patch,
+    comments: [{ line: 320, side: 'after', text: 'Check this' }],
+  });
+  expect(html.match(/<del\b/g)).toHaveLength(count);
+  expect(html.match(/<ins\b/g)).toHaveLength(count);
+  expect(html.match(/id="diff:/g)).toHaveLength(1);
+  // Allow for the document shell and the two line numbers plus markup per row.
+  expect(Buffer.byteLength(html) - Buffer.byteLength(patch)).toBeLessThan(24 * 1024 + 48 * 2 * count);
+});
+
+test('metadata-only file changes have labels without empty disclosure controls', async () => {
+  const patch =
+    'diff --git a/before b/after\nsimilarity index 100%\nrename from before\nrename to after\n' +
+    'diff --git a/logo.png b/logo.png\nBinary files a/logo.png and b/logo.png differ\n';
+  const { html } = await render('diff', { patch });
+  expect(html).toContain('before → after <small>(renamed)</small>');
+  expect(html).toContain('logo.png <small>(binary)</small>');
+  expect(html).not.toContain('<details');
 });

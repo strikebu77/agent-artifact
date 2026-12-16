@@ -1,4 +1,4 @@
-/* global ui, checkboxControl */
+/* global ui */
 // Keep the numbered circles readable without scaling the underlying lines and points.
 const annotationSizes = new ResizeObserver((entries) => {
   for (const { target, contentRect } of entries) {
@@ -33,7 +33,13 @@ globalThis.imageAnnotations = function (frame) {
   function bind(container, list, controls) {
     const overlay = container.querySelector('.annotation-overlay');
     annotationSizes.observe(overlay);
-    const { label, checkbox } = checkboxControl(ui.annotations, !overlay.hasAttribute('hidden'), show);
+    const label = document.createElement('label');
+    label.className = 'checkbox';
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.checked = !overlay.hasAttribute('hidden');
+    checkbox.onchange = () => show(checkbox.checked);
+    label.append(checkbox, ui.annotations);
     views.set(overlay, checkbox);
     if (controls) controls.prepend(label);
     else list.before(label);

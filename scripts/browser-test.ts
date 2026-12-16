@@ -202,8 +202,6 @@ async function checkComparison(page: Bun.WebView) {
 async function checkRussianDemo(page: Bun.WebView) {
   await page.cdp('Emulation.clearDeviceMetricsOverride');
   await page.navigate(new URL('../demo/artifact.html', import.meta.url).href);
-  await page.evaluate("document.querySelector('artifact-compare').scrollIntoView()");
-  await waitFor(page, `document.querySelector('artifact-compare > .checkbox').textContent.includes('%')`);
   assert.deepEqual(
     await page.evaluate(`(() => {
       const get = selector => document.querySelector(selector);
@@ -217,7 +215,11 @@ async function checkRussianDemo(page: Bun.WebView) {
         progress: get('.reading-progress').getAttribute('aria-label'),
         comparison: get('artifact-compare > .checkbox input[type=checkbox]').labels[0].textContent,
         annotations: get('figcaption input[type=checkbox]').labels[0].textContent,
-        diff: !!get('.diff-file[open] summary'),
+        diff: !!get('.diff-file[open] summary') && !get('.diff-file button'),
+        search: !!get('[data-table] input'),
+        repeated: [...document.querySelectorAll('img[data-media-ref]')].filter(image =>
+          image.src === document.getElementById(image.dataset.mediaRef).src && image.src.startsWith('data:image/webp;')
+        ).length,
         status: status.selectedOptions[0].textContent,
         findings: get('.finding-filters output').textContent,
         first: get('[data-table] tbody td:nth-child(3)').textContent,
@@ -231,6 +233,8 @@ async function checkRussianDemo(page: Bun.WebView) {
       comparison: 'Разница (15,82\u00a0%)',
       annotations: 'Аннотации',
       diff: true,
+      search: false,
+      repeated: 3,
       status: 'Исправлено',
       findings: '1 / 5',
       first: '2,0 с',

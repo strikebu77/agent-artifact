@@ -8,7 +8,6 @@ import sourceStyle from './code/source.css' with { type: 'text' };
 import codeStyle from './code/style.css' with { type: 'text' };
 import compareClient from './compare/client.js' with { type: 'text' };
 import compareStyle from './compare/style.css' with { type: 'text' };
-import controlsClient from './controls.client.js' with { type: 'text' };
 import controlsStyle from './controls.css' with { type: 'text' };
 import diffStyle from './diff/style.css' with { type: 'text' };
 import { renderReportIcon } from './favicon.ts';
@@ -84,10 +83,7 @@ function resources({ doc, locale, mediaRefs, reviews, sectionCount }: RenderCont
     styles.push(tabsStyle);
     client(tabsClient, 'variants');
   }
-  if (has('annotation')) {
-    client(controlsClient);
-    client(annotationClient, 'annotations');
-  }
+  if (has('annotation')) client(annotationClient, 'annotations');
   if (has('image')) {
     styles.push(imageStyle);
     client(viewportClient);
