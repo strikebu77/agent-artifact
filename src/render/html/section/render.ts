@@ -16,8 +16,8 @@ function sectionList(context: RenderContext, section: Section): string {
 }
 
 export function renderContents(context: RenderContext, root: Section) {
+  if (context.sectionCount < 2) return '';
   const list = sectionList(context, root);
-  if (!list) return '';
   return `<nav class="report-contents" aria-label="${escape(context.locale.labels.contents)}">${list}</nav>`;
 }
 

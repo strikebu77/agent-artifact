@@ -199,7 +199,40 @@ test('findings keep author-assigned status', async () => {
     },
   ]);
   expect(html).toContain('data-status="fixed"');
-  expect(md).toContain('1 fixed');
+  expect(md).toContain('fixed');
+  expect(md).not.toContain('1 fixed');
+  expect(html).not.toContain('class="media-caption finding-summary"');
+  expect(html).not.toContain('filterSeverity');
+});
+
+test('summaries and filter controls start at three findings per group', async () => {
+  const issues = ['fixed', 'accepted', 'open'].map((status) => ({
+    op: 'add' as const,
+    type: 'finding' as const,
+    parent: 'b',
+    data: { title: status, description: 'Follow up', status },
+  }));
+  for (const size of [2, 3]) {
+    const { html, md } = await render('findings', {}, issues.slice(0, size));
+    expect(html.includes('class="media-caption finding-summary"')).toBe(size === 3);
+    expect(html.includes('filterSeverity')).toBe(size === 3);
+    expect(md.includes('1 fixed')).toBe(size === 3);
+    expect(html).toContain('data-status="accepted"');
+  }
+});
+
+test('table search starts at ten rows and sorting stays available for smaller tables', async () => {
+  for (const size of [9, 10]) {
+    const { html } = await render('table', {
+      columns: [{ label: 'Value', kind: 'number' }],
+      rows: Array.from({ length: size }, (_, i) => [i]),
+    });
+    expect(html.includes('type="search" placeholder="Filter rows" aria-label="Filter rows"')).toBe(
+      size === 10,
+    );
+    expect(html.includes('search.oninput')).toBe(size === 10);
+    expect(html).toContain('aria-sort');
+  }
 });
 test('short consecutive run numbers never show fractional ticks', async () => {
   const points = Array.from({ length: 6 }, (_, i) => ({ x: i + 1, y: 0 }));

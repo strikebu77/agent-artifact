@@ -1,6 +1,6 @@
 import { escape } from '../../content.ts';
 import type { NodeType } from '../../schema.ts';
-import type { RenderContext } from '../context.ts';
+import { hasFindingSummary, type RenderContext } from '../context.ts';
 import chartStyle from './chart.css' with { type: 'text' };
 import chartClient from './chart/client.js' with { type: 'text' };
 import codeClient from './code/client.js' with { type: 'text' };
@@ -12,6 +12,7 @@ import controlsClient from './controls.client.js' with { type: 'text' };
 import controlsStyle from './controls.css' with { type: 'text' };
 import diffStyle from './diff/style.css' with { type: 'text' };
 import { renderReportIcon } from './favicon.ts';
+import backlinksClient from './findings/backlinks.client.js' with { type: 'text' };
 import findingsClient from './findings/client.js' with { type: 'text' };
 import findingsStyle from './findings/style.css' with { type: 'text' };
 import imageStyle from './image.css' with { type: 'text' };
@@ -28,9 +29,13 @@ import { renderNode } from './node.ts';
 import rowStyle from './row.css' with { type: 'text' };
 import { inlineScript } from './script.ts';
 import sectionClient from './section/client.js' with { type: 'text' };
+import contentsClient from './section/contents.client.js' with { type: 'text' };
+import contentsStyle from './section/contents.css' with { type: 'text' };
 import sectionStyle from './section/style.css' with { type: 'text' };
 import style from './style.css' with { type: 'text' };
 import tableClient from './table/client.js' with { type: 'text' };
+import { hasTableSearch } from './table/render.ts';
+import searchClient from './table/search.client.js' with { type: 'text' };
 import tableStyle from './table/style.css' with { type: 'text' };
 import tabsClient from './tabs/client.js' with { type: 'text' };
 import tabsStyle from './tabs/style.css' with { type: 'text' };
@@ -38,10 +43,11 @@ import tokens from './tokens.css' with { type: 'text' };
 import videoClient from './video/client.js' with { type: 'text' };
 import videoStyle from './video/style.css' with { type: 'text' };
 
-function resources({ doc, locale, mediaRefs }: RenderContext) {
+function resources({ doc, locale, mediaRefs, reviews, sectionCount }: RenderContext) {
   const nodes = Object.values(doc.nodes);
   const used = new Set(nodes.map((node) => node.type));
   const has = (...types: NodeType[]) => types.some((type) => used.has(type));
+  const summaries = nodes.some(hasFindingSummary);
   const styles = [tokens, style, sectionStyle];
   const clients: string[] = [];
   const { controls, finding } = locale.labels;
@@ -54,26 +60,34 @@ function resources({ doc, locale, mediaRefs }: RenderContext) {
   if (has('row', 'compare')) styles.push(rowStyle);
   // The mobile contents button appears only on longer outlines.
   if (
-    nodes.filter((node) => node.type === 'section').length > 3 ||
-    has('chart', 'table', 'tabs', 'details', 'image', 'cue', 'code', 'diff', 'findings')
+    sectionCount > 3 ||
+    summaries ||
+    has('chart', 'table', 'tabs', 'details', 'image', 'cue', 'code', 'diff')
   )
     styles.push(controlsStyle);
   if (has('list', 'properties', 'checklist', 'steps', 'timeline', 'annotation', 'cue', 'findings'))
     styles.push(listStyle);
   if (mediaRefs.size) client(mediaClient);
   client(sectionClient, 'readingProgress', 'backToTop');
+  if (sectionCount > 1) {
+    styles.push(contentsStyle);
+    client(contentsClient);
+  }
   if (has('chart', 'table')) styles.push(tableStyle);
   if (has('chart')) {
     styles.push(chartStyle);
     client(chartClient);
   }
-  if (has('table')) client(tableClient, 'filterRows');
+  if (has('table')) client(tableClient);
+  if (nodes.some(hasTableSearch)) client(searchClient);
   if (has('tabs')) {
     styles.push(tabsStyle);
     client(tabsClient, 'variants');
   }
-  if (has('annotation')) client(controlsClient);
-  if (has('annotation')) client(annotationClient, 'annotations');
+  if (has('annotation')) {
+    client(controlsClient);
+    client(annotationClient, 'annotations');
+  }
   if (has('image')) {
     styles.push(imageStyle);
     client(viewportClient);
@@ -96,8 +110,9 @@ function resources({ doc, locale, mediaRefs }: RenderContext) {
   }
   if (has('diff')) styles.push(diffStyle);
   if (has('mermaid')) styles.push(mermaidStyle);
-  if (has('findings')) {
-    styles.push(findingsStyle);
+  if (has('findings')) styles.push(findingsStyle);
+  if (reviews.size) client(backlinksClient);
+  if (summaries) {
     ui.finding = finding;
     client(findingsClient, 'filterSeverity', 'filterStatus', 'allSeverities', 'allStatuses');
   }

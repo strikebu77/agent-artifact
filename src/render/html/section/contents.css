@@ -1,0 +1,17 @@
+.report-contents {
+  font: 400 var(--ui) var(--font-sans);
+}
+
+.report-contents ul {
+  padding-inline-start: 1rem;
+}
+
+.report-contents > ul {
+  padding-inline-start: 0;
+  list-style: none;
+}
+
+.report-contents a[aria-current] {
+  color: var(--ink);
+  text-decoration-thickness: 2px;
+}

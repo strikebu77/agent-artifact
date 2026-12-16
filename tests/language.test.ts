@@ -63,6 +63,10 @@ test('Russian exports localize generated text and chart assets while preserving 
       severity: 'high',
       references: [{ target: 'patch', side: 'after', line: 1 }],
     });
+    for (const status of ['open', 'accepted']) {
+      await add(id, 'finding', 'issues', undefined, { title: status, description: 'Another issue', status });
+    }
+    await add(id, 'section', undefined, 'notes', { title: 'Notes' });
     const out = join(folder, 'artifact.html');
     await ok(['export', id, '--format', 'html', '--out', out]);
     const html = await Bun.file(out).text();
@@ -115,6 +119,7 @@ test('each export keeps its language tag and number format when labels fall back
   async function render(lang?: string) {
     const doc = newDocument('Example', undefined, lang);
     mutate(doc, { op: 'add', type: 'section', id: 's', data: { title: 'Section' } });
+    mutate(doc, { op: 'add', type: 'section', id: 'notes', data: { title: 'Notes' } });
     mutate(doc, { op: 'add', type: 'metric', parent: 's', data: { title: 'Price', value: 1234.5 } });
     const html = (await Array.fromAsync(renderHtml(renderContext('.', doc, 'html')))).join('');
     return [

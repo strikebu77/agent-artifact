@@ -166,7 +166,14 @@ test('HTML contents follow the section hierarchy and link to stable section IDs'
   expect(await Bun.file(out).text()).not.toContain('<nav');
 
   await client.add(artifactId, 'section', undefined, 'first', { title: 'Findings & notes' });
+  await client.ok(['export', artifactId, '--format', 'html', '--out', out]);
+  const single = await Bun.file(out).text();
+  expect(single).not.toContain('<nav');
+  expect(single).not.toContain("querySelector('.report-contents')");
+  expect(single).toContain('<section id="node:first">');
   await client.add(artifactId, 'section', 'first', 'child', { title: '<Follow-up>' });
+  await client.ok(['export', artifactId, '--format', 'html', '--out', out]);
+  expect(await Bun.file(out).text()).toContain('<nav class="report-contents"');
   await client.add(artifactId, 'text', 'first', 'summary', { title: 'Summary', text: 'Notes' });
   await client.add(artifactId, 'section', undefined, 'second', { title: 'Findings & notes' });
   await client.ok(['export', artifactId, '--format', 'html', '--out', out]);

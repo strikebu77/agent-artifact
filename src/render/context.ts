@@ -6,6 +6,8 @@ import { localeFor } from './locale.ts';
 
 export type RenderContext = ReturnType<typeof renderContext>;
 
+export const hasFindingSummary = (node: DocNode) => node.type === 'findings' && node.children.length >= 3;
+
 export function renderContext(root: string, doc: Document, format: 'html' | 'md') {
   const content = validateDocument(doc, true, { cacheInline: format === 'html' });
   const pending = new Map<string, Promise<PreparedAsset>>();
@@ -49,9 +51,11 @@ export function renderContext(root: string, doc: Document, format: 'html' | 'md'
     return [...new Set(node.data.citations)].map((id) => lookup.get(id)!);
   }
   const reviews = new Map<string, Set<string>>();
+  let sectionCount = 0;
   const pendingNodes = [artifact];
   while (pendingNodes.length) {
     const current = pendingNodes.pop()!;
+    if (current.type === 'section') sectionCount++;
     if (format === 'html') {
       if (current.type === 'compare') {
         for (const image of children(current)) {
@@ -77,6 +81,7 @@ export function renderContext(root: string, doc: Document, format: 'html' | 'md'
     for (const child of current.children.toReversed()) pendingNodes.push(doc.nodes[child]!);
   }
   function findingSummary(node: DocNode) {
+    if (!hasFindingSummary(node)) return [];
     const findings = children(node).filter((c) => c.type === 'finding');
     const { labels, formatValue } = locale;
     const summarize = (field: 'severity' | 'status') => {
@@ -92,6 +97,7 @@ export function renderContext(root: string, doc: Document, format: 'html' | 'md'
   return {
     doc,
     locale,
+    sectionCount,
     findingSummary,
     reviews,
     bibliography,

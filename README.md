@@ -141,7 +141,7 @@ Each interactive component keeps its `render.ts`, `client.js`, and component sty
 
 Block headings in the offline HTML link directly to their stable node IDs.
 
-The contents track the current section. On small screens, outlines with more than three entries start collapsed.
+HTML shows a table of contents for two or more sections, including nested sections. It tracks the current section. On small screens, outlines with more than three entries start collapsed.
 
 While scrolling, the reader sees reading progress and a return link after the first screen.
 
@@ -176,7 +176,7 @@ Use `artifact add <artifact-id> <type> --parent <section> --data '{...}'` for st
 
 Select a table heading to sort. Repeating the selection reverses the order. Missing values stay last.
 
-Use the table search field to filter the displayed values locally.
+Every table supports sorting. Tables with at least 10 rows also offer local search across displayed values.
 
 Focus a chart point or touch it to read the exact value.
 
@@ -236,6 +236,6 @@ The unified patch keeps original line numbers and colors added and removed lines
 
 Findings have a saved status (open by default, fixed, accepted or wontfix). Readers cannot change it.
 
-The summary counts severity and status. Filters appear when there are multiple values. Following a link to a hidden finding clears the filters.
+Groups of at least three findings include a summary by severity and status. Filters appear for fields with multiple values in those groups. Following a link to a hidden finding clears the filters.
 
 Evidence includes return links to its findings. Following a reference reveals hidden content, including nested details and tab panels.

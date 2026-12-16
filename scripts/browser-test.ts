@@ -211,9 +211,6 @@ async function checkRussianDemo(page: Bun.WebView) {
       status.value = 'fixed';
       status.dispatchEvent(new Event('change', { bubbles: true }));
       get('[data-table] th:nth-child(3) button').click();
-      const search = get('[data-table] input');
-      search.value = '2,1';
-      search.dispatchEvent(new Event('input'));
       return {
         lang: document.documentElement.lang,
         contents: get('.report-contents button').textContent,
@@ -224,7 +221,6 @@ async function checkRussianDemo(page: Bun.WebView) {
         status: status.selectedOptions[0].textContent,
         findings: get('.finding-filters output').textContent,
         first: get('[data-table] tbody td:nth-child(3)').textContent,
-        matching: document.querySelectorAll('[data-table] tbody tr:not([hidden])').length,
         fits: document.documentElement.scrollWidth <= innerWidth,
       };
     })()`),
@@ -238,7 +234,6 @@ async function checkRussianDemo(page: Bun.WebView) {
       status: 'Исправлено',
       findings: '1 / 5',
       first: '2,0 с',
-      matching: 2,
       fits: true,
     },
   );
@@ -271,7 +266,24 @@ try {
   await add(artifactId, 'table', 'evidence', 'sample-table', {
     title: 'Numbers',
     columns: [{ label: 'Value', kind: 'number' }],
-    rows: [[10], [2], [null]],
+    rows: [[10], [2], [null], [3], [4], [5], [6], [7], [8], [9]],
+  });
+  await add(artifactId, 'section', undefined, 'notes', { title: 'Notes' });
+  await add(artifactId, 'table', 'notes', 'short-table', {
+    title: 'Small table',
+    columns: [{ label: 'Value', kind: 'number' }],
+    rows: Array.from({ length: 9 }, (_, i) => [9 - i]),
+  });
+  await add(artifactId, 'findings', 'notes', 'long-review');
+  for (const status of ['fixed', 'accepted', 'open']) {
+    await add(artifactId, 'finding', 'long-review', 'task-' + status, {
+      status,
+      title: status,
+      description: 'Review the revised export.',
+    });
+  }
+  await add(artifactId, 'text', 'notes', 'note', {
+    text: 'Follow up on the remaining issues.',
   });
   await add(artifactId, 'details', 'evidence', 'closed', { title: 'More' });
   await add(artifactId, 'tabs', 'closed', 'choices');
@@ -444,7 +456,7 @@ try {
         annotationLabel: style('.annotation-list .report-list-label').fontSize,
         firstAnnotationLabel: document.querySelector('.annotation-list .report-list-label').textContent,
         cueLabel: style('.video-cues .report-list-label').fontSize,
-        findingsLabels: Array.from(document.querySelectorAll('.findings-list .report-list-label'), (item) =>
+        findingsLabels: Array.from(document.querySelectorAll('[id="node:review"] .findings-list .report-list-label'), (item) =>
           [item.textContent, getComputedStyle(item).fontSize]),
         findingsGap: style('.findings-list').columnGap,
         findingPadding: style('.findings-list > li').paddingBlock,
@@ -457,7 +469,7 @@ try {
         contentsBorders: [style('.report-contents').borderBlockStartWidth, style('.report-contents').borderBlockEndWidth],
         headerGaps: [style('.report-contents').marginBlockStart, style('.report-contents + *').marginBlockStart],
         sectionDivider: style('main > section').borderTopStyle,
-        findingDividers: Array.from(document.querySelectorAll('.findings-list > li'), (item) =>
+        findingDividers: Array.from(document.querySelectorAll('[id="node:review"] .findings-list > li'), (item) =>
           getComputedStyle(item).borderBlockStartWidth),
         control: style('artifact-video button').minHeight,
         motion: style('a').transitionDuration,
@@ -650,9 +662,27 @@ try {
     );
     assert.equal(
       await page.evaluate(
-        "(()=>{const input=document.querySelector('[data-table] input');input.value='10';input.dispatchEvent(new Event('input'));return document.querySelectorAll('[data-table] tbody tr:not([hidden])').length===1})()",
+        "(()=>{const input=document.querySelector('[data-table] input');input.value='10';input.dispatchEvent(new Event('input'));return input.closest('[data-table]').querySelectorAll('tbody tr:not([hidden])').length===1})()",
       ),
       true,
+    );
+    assert.deepEqual(
+      await page.evaluate(`(() => {
+      const small = document.getElementById('node:short-table');
+      small.querySelector('button').click();
+      const long = document.getElementById('node:long-review');
+      const status = long.querySelector('select');
+      status.value = 'fixed';
+      status.dispatchEvent(new Event('change', { bubbles: true }));
+      return {
+        search: !!small.querySelector('input'),
+        sorted: small.querySelector('tbody td').textContent,
+        shortReview: !!document.querySelector('[id="node:review"] :is(.finding-summary,.finding-filters)'),
+        filters: long.querySelectorAll('select').length,
+        filtered: long.querySelector('output').textContent,
+      };
+    })()`),
+      { search: false, sorted: '1', shortReview: false, filters: 1, filtered: '1 / 3' },
     );
     assert.equal(
       await page.evaluate(
@@ -713,11 +743,16 @@ try {
       { toggle: false, colors: true, number: '"1   "', anchors: 1 },
     );
     assert.equal(
-      await page.evaluate(
-        "(()=>{const s=document.querySelector('[aria-label=\"Filter by status\"]');s.value='open';s.dispatchEvent(new Event('change',{bubbles:true}));return document.getElementById('node:follow-up').hidden})()",
-      ),
+      await page.evaluate(`(() => {
+      const status = document.querySelector('[aria-label="Filter by status"]');
+      status.value = 'open';
+      status.dispatchEvent(new Event('change', {bubbles:true}));
+      return document.getElementById('node:task-fixed').hidden && !document.getElementById('node:follow-up').hidden;
+    })()`),
       true,
     );
+    await page.evaluate("location.hash='#node:task-fixed'");
+    await waitFor(page, "!document.getElementById('node:task-fixed').hidden");
     assert.equal(
       await page.evaluate('!!document.querySelector(\'artifact-video a[href="#node:finding"]\')'),
       true,
