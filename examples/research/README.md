@@ -1,7 +1,5 @@
 # Sharing an offline report
 
-[Offline preview](artifact.html)
-
 ```text
 section  What gets lost during handoff?
   quote  response

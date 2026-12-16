@@ -1,7 +1,5 @@
 # Checking an offline export
 
-[Offline preview](artifact.html)
-
 ```text
 section  Build and verify
   steps  instructions

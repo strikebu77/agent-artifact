@@ -7,19 +7,20 @@ import { readDocument } from '../src/store.ts';
 const repo = resolve(import.meta.dir, '..');
 const examples = join(repo, 'examples');
 const entries = await readdir(examples, { withFileTypes: true });
-for (const entry of entries) {
-  if (!entry.isDirectory()) continue;
-  const id = entry.name;
+const reports = entries
+  .filter((entry) => entry.isDirectory())
+  .map(({ name }) => ({ id: name, base: join(examples, name) }));
+reports.push({ id: 'size-review', base: repo });
+
+for (const { id, base } of reports) {
   test(
     'documented ' + id + ' commands validate and export',
     async () => {
       const folder = await directory();
       try {
         for (const dir of ['examples', 'demo']) await symlink(join(repo, dir), join(folder, dir));
-        const base = join(examples, id);
         const readme = await Bun.file(join(base, 'README.md')).text();
-        const title = readme.split('\n')[0]!.slice(2);
-        expect(readme).toContain('[Offline preview](artifact.html)');
+        const title = base === repo ? 'Export size review' : readme.split('\n')[0]!.slice(2);
         const commands = /```sh\n([\s\S]*?)\n```/.exec(readme)![1]!;
         expect(commands).toContain(`artifact validate ${id}`);
         const binary = Bun.env.ARTIFACT_TEST_BIN;
@@ -45,12 +46,10 @@ for (const entry of entries) {
         const doc = await readDocument(root);
         const md = await Bun.file(join(root, 'exports/markdown/index.md')).text();
         expect(md).toContain('# ' + title);
-        for (const file of [join(root, 'exports/artifact.html'), join(base, 'artifact.html')]) {
-          const html = await Bun.file(file).text();
-          expect(html.includes('<title>' + title + '</title>')).toBe(true);
-          for (const node of Object.keys(doc.nodes))
-            expect(html.includes('id="node:' + node + '"')).toBe(true);
-        }
+        const html = await Bun.file(join(root, 'exports/artifact.html')).text();
+        expect(html.includes('<title>' + title + '</title>')).toBe(true);
+        const anchors = new Set(Array.from(html.matchAll(/\bid="node:([^"]+)"/g), (match) => match[1]));
+        expect(anchors).toEqual(new Set(Object.keys(doc.nodes)));
       } finally {
         await rm(folder, { recursive: true, force: true });
       }

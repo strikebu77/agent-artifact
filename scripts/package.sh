@@ -6,7 +6,7 @@ media=$(cd "$2" && pwd)
 version=$(bun -e 'console.log((await import("./package.json")).default.version)')
 name="agent-artifact-$version-$target"
 folder="dist/$name"
-mkdir -p "$folder/bin" "$folder/notices"
+mkdir -p "$folder/bin" "$folder/notices" "$folder/docs"
 compile=(--target="bun-$target")
 if [[ -n ${3:-} ]]; then
   compile+=(--compile-executable-path="$3")
@@ -15,6 +15,7 @@ bun build --compile "${compile[@]}" --minify src/cli.ts --outfile "$folder/bin/a
 cp "$media/bin/ffmpeg" "$media/bin/ffprobe" "$folder/bin/"
 cp "$media/notices/"* "$folder/notices/"
 cp LICENSE README.md "$folder/"
+cp docs/*.md "$folder/docs/"
 bun scripts/notices.ts "$folder/notices"
 archive=(-C dist -czf "dist/$name.tar.gz")
 if [[ "$target" = darwin-* ]]; then

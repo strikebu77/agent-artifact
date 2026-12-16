@@ -1,7 +1,5 @@
 # Review of the export size check
 
-[Offline preview](artifact.html)
-
 ```text
 section  Review findings
   findings  issues

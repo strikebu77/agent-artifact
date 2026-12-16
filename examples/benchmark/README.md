@@ -1,8 +1,6 @@
 # Export timing with a warm cache
 
-[Offline preview](artifact.html)
-
-The commands below build the benchmark summary. To time an export yourself, [set up the demo](../../README.md#runnable-examples) first. The timing command in the preview uses that artifact as its input.
+The commands below build the benchmark summary. To time an export yourself, [set up the demo](../../README.md#runnable-examples) first. The timing command in the report uses that artifact as its input.
 
 ```text
 section  Sixth run

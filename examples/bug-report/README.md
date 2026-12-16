@@ -1,7 +1,5 @@
 # Export progress appears stalled
 
-[Offline preview](artifact.html)
-
 ```text
 section  Reproduction
   timeline  log

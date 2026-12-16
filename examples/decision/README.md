@@ -1,7 +1,5 @@
 # Choosing a report format
 
-[Offline preview](artifact.html)
-
 ```text
 section  Decision
   callout  Send HTML to reviewers
