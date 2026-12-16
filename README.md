@@ -131,7 +131,7 @@ The release workflow targets macOS x64 and ARM64, and Linux x64 and ARM64 with g
 
 [src/render/export.ts](src/render/export.ts) selects the format, counts bytes, and writes the result. For HTML, [page.ts](src/render/html/page.ts) assembles the standalone document and [node.ts](src/render/html/node.ts) dispatches each document node to its renderer.
 
-The HTML design system shares color, typography, and spacing tokens. At the default browser font size, main text uses 20px. Code blocks, diffs, captions, and metadata use 16px. Headings scale with the viewport. Exports follow the reader's light or dark preference and embed Geist and Geist Mono, including Cyrillic, for offline use. [Design tokens](src/render/html/tokens.css), [font license](src/render/html/fonts/OFL.txt).
+The HTML design system shares color, typography, and spacing tokens. At the default browser font size, main text uses 20px. Code blocks, diffs, captions, and metadata use 16px. Headings scale with the viewport. Exports follow the reader's light or dark preference and use the system interface and monospace fonts. [Design tokens](src/render/html/tokens.css).
 
 - Reuse `.block` or a `<figure>` for a panel. Use `.row` for wrapping, equal-height blocks. Rows have stable IDs and revisions. Use `artifact schema row` to discover allowed blocks. Column counts are automatic. Comparisons use the same grid. [Layout styles](src/render/html/style.css).
 - Build lists with `reportList` and `listRow`. Report lists, annotations, findings, and video cues share a label column, spacing, and separators. Video adds its interaction styles. [List markup](src/render/html/elements.ts), [list styles](src/render/html/list.css), [video styles](src/render/html/video/style.css).

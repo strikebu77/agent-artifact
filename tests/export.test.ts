@@ -124,6 +124,9 @@ test('HTML embeds a deterministic favicon for the exported report version', asyn
     const out = join(folder, filename);
     await client.ok(['export', artifactId, '--format', 'html', '--out', out]);
     const html = await Bun.file(out).text();
+    expect(html).not.toContain('data:font/');
+    expect(html).not.toContain('@font-face');
+    expect(html).not.toContain('Geist');
     const encoded = /<link rel="icon"[^>]+href="data:image\/svg\+xml;base64,([^"]+)"/.exec(html)?.[1];
     expect(encoded).toBeDefined();
     const svg = Buffer.from(encoded!, 'base64').toString('utf8');

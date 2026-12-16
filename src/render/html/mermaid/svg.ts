@@ -4,7 +4,6 @@ import { join } from 'node:path';
 import mermaid from '../../../../node_modules/mermaid/dist/mermaid.min.js' with { type: 'text' };
 import { ArtifactError } from '../../../errors.ts';
 import type { DocNode } from '../../../schema.ts';
-import { fontStyles } from '../fonts/styles.ts';
 import { inlineScript } from '../script.ts';
 import tokens from '../tokens.css' with { type: 'text' };
 
@@ -42,7 +41,6 @@ mermaid.initialize({
 });
 globalThis.renderArtifactDiagram = async (id, source) => {
   try {
-    await document.fonts.load('16px Geist');
     const { svg } = await mermaid.render(id, source);
     return { svg };
   } catch (error) {
@@ -68,13 +66,13 @@ export class MermaidRenderer {
           this.#directory = await mkdtemp(join(tmpdir(), 'artifact-mermaid-'));
           const path = join(this.#directory, 'render.html');
           const script = inlineScript(`${mermaid}\n${initialize}`);
-          const policy = `default-src 'none'; ${script.directive}; style-src 'unsafe-inline'; img-src data:; font-src data:`;
+          const policy = `default-src 'none'; ${script.directive}; style-src 'unsafe-inline'; img-src data:`;
           await Bun.write(
             path,
             [
               '<!doctype html><meta charset="utf-8">',
               `<meta http-equiv="Content-Security-Policy" content="${policy}">`,
-              `<style>${await fontStyles()}\n${tokens}</style><body>${script.tag}`,
+              `<style>${tokens}</style><body>${script.tag}`,
             ].join(''),
           );
           await page.navigate(Bun.pathToFileURL(path).href);

@@ -29,8 +29,8 @@
   --danger-ink: light-dark(#b42318, #ff9494);
   --danger-surface: light-dark(#fce8e7, #361e20);
 
-  --font-sans: Geist, system-ui, sans-serif;
-  --font-mono: 'Geist Mono', ui-monospace, monospace;
+  --font-sans: system-ui, sans-serif;
+  --font-mono: ui-monospace, monospace;
   --heading-1-line-height: 2.75rem;
   --heading-1: 2.75rem / var(--heading-1-line-height);
   --heading-2: 2rem / 2.3125rem;

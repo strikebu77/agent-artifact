@@ -9,7 +9,6 @@ import controlsClient from './controls.client.js' with { type: 'text' };
 import controlsStyle from './controls.css' with { type: 'text' };
 import { renderReportIcon } from './favicon.ts';
 import findingsStyle from './findings/style.css' with { type: 'text' };
-import { fontStyles } from './fonts/styles.ts';
 import viewportClient from './image/viewport.client.js' with { type: 'text' };
 import imageStyle from './image.css' with { type: 'text' };
 import listStyle from './list.css' with { type: 'text' };
@@ -68,7 +67,6 @@ export async function* renderHtml(context: RenderContext) {
     "default-src 'none'",
     'img-src data:',
     'media-src data:',
-    'font-src data:',
     script.directive,
     "style-src 'unsafe-inline'",
   ].join('; ');
@@ -82,7 +80,7 @@ export async function* renderHtml(context: RenderContext) {
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     `<meta http-equiv="Content-Security-Policy" content="${contentSecurityPolicy}">`,
     `<link rel="icon" type="image/svg+xml" sizes="any" href="${favicon}">`,
-    `<title>${escape(title)}</title><style>${await fontStyles()}\n${styles}</style>`,
+    `<title>${escape(title)}</title><style>${styles}</style>`,
     '</head><body>',
   ].join('');
   yield* renderNode({ ...context, diagrams, icon }, root, 1);

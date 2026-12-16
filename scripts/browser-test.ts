@@ -460,7 +460,7 @@ try {
       const style = (selector) => getComputedStyle(document.querySelector(selector));
       const plot = document.querySelector('.chart-plot');
       return {
-        fonts: Array.from(document.fonts).map((font) => [font.family, font.status]),
+        fonts: [style('body').fontFamily, style('pre').fontFamily],
         canvas: style('html').backgroundColor,
         heading: style('h1').fontSize,
         sectionHeading: style('main > section h2').fontSize,
@@ -495,10 +495,7 @@ try {
       };
     })`),
       {
-        fonts: [
-          ['Geist', 'loaded'],
-          ['Geist Mono', 'loaded'],
-        ],
+        fonts: ['system-ui, sans-serif', 'ui-monospace, monospace'],
         canvas: 'rgb(16, 16, 16)',
         heading: '44px',
         sectionHeading: '32px',
