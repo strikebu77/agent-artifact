@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "revision": 19,
+  "revision": 20,
   "root": "root",
   "nodes": {
     "root": {
@@ -809,10 +809,10 @@
     "acceptance": {
       "id": "acceptance",
       "type": "list",
-      "revision": 6,
+      "revision": 7,
       "children": [
         "accept-compare",
-        "accept-timeline",
+        "accept-cue",
         "accept-links"
       ],
       "data": {
@@ -829,13 +829,13 @@
         "text": "Проверьте замену кнопки на [новом экране](#node:after). Включите «**Разница**». Чёрные участки совпадают с [прежней версией](#node:before). Процент рядом с флажком рассчитан для всего изображения и не меняется при увеличении."
       }
     },
-    "accept-timeline": {
-      "id": "accept-timeline",
+    "accept-cue": {
+      "id": "accept-cue",
       "type": "item",
-      "revision": 3,
+      "revision": 1,
       "children": [],
       "data": {
-        "text": "Сопоставьте [отметку 00:06.500](#node:cue-ready) с [последним кадром](#node:frame-end). Надпись должна смениться с «~~Скачать HTML~~» на «Открыть файл»."
+        "text": "Сравните [момент 00:06.500 в ролике](#node:cue-ready) с [экраном после сохранения](#node:state-end). Надпись должна смениться с «~~Скачать HTML~~» на «Открыть файл»."
       }
     },
     "accept-links": {
@@ -850,72 +850,23 @@
     "stages": {
       "id": "stages",
       "type": "section",
-      "revision": 6,
+      "revision": 7,
       "children": [
-        "frames",
-        "compare-states",
-        "sequence"
+        "compare-states"
       ],
       "data": {
         "title": "От клика до сохранения"
       }
     },
-    "frames": {
-      "id": "frames",
-      "type": "gallery",
-      "revision": 5,
-      "children": [
-        "frame-start",
-        "frame-middle",
-        "frame-end"
-      ],
-      "data": {
-        "title": "Кадры"
-      }
-    },
-    "frame-start": {
-      "id": "frame-start",
-      "type": "image",
-      "revision": 2,
-      "children": [],
-      "data": {
-        "asset": "frame-start-file",
-        "alt": "Подготовка вложений, 19 %",
-        "caption": "00:02.400 · Индикатор под списком вложений показывает 19 %."
-      }
-    },
-    "frame-middle": {
-      "id": "frame-middle",
-      "type": "image",
-      "revision": 1,
-      "children": [],
-      "data": {
-        "asset": "frame-middle-file",
-        "alt": "Подготовка вложений, 63 %",
-        "caption": "00:04.500 · Готово 63 %. Кнопка «Скачать HTML» по-прежнему видна."
-      }
-    },
-    "frame-end": {
-      "id": "frame-end",
-      "type": "image",
-      "revision": 1,
-      "children": [],
-      "data": {
-        "asset": "frame-end-file",
-        "alt": "Отчёт сохранён, доступна кнопка «Открыть файл»",
-        "caption": "00:07.500 · Вместо индикатора виден статус «Готово», справа можно открыть файл."
-      }
-    },
     "compare-states": {
       "id": "compare-states",
       "type": "compare",
-      "revision": 5,
+      "revision": 6,
       "children": [
         "state-middle",
         "state-end"
       ],
       "data": {
-        "title": "Индикатор и кнопка",
         "layout": "side-by-side"
       }
     },
@@ -989,52 +940,6 @@
           "thickness": "thin",
           "pattern": "dashed"
         }
-      }
-    },
-    "sequence": {
-      "id": "sequence",
-      "type": "timeline",
-      "revision": 5,
-      "children": [
-        "event-click",
-        "event-prepare",
-        "event-saved"
-      ],
-      "data": {
-        "title": "События на записи"
-      }
-    },
-    "event-click": {
-      "id": "event-click",
-      "type": "event",
-      "revision": 1,
-      "children": [],
-      "data": {
-        "time": "00:01.450",
-        "title": "Нажатие на «Скачать HTML»",
-        "description": "Пользователь подтвердил выбранный формат."
-      }
-    },
-    "event-prepare": {
-      "id": "event-prepare",
-      "type": "event",
-      "revision": 1,
-      "children": [],
-      "data": {
-        "time": "00:01.700 – 00:06.200",
-        "title": "Подготовка вложений",
-        "description": "Вместо исходных путей в отчёт попадут копии изображений и видео."
-      }
-    },
-    "event-saved": {
-      "id": "event-saved",
-      "type": "event",
-      "revision": 1,
-      "children": [],
-      "data": {
-        "time": "00:06.500",
-        "title": "Файл готов",
-        "description": "Действие меняется на «Открыть файл»."
       }
     },
     "totals": {
@@ -1616,23 +1521,23 @@
     "offline-tip": {
       "id": "offline-tip",
       "type": "callout",
-      "revision": 1,
+      "revision": 2,
       "children": [],
       "data": {
         "title": "Как обнаружить зависимость от кеша",
         "kind": "tip",
-        "text": "Откройте файл в новом профиле браузера. Перейдите к [галерее](#node:frames) и запустите [видео](#node:export-video)."
+        "text": "Откройте файл в новом профиле браузера. Сравните [два состояния экспорта](#node:compare-states) и запустите [видео](#node:export-video)."
       }
     },
     "result": {
       "id": "result",
       "type": "callout",
-      "revision": 1,
+      "revision": 2,
       "children": [],
       "data": {
         "title": "Признак успешной проверки",
         "kind": "success",
-        "text": "HTML показывает схемы и воспроизводит ролик без сети. В Markdown на месте все три кадра и ссылки на локальные вложения."
+        "text": "HTML показывает схему и воспроизводит ролик без сети. В Markdown видны изображения и работают ссылки на локальные вложения."
       }
     },
     "format-notes": {
@@ -1684,15 +1589,6 @@
       "width": 960,
       "height": 560,
       "durationMs": 9000
-    },
-    "frame-start-file": {
-      "id": "frame-start-file",
-      "kind": "image",
-      "hash": "6cc5bd384d3ab2236045adfbe49005675cda95698d1434b23c84ea962cbcf7db",
-      "name": "frame-2.4.png",
-      "bytes": 119448,
-      "width": 960,
-      "height": 560
     },
     "frame-middle-file": {
       "id": "frame-middle-file",

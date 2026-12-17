@@ -581,6 +581,11 @@ test('a comparison can be edited in stages and exports only with exactly two ima
   expect(html).not.toContain('<input data-compare-slider');
   expect(html).toContain('alt="before"');
   expect(html).toContain('alt="after"');
+  const md = await Bun.file((await client.markdown(artifactId)).entry).text();
+  for (const title of ['Before', 'After']) {
+    expect(html).toContain(`<h3>${title}</h3>`);
+    expect(md).toContain(`\n### ${title}\n`);
+  }
 });
 
 test('supports importing an image on stdin and adding the block in one operation', async () => {

@@ -17,8 +17,6 @@ import findingsStyle from './findings/style.css' with { type: 'text' };
 import imageStyle from './image.css' with { type: 'text' };
 import annotationClient from './image/annotations.client.js' with { type: 'text' };
 import imageClient from './image/client.js' with { type: 'text' };
-import galleryClient from './image/gallery.client.js' with { type: 'text' };
-import galleryStyle from './image/gallery.css' with { type: 'text' };
 import viewportClient from './image/viewport.client.js' with { type: 'text' };
 import listStyle from './list.css' with { type: 'text' };
 import mediaClient from './media.client.js' with { type: 'text' };
@@ -58,7 +56,7 @@ function resources({ doc, locale, mediaRefs, reviews, sectionCount }: RenderCont
   // The mobile contents button appears only on longer outlines.
   if (sectionCount > 3 || summaries || has('chart', 'table', 'details', 'image', 'cue', 'code', 'diff'))
     styles.push(controlsStyle);
-  if (has('list', 'properties', 'checklist', 'steps', 'timeline', 'annotation', 'cue', 'findings'))
+  if (has('list', 'properties', 'checklist', 'steps', 'annotation', 'cue', 'findings'))
     styles.push(listStyle);
   if (mediaRefs.size) client(mediaClient);
   client(sectionClient, 'readingProgress', 'backToTop');
@@ -78,10 +76,6 @@ function resources({ doc, locale, mediaRefs, reviews, sectionCount }: RenderCont
     styles.push(imageStyle);
     client(viewportClient);
     client(imageClient, 'close', 'enlarge');
-  }
-  if (has('gallery')) {
-    styles.push(galleryStyle);
-    client(galleryClient, 'previous', 'next');
   }
   if (has('compare')) {
     styles.push(compareStyle);

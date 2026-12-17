@@ -42,7 +42,7 @@ Open the [offline demo](demo/artifact.html) to explore every block in one Russia
 Each example includes a document tree, JSON data and commands for both exports. Run them from the repository root.
 
 - [Code review with a patch and linked findings](examples/review/README.md)
-- [Bug report with screenshots and a timeline](examples/bug-report/README.md)
+- [Bug report with a side-by-side screenshot comparison](examples/bug-report/README.md)
 - [Benchmark with a warm cache](examples/benchmark/README.md)
 - [Offline export checklist](examples/implementation/README.md)
 - [Research with citations](examples/research/README.md)

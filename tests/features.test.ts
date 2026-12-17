@@ -137,13 +137,6 @@ test('step attachments survive both exports', async () => {
   expect(md).toContain('example()');
   expect(html).toContain('class="steps"');
 });
-test('timeline uses the supplied event order', async () => {
-  const { md, html } = await render('timeline', {}, [
-    { op: 'add', type: 'event', parent: 'b', data: { title: 'Started', time: '09:15' } },
-  ]);
-  expect(md).toContain('09:15');
-  expect(html).toContain('Started');
-});
 test('numbered citations return to the referenced block', async () => {
   const { html, md } = await render('text', { text: 'Result', citations: ['src'] });
   for (const result of [html, md]) {
@@ -312,7 +305,6 @@ test('text exports have navigation without unrelated styles, controls or client 
     'filterSeverity',
     'copyUnavailable',
     'imageViewport',
-    'data-gallery',
   ]) {
     expect(html).not.toContain(extra);
   }

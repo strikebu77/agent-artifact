@@ -10,6 +10,7 @@ type Compare = Extract<DocNode, { type: 'compare' }>;
 
 export async function* renderComparison(context: RenderContext, node: Compare, depth: number) {
   const { labels } = context.locale;
+  const imageDepth = node.data.title ? depth + 1 : depth;
   const images = context.children(node).filter((item) => item.type === 'image');
   const assets = await Promise.all(images.map((image) => context.media(image, true)));
   const frames = images.map((image, index) => ({
@@ -40,12 +41,12 @@ export async function* renderComparison(context: RenderContext, node: Compare, d
       '<div class="row compare-frames compare-captions">',
     ].join('');
     for (const { image, title, annotations } of frames) {
-      yield `<figure ${nodeIdAttribute(image)}>${heading(title, depth + 1)}${imageCaption(image, annotations)}</figure>`;
+      yield `<figure ${nodeIdAttribute(image)}>${heading(title, imageDepth)}${imageCaption(image, annotations)}</figure>`;
     }
   } else {
     yield '<div class="row compare-frames compare-images">';
     for (const { image, asset, title } of frames) {
-      yield* renderImage(context, image, asset, depth + 1, title);
+      yield* renderImage(context, image, asset, imageDepth, title);
     }
   }
   yield '</div></artifact-compare>';

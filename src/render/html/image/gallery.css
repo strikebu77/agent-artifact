@@ -1,9 +1,0 @@
-[data-gallery] > * + * {
-  margin-block-start: var(--block-gap);
-}
-[data-gallery] > div {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}

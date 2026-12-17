@@ -632,13 +632,12 @@ test('invalid edit identifiers and revisions are rejected before writes', async 
   expect(await manifest.text()).toBe(before);
 });
 
-test('block discovery distinguishes the four sequences and scopes help to accepted options', async () => {
+test('block discovery explains list types and scopes help to accepted options', async () => {
   const overview = await client.ok(['add', '--help']);
   const guide = overview.blocks as Record<string, string>;
   expect(guide.list).toContain('numbered');
   expect(guide.steps).toContain('evidence');
   expect(guide.checklist).toContain('completion');
-  expect(guide.timeline).toContain('dates');
   const image = await client.ok(['add', 'image', '--help']);
   expect(image).toEqual(await client.ok(['add', artifactId, 'image', '-h']));
   expect(image).toMatchObject({
@@ -648,7 +647,7 @@ test('block discovery distinguishes the four sequences and scopes help to accept
     requiredFields: ['asset', 'alt'],
   });
   expect(image.parents).toContain('compare');
-  expect(image.parents).toContain('gallery');
+  expect(image.parents).toContain('row');
   const flags = (help: typeof image) =>
     (help.options as { flags: string }[]).map((o) => o.flags.split(' ')[0]);
   expect(flags(image)).toContain('--source');

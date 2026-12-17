@@ -31,9 +31,9 @@ test('the offline demo embeds each original once and ships a precomputed compari
   const file = Bun.file(join(demo, 'artifact.html'));
   const html = await file.text();
   expect(file.size).toBeLessThan(650 * 1024);
-  expect(html.match(/data:image\/webp;base64,/g)).toHaveLength(5);
+  expect(html.match(/data:image\/webp;base64,/g)).toHaveLength(4);
   expect(html.match(/data:video\/webm;base64,/g)).toHaveLength(1);
-  expect(html.match(/data-media-ref="/g)).toHaveLength(3);
+  expect(html.match(/data-media-ref="/g)).toHaveLength(1);
   expect(html.includes('data-difference>Разница (15,82\u00a0%)</label>')).toBe(true);
   for (const obsolete of [
     'В две колонки',

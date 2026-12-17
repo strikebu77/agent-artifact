@@ -57,8 +57,6 @@ The `donut` chart uses the same single series of nonnegative values as `pie`. Th
 
 - `steps` contains ordered `step` nodes with title, optional inline description and child blocks such as code or images.
 
-- `timeline` keeps `event` nodes in author order. Events take a time or date label in `time`, a title and an optional description.
-
 ## Attribution
 
 - Set the root `sources` field to an array of `{id, title, url}` objects with HTTP(S) links using `update --value-json`. Add `citations` (source IDs) to text and callout blocks. Sources are numbered in the supplied order, with return links to each citing block.
@@ -78,8 +76,6 @@ artifact add release-review image --parent changes --source after.png --alt 'Rev
 ```
 
 Select an image with a pointer, Enter or Space to open the viewer. Use the mouse wheel or pinch on a trackpad to zoom around the pointer. Drag or scroll with two fingers to pan. With the image area focused, use `+` and `-` to zoom and `0` to fit. Click outside the viewer, select the × icon or press Escape to return.
-
-A `gallery` contains images with their own captions and notes. HTML offers previous and next controls. Markdown preserves the sequence.
 
 The Annotations checkbox toggles the image overlay and stays in sync with the viewer. Descriptions remain accessible beside the enlarged image or below it on narrow screens.
 

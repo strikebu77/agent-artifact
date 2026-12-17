@@ -66,7 +66,7 @@ export async function* markdown(
       break;
     case 'compare':
       for (const [index, image] of context.children(node).entries())
-        yield* markdown(context, image, depth + 1, index ? labels.after : labels.before);
+        yield* markdown(context, image, title ? depth + 1 : depth, index ? labels.after : labels.before);
       break;
     case 'metric': {
       const values = metricValues(node.data);
@@ -123,19 +123,6 @@ export async function* markdown(
         for (const entry of context.children(child)) yield* markdown(context, entry, depth + 2);
       }
       break;
-    case 'timeline': {
-      for (const c of context.children(node))
-        if (c.type === 'event')
-          yield anchor(c.id) +
-            heading(c.data.time + ' — ' + c.data.title, depth + 1) +
-            paragraph(c.data.description) +
-            (context.reviews.has(c.id) ? returns(c.id) + '\n\n' : '');
-      break;
-    }
-    case 'gallery': {
-      for (const child of context.children(node)) yield* markdown(context, child, depth + 1);
-      break;
-    }
     case 'text':
       yield `${node.data.text}${references}\n\n`;
       break;

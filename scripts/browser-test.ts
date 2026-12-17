@@ -223,9 +223,6 @@ async function checkRussianDemo(page: Bun.WebView) {
         status: status.selectedOptions[0].textContent,
         findings: get('.finding-filters output').textContent,
         first: get('[data-table] tbody td:nth-child(3)').textContent,
-        stages: ['frames', 'compare-states', 'sequence'].every(id =>
-          document.getElementById('node:' + id).getClientRects().length > 0
-        ),
         fits: document.documentElement.scrollWidth <= innerWidth,
       };
     })()`),
@@ -237,11 +234,10 @@ async function checkRussianDemo(page: Bun.WebView) {
       annotations: 'Аннотации',
       diff: true,
       search: false,
-      repeated: 3,
+      repeated: 1,
       status: 'Исправлено',
       findings: '1 / 5',
       first: '2,0 с',
-      stages: true,
       fits: true,
     },
   );
@@ -295,9 +291,7 @@ try {
   await add(artifactId, 'details', 'evidence', 'closed', { title: 'More' });
   await add(artifactId, 'details', 'closed', 'nested', { title: 'Evidence' });
   await add(artifactId, 'text', 'nested', 'inside', { text: 'Target' });
-  await add(artifactId, 'gallery', 'evidence', 'gallery', { title: 'Gallery' });
-  for (const id of ['first', 'last'])
-    await add(artifactId, 'image', 'gallery', id, { asset: 'screen-file', alt: id });
+  await add(artifactId, 'image', 'evidence', 'plain', { asset: 'screen-file', alt: 'Plain image' });
   await add(artifactId, 'cue', 'movie', 'opening-cue', {
     startMs: 0,
     endMs: 250,
@@ -704,14 +698,8 @@ try {
     );
     await checkImageViewer(page);
     assert.equal(
-      await page.evaluate(
-        "(()=>{document.querySelectorAll('[data-gallery] button')[1].click();return !document.getElementById('node:last').hidden})()",
-      ),
-      true,
-    );
-    assert.equal(
       await page.evaluate(`(() => {
-        document.querySelector('[data-frame="last"] img').click();
+        document.querySelector('[data-frame="plain"] img').click();
         const dialog = document.querySelector('dialog[open]');
         const plain = !dialog.querySelector('aside, input[type=checkbox]');
         dialog.close();

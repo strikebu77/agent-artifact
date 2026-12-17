@@ -95,7 +95,6 @@ function configureAddOptions(command: Command) {
     .option('--status <status>', 'open, fixed, accepted or wontfix')
     .option('--severity <level>', 'info, low, medium, high or critical')
     .option('--recommendation <text>', 'Suggested fix')
-    .option('--time <label>', 'Event time or date')
     .option('--author <name>', 'Quote attribution')
     .option('--kind <kind>', 'Chart kind, callout kind or annotation shape')
     .option('--start <time>', 'Start in seconds or MM:SS[.mmm]')
