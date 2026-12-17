@@ -52,7 +52,6 @@ const en = {
     readingProgress: 'Reading progress',
     backToTop: 'Back to top',
     filterRows: 'Filter rows',
-    variants: 'Variants',
   },
 };
 
@@ -116,7 +115,6 @@ const ru: Labels = {
     readingProgress: 'Прогресс чтения',
     backToTop: 'Наверх',
     filterRows: 'Фильтр по строкам',
-    variants: 'Варианты',
   },
 };
 

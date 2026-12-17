@@ -223,6 +223,9 @@ async function checkRussianDemo(page: Bun.WebView) {
         status: status.selectedOptions[0].textContent,
         findings: get('.finding-filters output').textContent,
         first: get('[data-table] tbody td:nth-child(3)').textContent,
+        stages: ['frames', 'compare-states', 'sequence'].every(id =>
+          document.getElementById('node:' + id).getClientRects().length > 0
+        ),
         fits: document.documentElement.scrollWidth <= innerWidth,
       };
     })()`),
@@ -238,10 +241,10 @@ async function checkRussianDemo(page: Bun.WebView) {
       status: 'Исправлено',
       findings: '1 / 5',
       first: '2,0 с',
+      stages: true,
       fits: true,
     },
   );
-  await page.evaluate(`document.querySelector('[aria-controls="node:states"]').click()`);
   await checkZoom(page, '[id="node:compare-states"] .compare-viewport');
   assert.equal(
     await page.evaluate(`(() => {
@@ -290,9 +293,8 @@ try {
     text: 'Follow up on the remaining issues.',
   });
   await add(artifactId, 'details', 'evidence', 'closed', { title: 'More' });
-  await add(artifactId, 'tabs', 'closed', 'choices');
-  for (const id of ['one', 'two']) await add(artifactId, 'tab', 'choices', id, { title: id });
-  await add(artifactId, 'text', 'two', 'inside', { text: 'Target' });
+  await add(artifactId, 'details', 'closed', 'nested', { title: 'Evidence' });
+  await add(artifactId, 'text', 'nested', 'inside', { text: 'Target' });
   await add(artifactId, 'gallery', 'evidence', 'gallery', { title: 'Gallery' });
   for (const id of ['first', 'last'])
     await add(artifactId, 'image', 'gallery', id, { asset: 'screen-file', alt: id });
@@ -764,7 +766,7 @@ try {
     await page.evaluate("location.hash='#node:inside'");
     await waitFor(
       page,
-      "document.getElementById('node:closed').open&&!document.getElementById('node:two').hidden",
+      "document.getElementById('node:closed').open && document.getElementById('node:nested').open",
     );
     await checkRussianDemo(page);
     assert.deepEqual(remote, []);

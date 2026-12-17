@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "revision": 18,
+  "revision": 19,
   "root": "root",
   "nodes": {
     "root": {
@@ -849,38 +849,29 @@
     },
     "stages": {
       "id": "stages",
-      "type": "tabs",
-      "revision": 5,
+      "type": "section",
+      "revision": 6,
       "children": [
-        "snapshots",
-        "states",
-        "timing"
+        "frames",
+        "compare-states",
+        "sequence"
       ],
       "data": {
         "title": "От клика до сохранения"
       }
     },
-    "snapshots": {
-      "id": "snapshots",
-      "type": "tab",
-      "revision": 2,
-      "children": [
-        "frames"
-      ],
-      "data": {
-        "title": "Кадры"
-      }
-    },
     "frames": {
       "id": "frames",
       "type": "gallery",
-      "revision": 4,
+      "revision": 5,
       "children": [
         "frame-start",
         "frame-middle",
         "frame-end"
       ],
-      "data": {}
+      "data": {
+        "title": "Кадры"
+      }
     },
     "frame-start": {
       "id": "frame-start",
@@ -915,21 +906,10 @@
         "caption": "00:07.500 · Вместо индикатора виден статус «Готово», справа можно открыть файл."
       }
     },
-    "states": {
-      "id": "states",
-      "type": "tab",
-      "revision": 2,
-      "children": [
-        "compare-states"
-      ],
-      "data": {
-        "title": "Рядом"
-      }
-    },
     "compare-states": {
       "id": "compare-states",
       "type": "compare",
-      "revision": 4,
+      "revision": 5,
       "children": [
         "state-middle",
         "state-end"
@@ -1011,21 +991,10 @@
         }
       }
     },
-    "timing": {
-      "id": "timing",
-      "type": "tab",
-      "revision": 3,
-      "children": [
-        "sequence"
-      ],
-      "data": {
-        "title": "Время"
-      }
-    },
     "sequence": {
       "id": "sequence",
       "type": "timeline",
-      "revision": 4,
+      "revision": 5,
       "children": [
         "event-click",
         "event-prepare",

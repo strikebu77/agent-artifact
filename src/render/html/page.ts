@@ -36,8 +36,6 @@ import tableClient from './table/client.js' with { type: 'text' };
 import { hasTableSearch } from './table/render.ts';
 import searchClient from './table/search.client.js' with { type: 'text' };
 import tableStyle from './table/style.css' with { type: 'text' };
-import tabsClient from './tabs/client.js' with { type: 'text' };
-import tabsStyle from './tabs/style.css' with { type: 'text' };
 import tokens from './tokens.css' with { type: 'text' };
 import videoClient from './video/client.js' with { type: 'text' };
 import videoStyle from './video/style.css' with { type: 'text' };
@@ -58,11 +56,7 @@ function resources({ doc, locale, mediaRefs, reviews, sectionCount }: RenderCont
 
   if (has('row', 'compare')) styles.push(rowStyle);
   // The mobile contents button appears only on longer outlines.
-  if (
-    sectionCount > 3 ||
-    summaries ||
-    has('chart', 'table', 'tabs', 'details', 'image', 'cue', 'code', 'diff')
-  )
+  if (sectionCount > 3 || summaries || has('chart', 'table', 'details', 'image', 'cue', 'code', 'diff'))
     styles.push(controlsStyle);
   if (has('list', 'properties', 'checklist', 'steps', 'timeline', 'annotation', 'cue', 'findings'))
     styles.push(listStyle);
@@ -79,10 +73,6 @@ function resources({ doc, locale, mediaRefs, reviews, sectionCount }: RenderCont
   }
   if (has('table')) client(tableClient);
   if (nodes.some(hasTableSearch)) client(searchClient);
-  if (has('tabs')) {
-    styles.push(tabsStyle);
-    client(tabsClient, 'variants');
-  }
   if (has('annotation')) client(annotationClient, 'annotations');
   if (has('image')) {
     styles.push(imageStyle);

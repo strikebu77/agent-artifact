@@ -84,15 +84,6 @@ export async function* renderNode(
       yield '</details>';
       break;
     }
-    case 'tabs':
-    case 'tab': {
-      yield node.type === 'tab'
-        ? `<div ${nodeIdAttribute(node)} data-tab="${escape(node.data.title)}" role="tabpanel" class="block" hidden>`
-        : `<div ${nodeIdAttribute(node)} data-tabs class="block">${heading(node.data.title, depth)}`;
-      for (const child of context.children(node)) yield* renderNode(context, child, depth + 1);
-      yield '</div>';
-      break;
-    }
     case 'checklist': {
       const items = context.children(node).filter((c) => c.type === 'check');
       const progress = locale.progress(items.filter((c) => c.data.done).length, items.length);

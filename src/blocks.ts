@@ -21,8 +21,6 @@ export const blockGuide = {
   callout: 'Emphasize a note, tip, success, warning or danger.',
   quote: 'Quoted text with optional attribution and citations.',
   details: 'Supplementary content in a collapsible panel.',
-  tabs: 'Alternative views of related material.',
-  tab: 'One titled panel within tabs.',
   code: 'Source snippet with optional line comments and highlighting.',
   diff: 'Unified patch with links to reviewed lines.',
   image: 'Screenshot or illustration. Use --source or a registered --asset.',

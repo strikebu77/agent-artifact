@@ -6,11 +6,8 @@ section  Build and verify
     step  Validate the input
       code  validate
     step  Choose the output format
-      tabs  format
-        tab  HTML
-          code  cmd-html
-        tab  Markdown
-          code  cmd-md
+      code  cmd-html
+      code  cmd-md
 section  Acceptance
   checklist  checks
     check  valid
@@ -26,11 +23,8 @@ artifact add implementation steps --id instructions --parent workflow
 artifact add implementation step --id check --parent instructions --title 'Validate the input' --description 'Resolve missing references before export.'
 artifact add implementation code --id validate --parent check --data "$(cat examples/implementation/validate.json)"
 artifact add implementation step --id publish --parent instructions --title 'Choose the output format'
-artifact add implementation tabs --id format --parent publish
-artifact add implementation tab --id html --parent format --title HTML
-artifact add implementation code --id cmd-html --parent html --language sh --data '{"source":"artifact export implementation --format html"}'
-artifact add implementation tab --id md --parent format --title Markdown
-artifact add implementation code --id cmd-md --parent md --language sh --data '{"source":"artifact export implementation --format md"}'
+artifact add implementation code --id cmd-html --parent publish --title HTML --language sh --data '{"source":"artifact export implementation --format html"}'
+artifact add implementation code --id cmd-md --parent publish --title Markdown --language sh --data '{"source":"artifact export implementation --format md"}'
 artifact add implementation section --id acceptance --title Acceptance
 artifact add implementation checklist --id checks --parent acceptance
 artifact add implementation check --id valid --parent checks --text 'All internal links resolve.' --done

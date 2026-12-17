@@ -100,8 +100,6 @@ export async function* markdown(
       yield '\n';
       break;
     }
-    case 'tab':
-    case 'tabs':
     case 'details': {
       for (const child of context.children(node)) yield* markdown(context, child, depth + 1);
       break;

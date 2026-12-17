@@ -53,8 +53,6 @@ The `donut` chart uses the same single series of nonnegative values as `pie`. Th
 
 - `details` groups blocks under a required title. Following a link to a child reveals its container. Markdown retains the expanded content.
 
-- `tabs` contains titled `tab` nodes with blocks. Arrow keys, Home and End switch panels.
-
 - `checklist` contains `check` nodes with inline text and a boolean `done` flag (or `--done` on the CLI). The exported count reflects the saved state.
 
 - `steps` contains ordered `step` nodes with title, optional inline description and child blocks such as code or images.
@@ -113,4 +111,4 @@ Findings have a saved status (open by default, fixed, accepted or wontfix). Read
 
 Groups of at least three findings include a summary by severity and status. Filters appear for fields with multiple values in those groups. Following a link to a hidden finding clears the filters.
 
-Evidence includes return links to its findings. Following a reference reveals hidden content, including nested details and tab panels.
+Evidence includes return links to its findings. Following a reference opens any collapsed `details` blocks around the target.
